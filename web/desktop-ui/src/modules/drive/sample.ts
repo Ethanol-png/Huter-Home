@@ -3,7 +3,7 @@
  * memory, encrypts nothing, and the title bar says that it is sample data.
  */
 import { needsAuthenticator } from '../../lib/encryption/menus';
-import type { DriveApi, DriveInfo, Entry, OpenDrive, PluggedIn } from './api';
+import type { DriveApi, DriveInfo, Entry, OpenDrive, PluggedIn, TravelApp } from './api';
 
 const DAY = 86_400;
 const MADE = 1_782_000_000;
@@ -39,6 +39,8 @@ export function sampleDrive(): DriveApi {
     { path: 'F:\\', label: 'HOLIDAY', file_system: 'FAT32', total: 16_000_000_000, free: 11_800_000_000, largest_file: 4_294_967_295, read_only: false, vault: null },
   ];
   let open: OpenDrive | null = null;
+  const swapped = new URLSearchParams(location.search).has('swapped-app');
+  const travelApps = new Map<string, TravelApp>([['E:\\', swapped ? 'different' : 'none']]);
 
   const opened = (now: DriveInfo, folder: string, list: Entry[]): OpenDrive => ({
     info: now,
@@ -51,6 +53,10 @@ export function sampleDrive(): DriveApi {
 
   return {
     list: async () => (none ? [] : sticks),
+    travelApp: async (folder) => travelApps.get(folder) ?? 'none',
+    putTravelApp: async (folder) => {
+      travelApps.set(folder, 'same');
+    },
     pickFolder: async () => ({ path: 'C:\\Users\\Sample\\Documents', vault: null }),
     strength: async (password) => {
       const score = Math.min(4, Math.floor(password.length / 4));

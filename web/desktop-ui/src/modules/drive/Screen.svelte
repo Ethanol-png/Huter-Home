@@ -9,7 +9,15 @@
   import Note from './Note.svelte';
   import RecoveryCard from './RecoveryCard.svelte';
   import UnlockDrive from './UnlockDrive.svelte';
-  import { driveApi, problem, size, type DriveApi, type OpenDrive, type PluggedIn } from './api';
+  import {
+    driveApi,
+    problem,
+    size,
+    type DriveApi,
+    type OpenDrive,
+    type PluggedIn,
+    type TravelApp,
+  } from './api';
   import type { CardWords } from './card';
   import module from './module';
   import { folderPlace, stickPlace, type Place } from './place';
@@ -27,13 +35,21 @@
   let step = $state.raw<Step>({ at: 'pick' });
   let error = $state('');
   let lockedItself = $state(false);
+  /** The travelling app on each stick. Read once per stick: it takes a moment. */
+  let travelApps = $state<Record<string, TravelApp | null>>({});
 
   const later = module.features.filter((f) => !f.ready);
 
   async function look() {
     if (!api) return;
     try {
-      sticks = await api.list();
+      const now = await api.list();
+      const known = travelApps;
+      travelApps = Object.fromEntries(now.flatMap(({ path }) => (path in known ? [[path, known[path] ?? null]] : [])));
+      sticks = now;
+      for (const { path, vault } of now) {
+        if (vault && !(path in travelApps)) travelApps[path] = await api.travelApp(path).catch(() => null);
+      }
     } catch (thrown) {
       error = problem(thrown).text;
     }
@@ -71,6 +87,16 @@
       stop?.();
     };
   });
+
+  async function putTravelApp(path: string) {
+    error = '';
+    try {
+      await api?.putTravelApp(path);
+      travelApps[path] = 'same';
+    } catch (thrown) {
+      error = problem(thrown).text;
+    }
+  }
 
   function go(place: Place) {
     error = '';
@@ -178,6 +204,25 @@
                   aria-label="Add an encrypted drive to {stick.label || stick.path}">Add an encrypted drive</Button
                 >
               {/if}
+              {#if stick.vault && travelApps[stick.path] === 'different'}
+                <div class="wide">
+                  <Note status="attention">
+                    The "Open Huter Drive" app on this stick isn't the one this Hüter would put there. It may be from another
+                    version, or somebody may have swapped it. Don't type your password into it.
+                  </Note>
+                  <Button disabled={stick.read_only} onclick={() => putTravelApp(stick.path)}>Replace it</Button>
+                </div>
+              {:else if stick.vault && travelApps[stick.path] === 'none' && !stick.read_only}
+                <div class="wide">
+                  <Button kind="quiet" onclick={() => putTravelApp(stick.path)}>
+                    Add the small app that opens it on PCs without Hüter
+                  </Button>
+                </div>
+              {:else if stick.vault && travelApps[stick.path] === 'same'}
+                <span class="wide hint">
+                  Opens on PCs without Hüter, with the "Open Huter Drive" app on the stick. On your own PC, open it here.
+                </span>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -239,6 +284,18 @@
   }
 
   .about > span {
+    color: var(--hu-text-3);
+    font-size: var(--hu-size-14);
+  }
+
+  .wide {
+    display: grid;
+    flex-basis: 100%;
+    gap: var(--hu-space-3);
+    justify-items: start;
+  }
+
+  .hint {
     color: var(--hu-text-3);
     font-size: var(--hu-size-14);
   }

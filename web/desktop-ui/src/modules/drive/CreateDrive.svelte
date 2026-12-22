@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { Button } from '@huter/design-system';
 
   import EncryptionPicker from '../../lib/encryption/EncryptionPicker.svelte';
@@ -39,6 +40,13 @@
   let authenticator = $state(false);
   let busy = $state(false);
   let error = $state('');
+  /** Whether Hüter has the travelling app, and whether to add it. */
+  let hasTravelApp = $state(false);
+  let addTravelApp = $state(true);
+
+  onMount(async () => {
+    if (place.stick) hasTravelApp = (await api.travelApp(place.path).catch(() => null)) !== null;
+  });
 
   const keyFile = $derived(needsKeyFile(method));
   const withCode = $derived(needsAuthenticator(method));
@@ -54,15 +62,16 @@
     busy = true;
     error = '';
     try {
-      onmade(
-        await api.create({
-          folder: place.path,
-          name: name.trim(),
-          method,
-          cipher,
-          ...(keyFile ? { public_key: publicKey.trim() } : { password }),
-        }),
-      );
+      const made = await api.create({
+        folder: place.path,
+        name: name.trim(),
+        method,
+        cipher,
+        ...(keyFile ? { public_key: publicKey.trim() } : { password }),
+      });
+      // The drive is fine without it, and the list of sticks offers it again.
+      if (hasTravelApp && addTravelApp) await api.putTravelApp(place.path).catch(() => {});
+      onmade(made);
     } catch (thrown) {
       error = problem(thrown).text;
     }
@@ -103,6 +112,12 @@
     {#if place.largestFile}
       <p>Files over {size(place.largestFile)} don't fit on this stick because of how it's formatted.</p>
     {/if}
+    {#if hasTravelApp}
+      <label>
+        <input type="checkbox" bind:checked={addTravelApp} disabled={busy} />
+        Also add "Open Huter Drive", a small app that opens it on PCs without Hüter
+      </label>
+    {/if}
     {#if error}<Note status="attention">{error}</Note>{/if}
     <div class="buttons">
       <Button kind="primary" type="submit" icon="drive-locked" disabled={!ready || busy}>
@@ -123,6 +138,20 @@
   p {
     color: var(--hu-text-2);
     overflow-wrap: anywhere;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: var(--hu-space-2);
+    min-height: 24px;
+  }
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--hu-accent);
   }
 
   .buttons {

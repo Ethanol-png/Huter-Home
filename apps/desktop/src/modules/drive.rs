@@ -23,10 +23,11 @@ use hu_vault::{
     },
     drives::{self, PluggedIn},
     menu::{self, Choice},
+    travel::{self, TravelApp},
     trust::{OsTrustStore, TrustStore},
 };
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, Runtime, State, ipc::Channel};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State, ipc::Channel, path::BaseDirectory};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 /// An open drive locks itself after this long without being used.
@@ -186,6 +187,40 @@ pub fn drive_menus() -> Menus {
 #[tauri::command]
 pub async fn drive_list() -> Answer<Vec<PluggedIn>> {
     work(|| Ok(drives::plugged_in())).await
+}
+
+/// The app that travels on a stick, as shipped with this one. Missing when
+/// Hüter was built without it.
+fn travel_app<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+    let name = if cfg!(windows) { "huter-unlock.exe" } else { "huter-unlock" };
+    app.path().resolve(name, BaseDirectory::Resource).ok().filter(|path| path.is_file())
+}
+
+/// Whether the travelling app is on a stick. Returns nothing when this Hüter
+/// has none to put there.
+#[tauri::command]
+pub async fn drive_travel_app<R: Runtime>(
+    app: AppHandle<R>,
+    folder: String,
+) -> Answer<Option<TravelApp>> {
+    work(move || {
+        let Some(own) = travel_app(&app) else { return Ok(None) };
+        Ok(Some(travel::compare(&own, Path::new(&folder))?))
+    })
+    .await
+}
+
+/// Puts the travelling app on a stick that has an encrypted drive.
+#[tauri::command]
+pub async fn drive_put_travel_app<R: Runtime>(app: AppHandle<R>, folder: String) -> Answer<()> {
+    work(move || {
+        let own = travel_app(&app).ok_or_else(|| {
+            Problem::new("no-travel-app", "This version of Hüter comes without that app.")
+        })?;
+        travel::put(&own, Path::new(&folder))?;
+        Ok(())
+    })
+    .await
 }
 
 /// Lets the person pick a folder on this PC. Returns it with the vault in it,

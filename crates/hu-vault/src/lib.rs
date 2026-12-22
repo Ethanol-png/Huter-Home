@@ -16,6 +16,7 @@ mod header;
 mod index;
 pub mod menu;
 mod path;
+pub mod travel;
 pub mod trust;
 mod vault;
 

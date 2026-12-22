@@ -8,6 +8,8 @@ commands! {
     overview::dashboard,
     drive::drive_menus,
     drive::drive_list,
+    drive::drive_travel_app,
+    drive::drive_put_travel_app,
     drive::drive_pick_folder,
     drive::drive_password_strength,
     drive::drive_setup_start,
