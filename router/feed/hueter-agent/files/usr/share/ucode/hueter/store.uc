@@ -22,7 +22,7 @@ const LAST = `${ROOT}/last-change.json`;
 const KEEP_BACKUPS = 10;
 const SETTLE_SECONDS = 5;
 
-const CONFIGS = [ 'network', 'wireless', 'firewall', 'dhcp', 'system', 'dropbear', 'uhttpd', 'upnpd', 'https-dns-proxy' ];
+const CONFIGS = [ 'network', 'wireless', 'firewall', 'dhcp', 'system', 'dropbear', 'uhttpd', 'upnpd', 'https-dns-proxy', 'hueter_block' ];
 
 function read_json(path) {
 	const text = readfile(path);
@@ -136,6 +136,8 @@ function start_pending(backup_id, seconds, bundle) {
 		boot: boot_id(),
 		deadline: uptime() + seconds,
 		seconds,
+		// The timer leaves the new settings alone until all of them are saved.
+		saved: false,
 		in_use_since: null,
 		bundle
 	};

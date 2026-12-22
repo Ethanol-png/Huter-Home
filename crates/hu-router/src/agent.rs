@@ -56,6 +56,28 @@ pub struct Info {
     pub pending: Option<Pending>,
     #[serde(default)]
     pub last_change: Option<LastChange>,
+    /// `None` when the router's package is too old to block anything.
+    #[serde(default)]
+    pub blocklist: Option<Blocklist>,
+}
+
+/// The blocking of known criminal networks.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
+pub struct Blocklist {
+    pub on: bool,
+    /// Whether the firewall really has a list loaded.
+    pub active: bool,
+    /// How many networks the router's copy lists.
+    #[cfg_attr(feature = "bindings", ts(type = "number | null"))]
+    pub entries: Option<u32>,
+    /// When the router last got a good list, in seconds since 1970.
+    #[cfg_attr(feature = "bindings", ts(type = "number | null"))]
+    pub checked_at: Option<u64>,
+    /// Connections stopped since the firewall last started.
+    #[cfg_attr(feature = "bindings", ts(type = "number | null"))]
+    pub blocked: Option<u64>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

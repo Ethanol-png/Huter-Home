@@ -27,4 +27,8 @@ block: Array<string>, https_only: boolean,
 /**
  * Whether programs may open ports by themselves.
  */
-upnp: boolean, };
+upnp: boolean, 
+/**
+ * Block known criminal networks, except the addresses listed.
+ */
+block_bad_addresses: boolean, allow_addresses: Array<string>, };

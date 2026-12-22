@@ -40,11 +40,16 @@ finish() {
 		# What the router itself knows, asked on its console.
 		$lab console "" > /dev/null 2>&1 || true
 		sleep 3 # the shell needs a moment
-		$lab console "logread | tail -n 60; ps w | grep '[d]nsmasq'; netstat -lnup | grep ':53 '; ip -4 addr" \
+		$lab console "logread | grep -E 'dnsmasq|procd|netifd|hueter' | grep -v rebind | tail -n 70" \
+			> /dev/null 2>&1 || true
+		sleep 2
+		$lab console "ps w | grep '[d]nsmasq'; netstat -lnup | grep ':53 '; ip -4 addr" > /dev/null 2>&1 || true
+		sleep 2
+		$lab console "grep -E '^(server|no-resolv|resolv-file|stop-dns)' /var/etc/dnsmasq.conf.*; uci -q get dhcp.@dnsmasq[0].server; uci -q get dhcp.@dnsmasq[0].noresolv; ls -l --full-time /var/etc/dnsmasq.conf.* /etc/config/dhcp /var/run/config.md5; ls -ld /proc/\$(pidof dnsmasq); date" \
 			> /dev/null 2>&1 || true
 		sleep 5
 		echo "--- the end of the router's console" >&2
-		tail -c 12000 "$HUETER_LAB/console.log" 2> /dev/null | tr -d '\r' >&2 || true
+		tail -c 20000 "$HUETER_LAB/console.log" 2> /dev/null | tr -d '\r' >&2 || true
 	fi
 	$lab down
 	rm -rf "$work"
@@ -90,11 +95,37 @@ soon() {
 	done
 }
 
+# Types a line on the router's serial console. The first Enter only opens it.
+on_console() {
+	$lab console ""
+	sleep 3
+	$lab console "$1"
+	sleep 5
+}
 home() { $lab in home "$@"; }
 guest() { $lab in guest "$@"; }
 tool() { home "$TOOL" "$@"; }
 info() { tool info --json | jq -r "$1"; }
-asked() { "$1" dig +short +time=3 +tries=2 "@$2" "$3"; }
+# A name server that is just restarting doesn't answer at all; only then it is
+# asked again. Any answer, right or wrong, is taken as it is.
+asked() {
+	local answer='' _
+	for _ in $(seq 10); do
+		answer=$("$1" dig +short +time=3 +tries=2 "@$2" "$3") && break
+		sleep 1
+	done
+	printf '%s\n' "$answer"
+}
+# Which resolver a question ended up at. The safe one has two addresses and the
+# router may ask either, so both count.
+who_answers() {
+	local answer
+	answer=$(asked "$1" "$2" whoami.hueter-lab.org)
+	case $answer in
+		1.1.1.3 | 1.0.0.3) echo family-safe ;;
+		*) echo "$answer" ;;
+	esac
+}
 web() { "$1" curl -sk --noproxy '*' -m 4 -o /dev/null "$2"; }
 no_web() { ! web "$@"; }
 
@@ -138,6 +169,8 @@ is "and the router still has none" "$(session root "" | tr -d '0-9a-f\n')" ""
 check "the router is claimed" tool claim --yes --packages "$PACKAGES" <<< "$PASSWORD"
 is "nobody gets in without a password now" "$(session root "")" null
 is "the tool knows the version" "$(info .board.version)" $VERSION
+check "the router serves Hüter's own page" grep -q "Hüter Router" \
+	<(home curl -fsk --noproxy '*' https://192.168.1.1/hueter/)
 is "only this user can read the saved login" "$(stat -c %a "$HUETER_CONFIG_DIR/router.json")" 600
 
 login=$HUETER_CONFIG_DIR/router.json
@@ -179,7 +212,7 @@ names_work() {
 }
 check "names work again after the change" soon 60 names_work
 is "a device that asks another resolver gets the safe one" \
-	"$(asked home 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
+	"$(who_answers home 9.9.9.9)" family-safe
 is "safe search is on" "$(asked home 192.168.1.1 www.google.com)" 216.239.38.120
 is "a blocked name has no address" "$(asked home 192.168.1.1 blocked.hueter-lab.org)" ""
 is "other names still work" "$(asked home 192.168.1.1 site.hueter-lab.org)" 9.9.9.9
@@ -198,7 +231,7 @@ if [ "$PART" != firmware ]; then
 	check "guests can't reach it" no_web guest http://192.168.1.50:8000/
 	check "guests can't reach the router's page" no_web guest https://192.168.1.1/
 	check "not on their own side either" no_web guest https://192.168.50.1/
-	is "guests get the safe names too" "$(asked guest 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
+	is "guests get the safe names too" "$(who_answers guest 9.9.9.9)" family-safe
 
 	section "Pausing a device"
 	mac=$(tool devices --json | jq -r '.[] | select(.ip == "192.168.1.50").mac')
@@ -223,6 +256,34 @@ if [ "$PART" != firmware ]; then
 	check "takes the internet away" soon 5 no_web home http://198.51.100.10/
 	check "no bedtime" tool device "$mac" --bedtime off
 	check "gives it back" soon 5 web home http://198.51.100.10/
+
+	section "Known criminal networks"
+	# The list names a home network and the provider's resolver too. Neither may
+	# ever be blocked.
+	printf '%s\n' '{"cidr":"198.51.100.64/28"}' '{"cidr":"192.168.0.0/16"}' '{"cidr":"198.51.100.10/32"}' \
+		'{"type":"metadata","records":3}' > "$HUETER_LAB/www/drop_v4.json"
+	printf '%s\n' '{"cidr":"2001:db8::/32"}' '{"type":"metadata","records":1}' > "$HUETER_LAB/www/drop_v6.json"
+	# The lab has no way out, so the router is told to ask the pretend internet.
+	on_console "uci set hueter_block.main.source=http://198.51.100.10; uci commit hueter_block"
+	check "a listed address is reachable before" web home http://198.51.100.66/
+	jq '.security.block_bad_addresses = true' "$work/home.json" > "$work/blocked.json"
+	check "blocking is turned on and kept" tool apply --yes "$work/blocked.json"
+	check "a listed network can't be reached any more" soon 40 no_web home http://198.51.100.66/
+	is "the firewall really has the list" "$(info .blocklist.active)" true
+	is "what stopped is counted" "$(info '.blocklist.blocked > 0')" true
+	check "everything else still can be reached" web home http://198.51.100.10/
+	check "names still work" soon 30 names_work
+	on_console "/etc/init.d/firewall restart"
+	check "still blocked after the firewall restarts" soon 20 no_web home http://198.51.100.66/
+	jq '.security.allow_addresses = ["198.51.100.66"]' "$work/blocked.json" > "$work/allowed.json"
+	check "an exception is added" tool apply --yes "$work/allowed.json"
+	check "and can be reached again" soon 20 web home http://198.51.100.66/
+	jq '.security.allow_addresses = []' "$work/blocked.json" > "$work/again.json"
+	check "without the exception" tool apply --yes "$work/again.json"
+	check "it is blocked once more" soon 20 no_web home http://198.51.100.66/
+	jq '.security.block_bad_addresses = false' "$work/again.json" > "$work/unblocked.json"
+	check "blocking is turned off" tool apply --yes "$work/unblocked.json"
+	check "and nothing is blocked" soon 20 web home http://198.51.100.66/
 
 	section "Going back"
 	jq '.networks.lan = {address: "192.168.77.1/24"}' "$work/home.json" > "$work/away.json"
@@ -285,7 +346,7 @@ if [ "$PART" != settings ]; then
 	is "the agent put itself back, with the settings from before" \
 		"$(tool settings | jq -r .router.hostname)" lab-router
 	check "names work" soon 60 names_work
-	is "names are still safe" "$(asked home 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
+	is "names are still safe" "$(who_answers home 9.9.9.9)" family-safe
 fi
 
 printf '\nAll %s checks passed.\n' "$passed"

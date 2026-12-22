@@ -8,6 +8,8 @@
 
 'use strict';
 
+import { exception } from 'hueter.nets';
+
 const SECTIONS = [ 'format', 'version', 'router', 'wifi', 'networks', 'dns', 'firewall', 'vpn', 'security' ];
 
 const DNS_PROVIDERS = [ 'isp', 'quad9', 'cloudflare-security', 'cloudflare-family', 'adguard', 'adguard-family' ];
@@ -263,14 +265,22 @@ function check_vpn(vpn, nets, facts, fail) {
 }
 
 function check_security(security, facts, fail) {
-	for (let flag in [ 'https_only', 'upnp', 'close_open_doors' ])
+	for (let flag in [ 'https_only', 'upnp', 'close_open_doors', 'block_bad_addresses' ])
 		if (flag in security && type(security[flag]) != 'bool')
 			fail(`security.${flag}`, 'type');
 	if ('ssh' in security && !(security.ssh in [ 'off', 'keys-only', 'password' ]))
 		fail('security.ssh', 'ssh');
 	else if (security.ssh == 'keys-only' && !facts.ssh_keys)
 		fail('security.ssh', 'needs-ssh-key');
-	only(security, 'security', [ 'https_only', 'ssh', 'upnp', 'close_open_doors' ], fail);
+	if ('allow_addresses' in security) {
+		const list = security.allow_addresses;
+		if (type(list) != 'array' || length(list) > 100)
+			fail('security.allow_addresses', 'type');
+		else for (let entry in list)
+			if (!exception(entry))
+				fail('security.allow_addresses', 'allow-address');
+	}
+	only(security, 'security', [ 'https_only', 'ssh', 'upnp', 'close_open_doors', 'block_bad_addresses', 'allow_addresses' ], fail);
 }
 
 // Returns a list of { at, code }. An empty list means the bundle is safe to
