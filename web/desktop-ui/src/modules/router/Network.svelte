@@ -14,7 +14,7 @@
   import { problem, type RouterApi } from './api';
   import Check from './Check.svelte';
   import type { Act } from './types';
-  import { topic } from './words';
+  import { blocking, topic } from './words';
 
   interface Props {
     api: RouterApi;
@@ -38,12 +38,16 @@
   const fresh = () => structuredClone($state.snapshot(here.wishes)) as Wishes;
   let wishes = $state(fresh());
   let block = $state(untrack(() => here.wishes.block.join('\n')));
+  let allow = $state(untrack(() => here.wishes.allow_addresses.join('\n')));
   let plan = $state.raw<string[] | null>(null);
   let error = $state('');
 
+  const lines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+
   const wanted = (): Wishes => ({
     ...($state.snapshot(wishes) as Wishes),
-    block: block.split('\n').map((line) => line.trim()).filter(Boolean),
+    block: lines(block),
+    allow_addresses: lines(allow),
   });
 
   async function review(event: SubmitEvent) {
@@ -62,6 +66,7 @@
     if (await act(() => api.apply(wanted()))) {
       wishes = fresh();
       block = here.wishes.block.join('\n');
+      allow = here.wishes.allow_addresses.join('\n');
     }
   }
 
@@ -145,6 +150,23 @@
       <textarea rows="4" spellcheck="false" bind:value={block}></textarea>
     </label>
   </Card>
+
+  {#if here.blocklist}
+    <Card title="Known criminal networks">
+      <Check
+        label="Block known criminal networks"
+        bind:checked={wishes.block_bad_addresses}
+        hint="For every device at home. Once a day the router fetches the DROP list from The Spamhaus Project. It catches networks run by criminals, not every dangerous address."
+      />
+      {#if here.blocklist.on}<p>{blocking(here.blocklist)}</p>{/if}
+      {#if wishes.block_bad_addresses}
+        <label class="block">
+          <span>Addresses never to block, one per line</span>
+          <textarea rows="3" spellcheck="false" bind:value={allow}></textarea>
+        </label>
+      {/if}
+    </Card>
+  {/if}
 
   <Card title="The router itself">
     <Field label="The router's name" bind:value={wishes.name} hint="Letters, digits and dashes." />

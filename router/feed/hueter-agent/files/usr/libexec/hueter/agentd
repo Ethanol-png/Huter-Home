@@ -1,19 +1,38 @@
 #!/usr/bin/ucode -S
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The one Hüter process that keeps running on the router. It does two things:
-// puts the old settings back when a change is not kept in time, and pauses
-// devices when their bedtime starts.
+// The one Hüter process that keeps running on the router. It puts the old
+// settings back when a change is not kept in time, pauses devices when their
+// bedtime starts, and keeps the list of blocked networks in the firewall.
 
 'use strict';
 
 import * as store from 'hueter.store';
 import * as devices from 'hueter.devices';
+import * as blocklist from 'hueter.blocklist';
 import { access, readfile, writefile, chmod } from 'fs';
 
 const RETURN_SCRIPT = '/etc/uci-defaults/99-hueter-return';
 
-const reload = () => system('/sbin/reload_config >/dev/null 2>&1');
+// OpenWrt can lose the signal that restarts its name server when two changes
+// reach it close together. It then takes the new settings to be running while
+// the old ones are, and no later reload helps. So the name server is restarted
+// once more after the others have settled.
+const NAMES_SETTLE_SECONDS = 10;
+let restart_names_at = null;
+
+function reload() {
+	system('/sbin/reload_config >/dev/null 2>&1');
+	restart_names_at = store.uptime() + NAMES_SETTLE_SECONDS;
+}
+
+function restart_names() {
+	if (restart_names_at == null || store.uptime() < restart_names_at)
+		return;
+	restart_names_at = null;
+	// In the background: this timer can't wait for it.
+	system('/etc/init.d/dnsmasq enabled && /etc/init.d/dnsmasq restart >/dev/null 2>&1 &');
+}
 
 function watch_change() {
 	const change = store.pending();
@@ -57,15 +76,31 @@ case 'sync-devices':
 	devices.sync(true);
 	break;
 
+case 'sync-blocklist':
+	// The same for the blocked networks.
+	blocklist.sync(true);
+	break;
+
+case 'fetch-blocklist':
+	blocklist.fetch();
+	break;
+
 default:
 	for (let tick = 0; true; tick++) {
 		// One bad file must not stop the timer that rescues the router.
 		try {
 			watch_change();
+			restart_names();
 			if (tick % 10 == 0)
 				devices.sync(tick == 0);
 			if (tick % 60 == 0)
 				prepare_return();
+			if (tick % 10 == 0) {
+				blocklist.sync(tick == 0);
+				// Downloading takes a while, and this timer can't wait.
+				if (blocklist.due())
+					system('/usr/libexec/hueter/agentd fetch-blocklist >/dev/null 2>&1 &');
+			}
 		}
 		catch (e) {
 			warn(`hueter: ${e}\n`);

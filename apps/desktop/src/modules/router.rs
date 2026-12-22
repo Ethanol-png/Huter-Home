@@ -299,6 +299,8 @@ pub struct Here {
     address: String,
     internet: bool,
     capabilities: hu_router::agent::Capabilities,
+    /// Missing on a router whose package is too old for it.
+    blocklist: Option<hu_router::agent::Blocklist>,
     ports: Vec<String>,
     findings: Vec<Weak>,
     /// Whether Hüter has set anything up yet.
@@ -393,6 +395,7 @@ fn overview<R: Runtime>(app: &AppHandle<R>) -> Answer<Router> {
             version: info.board.version,
             internet: info.internet.up,
             capabilities: info.capabilities,
+            blocklist: info.blocklist,
             ports: info.ports,
             pending: info.pending,
         })

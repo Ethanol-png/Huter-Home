@@ -285,6 +285,14 @@ function translate(bundle, facts) {
 				});
 		if ('upnp' in s && facts.capabilities.upnp)
 			set('security.upnp', 'upnpd', 'config', null, { enabled: s.upnp ? '1' : '0' });
+		if ('block_bad_addresses' in s || 'allow_addresses' in s) {
+			const values = {};
+			if ('block_bad_addresses' in s)
+				values.enabled = s.block_bad_addresses ? '1' : '0';
+			if ('allow_addresses' in s)
+				values.allow = length(s.allow_addresses) ? s.allow_addresses : null;
+			set('security.block_bad_addresses', 'hueter_block', 'main', null, values);
+		}
 		if (s.close_open_doors)
 			for (let door in facts.open_doors)
 				set('security.close_open_doors', 'firewall', door.section, null,
