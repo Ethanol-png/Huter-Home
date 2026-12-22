@@ -104,27 +104,30 @@ fn list(language: &str) -> Result<Vec<Change>, String> {
 #[tauri::command]
 pub async fn change_undo(id: String, language: String) -> Result<Vec<Change>, String> {
     background(move || {
-        let undoable = folders::changes()?;
-        let mut records = undoable
-            .list
-            .read()
-            .map_err(|error| format!("Hüter can't read its list of changes: {error}"))?;
-        let now = OffsetDateTime::now_utc();
-        let record = records
-            .iter_mut()
-            .find(|record| record.id == id && record.can_undo(now))
-            .ok_or("This change can't be undone any more.")?;
-        put_back(record)?;
-        record.undo = UndoState::Undone { at: now };
-        undoable
-            .list
-            .write(&records)
-            .map_err(|error| format!("The setting is back, but the list isn't updated: {error}"))?;
-        // `list` takes its own turn.
-        drop(undoable);
+        undo_change(&id)?;
         list(&language)
     })
     .await
+}
+
+/// Puts one setting back and marks its line as undone.
+pub fn undo_change(id: &str) -> Result<(), String> {
+    let undoable = folders::changes()?;
+    let mut records = undoable
+        .list
+        .read()
+        .map_err(|error| format!("Hüter can't read its list of changes: {error}"))?;
+    let now = OffsetDateTime::now_utc();
+    let record = records
+        .iter_mut()
+        .find(|record| record.id == id && record.can_undo(now))
+        .ok_or("This change can't be undone any more.")?;
+    put_back(record)?;
+    record.undo = UndoState::Undone { at: now };
+    undoable
+        .list
+        .write(&records)
+        .map_err(|error| format!("The setting is back, but the list isn't updated: {error}"))
 }
 
 fn put_back(record: &UndoRecord) -> Result<(), String> {

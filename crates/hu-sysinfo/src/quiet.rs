@@ -34,3 +34,48 @@ pub fn busy() -> Read<Option<Busy>> {
 pub fn busy() -> Read<Option<Busy>> {
     Err(crate::probe::ReadError::Unsupported)
 }
+
+/// Lowers this thread's claim on the processor and the drives until the value is
+/// dropped, so that long work doesn't get in the person's way. Does nothing
+/// outside Windows.
+#[must_use]
+pub fn in_background() -> Background {
+    Background::begin()
+}
+
+pub struct Background(
+    /// Not sendable: the setting belongs to the thread that made it.
+    std::marker::PhantomData<*const ()>,
+);
+
+#[cfg(windows)]
+#[allow(unsafe_code)] // Two calls into Windows, explained at the blocks.
+mod priority {
+    use windows::Win32::System::Threading::{
+        GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN,
+        THREAD_MODE_BACKGROUND_END,
+    };
+
+    pub(super) fn set(background: bool) {
+        let mode =
+            if background { THREAD_MODE_BACKGROUND_BEGIN } else { THREAD_MODE_BACKGROUND_END };
+        // SAFETY: the pseudo-handle of the current thread needs no closing, and
+        // Windows refuses a mode that doesn't apply.
+        let _ = unsafe { SetThreadPriority(GetCurrentThread(), mode) };
+    }
+}
+
+impl Background {
+    fn begin() -> Self {
+        #[cfg(windows)]
+        priority::set(true);
+        Self(std::marker::PhantomData)
+    }
+}
+
+impl Drop for Background {
+    fn drop(&mut self) {
+        #[cfg(windows)]
+        priority::set(false);
+    }
+}

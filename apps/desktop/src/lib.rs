@@ -34,6 +34,7 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
     builder
         .manage(checks::Checks::all())
         .manage(jobs::Jobs::default())
+        .manage(modules::deep::Deep::default())
         .manage(Shown::<Preview>::default())
         .manage(Shown::<LargeFiles>::default())
         .manage(Shown::<Duplicates>::default())
