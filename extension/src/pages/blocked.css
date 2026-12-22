@@ -1,0 +1,92 @@
+@import './page.css';
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+  padding: var(--hu-space-6) clamp(var(--hu-space-5), 8vw, 120px);
+}
+
+main {
+  align-self: center;
+  max-width: 720px;
+  padding: var(--hu-space-7) 0;
+}
+
+.status {
+  --status-size: 72px;
+}
+
+h1 {
+  margin-top: var(--hu-space-5);
+  font-size: clamp(var(--hu-size-32), 6vw, var(--hu-size-60));
+  font-weight: 900;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.address {
+  margin-top: var(--hu-space-4);
+  color: var(--hu-text-2);
+  font: 500 var(--hu-size-20) / 1.4 var(--hu-font-mono);
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin-top: var(--hu-space-6);
+  font-size: var(--hu-size-20);
+  font-weight: 700;
+}
+
+h2 + p {
+  margin-top: var(--hu-space-1);
+  color: var(--hu-text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hu-space-3);
+  margin-top: var(--hu-space-6);
+}
+
+details {
+  margin-top: var(--hu-space-6);
+  padding-top: var(--hu-space-4);
+  border-top: 1px solid var(--hu-border);
+}
+
+summary {
+  width: fit-content;
+  color: var(--hu-text-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+details > * + * {
+  margin-top: var(--hu-space-4);
+}
+
+.report {
+  display: flex;
+  gap: var(--hu-space-3);
+  max-width: 60ch;
+  color: var(--hu-text-2);
+}
+
+.report input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--hu-accent);
+}
+
+details .button {
+  display: flex;
+}
+
+footer {
+  color: var(--hu-text-3);
+  font-size: var(--hu-size-14);
+}

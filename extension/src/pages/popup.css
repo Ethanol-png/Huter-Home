@@ -1,0 +1,73 @@
+@import './page.css';
+
+body {
+  width: 360px;
+  padding: var(--hu-space-4);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+main {
+  display: grid;
+  gap: var(--hu-space-3);
+  margin-top: var(--hu-space-4);
+}
+
+section {
+  padding: var(--hu-space-4);
+  border: 1px solid var(--hu-border);
+  border-radius: var(--hu-radius-card);
+  background: var(--hu-card);
+}
+
+.page {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--hu-space-3) var(--hu-space-4);
+  align-items: center;
+}
+
+.page > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.page > button {
+  justify-self: start;
+}
+
+h1 {
+  font-size: var(--hu-size-20);
+  font-weight: 800;
+}
+
+.address {
+  margin-top: 2px;
+  color: var(--hu-text-2);
+  font: 500 var(--hu-size-14) / 1.35 var(--hu-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.note,
+.signs {
+  color: var(--hu-text-2);
+  font-size: var(--hu-size-14);
+}
+
+.signs li {
+  padding-left: var(--hu-space-4);
+  background: linear-gradient(var(--hu-accent), var(--hu-accent)) 0 0.5em / 8px 8px no-repeat;
+}
+
+.signs li + li {
+  margin-top: var(--hu-space-2);
+}
+
+footer {
+  margin-top: var(--hu-space-3);
+  color: var(--hu-text-3);
+  font-size: var(--hu-size-12);
+}

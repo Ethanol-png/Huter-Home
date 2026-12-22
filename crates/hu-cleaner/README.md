@@ -16,6 +16,9 @@ approved to a holding area. Also measures which folders take the space.
   (`holding.rs`), which writes down where each one came from before it moves.
   They can be restored for 7 days. The format is in
   `docs/formats/holding-area.md`.
+- **Leftovers of a removed app** (`left_behind.rs`) are the one thing outside the
+  rules. `hu-apps` finds them, the guard only lets through folders that belong to
+  one app, and the person ticks each one.
 - **Never the last copy.** `duplicates::remove` reads a copy that stays once
   more, and refuses if it no longer has the same content.
 - **Passwords, bookmarks and settings are never touched**, whichever folder they

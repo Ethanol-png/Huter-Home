@@ -3,13 +3,20 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
 import { inApp } from '../backend';
+import type { About } from '../bindings/pc/About';
+import type { Battery } from '../bindings/pc/Battery';
 import type { Change } from '../bindings/pc/Change';
+import type { Devices } from '../bindings/pc/Devices';
+import type { DriveCard } from '../bindings/pc/DriveCard';
 import type { DuplicateChoice } from '../bindings/pc/DuplicateChoice';
 import type { Duplicates } from '../bindings/pc/Duplicates';
+import type { InstalledApp } from '../bindings/pc/InstalledApp';
 import type { JunkChoice } from '../bindings/pc/JunkChoice';
 import type { JunkFound } from '../bindings/pc/JunkFound';
 import type { JunkLine } from '../bindings/pc/JunkLine';
 import type { LargeFiles } from '../bindings/pc/LargeFiles';
+import type { LeftoversFound } from '../bindings/pc/LeftoversFound';
+import type { LeftoversMoved } from '../bindings/pc/LeftoversMoved';
 import type { MapFolder } from '../bindings/pc/MapFolder';
 import type { MovedView } from '../bindings/pc/MovedView';
 import type { Place } from '../bindings/pc/Place';
@@ -38,6 +45,20 @@ export interface PcApi {
   duplicatesFind(place: string, report: Report): Promise<Duplicates>;
   duplicatesRemove(choices: DuplicateChoice[], report: Report): Promise<MovedView>;
   diskMap(place: string, report: Report): Promise<MapFolder[]>;
+
+  appsInstalled(): Promise<InstalledApp[]>;
+  /** Starts the app's own uninstaller. The next three are about the app this was last called for. */
+  appUninstall(id: string): Promise<void>;
+  appIsInstalled(): Promise<boolean>;
+  appLeftovers(report: Report): Promise<LeftoversFound>;
+  appLeftoversRemove(chosen: number[], report: Report): Promise<LeftoversMoved>;
+
+  pcDrives(): Promise<DriveCard[]>;
+  /** `null` if the PC has none. */
+  pcBattery(): Promise<Battery | null>;
+  pcAbout(): Promise<About>;
+  pcSerialNumber(): Promise<string | null>;
+  pcDevices(): Promise<Devices>;
 
   startupItems(): Promise<Startup>;
   startupSwitch(source: StartupSource, name: string, enabled: boolean): Promise<Startup>;
@@ -72,6 +93,18 @@ const app: PcApi = {
   duplicatesFind: (place, report) => invoke('duplicates_find', { place, progress: channel(report) }),
   duplicatesRemove: (choices, report) => invoke('duplicates_remove', { choices, progress: channel(report) }),
   diskMap: (place, report) => invoke('disk_map', { place, progress: channel(report) }),
+
+  appsInstalled: () => invoke('apps_installed'),
+  appUninstall: (id) => invoke('app_uninstall', { id }),
+  appIsInstalled: () => invoke('app_is_installed'),
+  appLeftovers: (report) => invoke('app_leftovers', { progress: channel(report) }),
+  appLeftoversRemove: (chosen, report) => invoke('app_leftovers_remove', { chosen, progress: channel(report) }),
+
+  pcDrives: () => invoke('pc_drives'),
+  pcBattery: () => invoke('pc_battery'),
+  pcAbout: () => invoke('pc_about'),
+  pcSerialNumber: () => invoke('pc_serial_number'),
+  pcDevices: () => invoke('pc_devices'),
 
   startupItems: () => invoke('startup_items'),
   startupSwitch: (source, name, enabled) => invoke('startup_switch', { source, name, enabled }),

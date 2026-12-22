@@ -94,6 +94,8 @@ pub enum Reason {
     Junk,
     Duplicates,
     LargeFiles,
+    /// What an uninstalled app left behind.
+    Leftovers,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -121,6 +121,9 @@ mod tests {
         };
         let drive = |letter, health| Drive {
             number: 0,
+            id: String::new(),
+            temperature: None,
+            wear: None,
             name: "Drive".to_owned(),
             kind: Kind::SataSsd,
             bytes: 100 << 30,
@@ -155,6 +158,9 @@ mod tests {
         let volume = |letter| Volume { letter, bytes: 100 << 30, free: 50 << 30 };
         let drive = Drive {
             number: 0,
+            id: String::new(),
+            temperature: None,
+            wear: None,
             name: "Drive".to_owned(),
             kind: Kind::NvmeSsd,
             bytes: 100 << 30,

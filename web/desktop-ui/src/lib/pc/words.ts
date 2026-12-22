@@ -24,6 +24,10 @@ export const files = (count: number) => `${number(count)} ${count === 1 ? 'file'
 export const day = (at: string | number | Date) =>
   new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
+/** With the year, for things that may be long ago. Takes `2026-05-31`. */
+export const date = (at: string) =>
+  new Date(`${at}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
 export const moment = (at: string) =>
   new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
