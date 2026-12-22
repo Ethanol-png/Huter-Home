@@ -30,6 +30,9 @@ This is a first version. It grows with each module.
 | Guess a drive's password | Every guess costs 256 MiB of memory and about a second of processor time, and easy passwords are refused. |
 | Change an encrypted drive so that it harms the PC that opens it | Nothing is used before its check passes, limits stop a drive from asking for endless work, and names can't lead outside the folder the person picked. |
 | Hide a problem by breaking a check | A broken or failed check is shown as `Unknown`, and the app won't say "protected". |
+| Use the service to change a PC they shouldn't | The service checks who is asking, takes only a short list of requests with strict limits, and asks for an administrator for anything that isn't a plain strengthening. |
+| Pretend to be the service | The app talks only to a pipe that the system or the administrators own. |
+| Learn a password from the leak check | Only 5 characters of its hash are sent, and the answer is padded. |
 | Slip in through a dependency | Exact versions are locked, CI checks licences and known flaws, and build actions are pinned by commit. |
 | Take over the maintainer's account | The release key is kept offline, so the account alone can't sign a release. See `docs/keys.md`. |
 

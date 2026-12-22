@@ -18,6 +18,8 @@ carries a short, fixed list of requests.
   random ticket, starts `hueterd approve <ticket>` as administrator, and the
   service lets the waiting request through. A ticket works once, and dies with
   its connection.
+- While a change takes long, the service sends how far it is, at least every
+  20 seconds. It finishes the change even if the app closes.
 - Replies never contain the saved old state, which can be another user's.
 - The app checks that the system or the administrators own the pipe before it
   says anything.
