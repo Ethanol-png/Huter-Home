@@ -13,6 +13,7 @@
 //!
 //! Large files and duplicates are the user's own files. They're never selected
 //! for the user, and they leave through [`picked`], which has its own checks.
+//! What an uninstalled app left behind goes through [`left_behind`].
 
 pub mod browsers;
 pub mod duplicates;
@@ -20,6 +21,7 @@ pub mod guard;
 pub mod holding;
 pub mod junk;
 pub mod large;
+pub mod left_behind;
 pub mod locations;
 pub mod map;
 pub mod path_serde;

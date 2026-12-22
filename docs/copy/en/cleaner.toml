@@ -27,6 +27,63 @@ label = "Drive health"
 short = "Couldn't check"
 means = "Some drives don't share it, and drives in a USB case often can't."
 
+["clean.battery.good"]
+title = "Your battery is in good shape"
+label = "Battery"
+short = "Holds {health}% of what it did when new"
+means = "A full charge still lasts nearly as long as it did when the battery was new."
+
+["clean.battery.worn"]
+title = "Your battery shows its age"
+label = "Battery"
+short = "Holds {health}% of what it did when new"
+means = "That is normal after a few years. Charging it to only 80% most of the time slows the wear."
+
+["clean.battery.weak"]
+title = "Your battery is worn out"
+label = "Battery"
+short = "Holds {health}% of what it did when new"
+means = "A full charge lasts less than half as long as it once did, and the PC may switch off sooner than it says."
+will_do = "Have the battery replaced by the PC's maker or a repair shop. Hüter can't repair a battery."
+
+["clean.battery.none"]
+title = "This PC has no battery"
+label = "Battery"
+short = "None"
+means = "There is nothing to check."
+
+["clean.battery.unknown"]
+title = "Hüter couldn't check your battery"
+label = "Battery"
+short = "Couldn't check"
+means = "The battery doesn't say how much it can hold."
+
+["clean.devices.good"]
+title = "Everything in this PC works"
+label = "Devices"
+short = "All working"
+means = "Windows reports no problem with any part of this PC or with anything plugged in."
+
+["clean.devices.one"]
+title = "{device} doesn't work"
+label = "Devices"
+short = "{device} doesn't work"
+means = "Windows can't use it. Usually its driver is missing."
+will_do = "See This PC under Clean and speed up for the reason. Windows Update often has the missing driver."
+
+["clean.devices.some"]
+title = "{count} devices don't work"
+label = "Devices"
+short = "{count} don't work"
+means = "Windows can't use them. Usually a driver is missing."
+will_do = "See This PC under Clean and speed up for the reasons. Windows Update often has the missing drivers."
+
+["clean.devices.unknown"]
+title = "Hüter couldn't check your devices"
+label = "Devices"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether all devices work."
+
 ["clean.free-space.good"]
 title = "Your drives have room"
 label = "Free space"
@@ -183,6 +240,14 @@ means = "Copies moved out of the way: {files}. One of each stayed where it was."
 ["clean.done.large-files"]
 title = "Removed big files"
 means = "Files moved out of the way: {files}."
+
+["clean.done.leftovers"]
+title = "Cleared up after a removed app"
+means = "Files moved out of the way: {files}."
+
+["clean.done.app-key"]
+title = "Removed the settings {app} left behind"
+means = "The registry key {key} is gone. Undo writes it back as it was."
 
 ["clean.done.startup-off"]
 title = "{app} no longer starts with Windows"

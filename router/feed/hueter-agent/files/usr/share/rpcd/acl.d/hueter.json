@@ -1,0 +1,30 @@
+{
+	"hueter": {
+		"description": "Hüter app: settings and devices",
+		"read": {
+			"ubus": {
+				"hueter": [ "info", "bundle", "plan", "backups", "audit", "devices" ],
+				"session": [ "access" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"hueter": [ "apply", "keep", "cancel", "restore", "device_set" ]
+			}
+		}
+	},
+
+	"hueter-owner": {
+		"description": "Hüter: add or remove apps that may manage this router",
+		"read": {
+			"ubus": {
+				"hueter": [ "paired" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"hueter": [ "pair", "unpair", "keep_package" ]
+			}
+		}
+	}
+}

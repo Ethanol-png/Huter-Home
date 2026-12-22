@@ -20,13 +20,16 @@ data-encoding = "2.11"
 getrandom = "0.4"
 hkdf = "0.13"
 hmac = "0.13"
+md-5 = "0.11"
 qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 serde.workspace = true
+sha-crypt = "0.6"
 sha2 = "0.11"
 subtle = "2.6"
 thiserror.workspace = true
 totp-rs = { version = "6", default-features = false, features = ["std", "otpauth", "zeroize"] }
 unicode-normalization = "0.1"
+x25519-dalek = { version = "3", features = ["static_secrets"] }
 zeroize = { version = "1.9", features = ["derive"] }
 zxcvbn = { version = "3.1", default-features = false }
 

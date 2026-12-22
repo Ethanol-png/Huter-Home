@@ -1,0 +1,4 @@
+#!/usr/bin/ucode -S
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { seen } from 'hueter.devices';
+seen(ARGV[0], ARGV[1]);

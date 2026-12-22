@@ -14,6 +14,9 @@ its own.
 | Keys from keys | `hkdf`, `hmac`, `sha2` | None known |
 | Post-quantum key files | `age`, which uses `ml-kem` and `x25519-dalek` | `ml-kem` says it has had none |
 | 6-digit codes | `totp-rs` | None known |
+| Home VPN keys | `x25519-dalek` | Partly: [Quarkslab, 2019](https://blog.quarkslab.com/security-audit-of-dalek-libraries.html), mainly its `curve25519-dalek` part |
+| Router login of the app | `sha-crypt` | None known |
+| Logins to older routers | `md-5` | MD5 is broken. Only for a login method that offers nothing better. |
 | Password strength | `zxcvbn` | Doesn't apply |
 
 Versions have moved on since those audits.

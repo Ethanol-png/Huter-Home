@@ -1,0 +1,3 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+TZ="$(uci -q get system.@system[0].timezone)" exec /usr/libexec/hueter/agentd sync-devices

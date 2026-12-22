@@ -9,11 +9,15 @@
     warning: string;
     /** What the last button says. */
     confirm: string;
+    /** What the way out says. */
+    keep?: string;
+    /** Names the first button where several say the same. */
+    label?: string | undefined;
     onconfirm: () => void;
     disabled?: boolean;
   }
 
-  let { action, warning, confirm, onconfirm, disabled = false }: Props = $props();
+  let { action, warning, confirm, keep = 'Keep them', label, onconfirm, disabled = false }: Props = $props();
 
   let asking = $state(false);
   let box = $state<HTMLElement>();
@@ -25,9 +29,9 @@
   }
 </script>
 
-<!-- For the few things that can't be undone. -->
+<!-- For the few things that Hüter can't undo. -->
 {#if asking}
-  <div class="ask" role="group" aria-label={action} tabindex="-1" bind:this={box}>
+  <div class="ask" role="group" aria-label={label ?? action} tabindex="-1" bind:this={box}>
     <p>{warning}</p>
     <Button
       kind="danger"
@@ -36,10 +40,10 @@
         onconfirm();
       }}>{confirm}</Button
     >
-    <Button onclick={() => (asking = false)}>Keep them</Button>
+    <Button onclick={() => (asking = false)}>{keep}</Button>
   </div>
 {:else}
-  <Button onclick={ask} {disabled}>{action}</Button>
+  <Button onclick={ask} {disabled} aria-label={label}>{action}</Button>
 {/if}
 
 <style>

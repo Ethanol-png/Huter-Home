@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 use std::time::SystemTime;
 
-use super::{DriveEncryption, EventXml, Hive, Probe, Read, ReadError, Row, Tpm, Value};
+use super::{
+    BatteryReport, DriveEncryption, EventXml, Hive, Probe, Read, ReadError, Row, Tpm, Value,
+};
 
 type Key = (Hive, String);
 
@@ -15,6 +17,8 @@ pub struct Fake {
     queries: BTreeMap<String, Read<Vec<Row>>>,
     events: BTreeMap<String, Read<Vec<EventXml>>>,
     encryption: BTreeMap<char, DriveEncryption>,
+    drive_answers: BTreeMap<(u32, u32), Vec<u8>>,
+    pub battery: Read<Option<BatteryReport>>,
     pub tpm: Read<Option<Tpm>>,
     pub memory_integrity: Read<bool>,
     pub dep: Read<bool>,
@@ -29,6 +33,8 @@ impl Default for Fake {
             queries: BTreeMap::new(),
             events: BTreeMap::new(),
             encryption: BTreeMap::new(),
+            drive_answers: BTreeMap::new(),
+            battery: Err(ReadError::Unsupported),
             tpm: Err(ReadError::Unsupported),
             memory_integrity: Err(ReadError::Unsupported),
             dep: Err(ReadError::Unsupported),
@@ -70,6 +76,13 @@ impl Fake {
     #[must_use]
     pub fn encrypted(mut self, drive: char, state: DriveEncryption) -> Self {
         self.encryption.insert(drive, state);
+        self
+    }
+
+    /// What a drive says when asked for this property.
+    #[must_use]
+    pub fn drive_answer(mut self, drive: u32, property: u32, answer: Vec<u8>) -> Self {
+        self.drive_answers.insert((drive, property), answer);
         self
     }
 
@@ -146,6 +159,16 @@ impl Probe for Fake {
 
     fn drive_encryption(&self, drive: char) -> Read<DriveEncryption> {
         self.encryption.get(&drive).copied().ok_or(ReadError::Unsupported)
+    }
+
+    fn drive_property(&self, drive: u32, query: &[u8], _: usize) -> Read<Vec<u8>> {
+        let property = query.first_chunk().map(|bytes| u32::from_le_bytes(*bytes));
+        let answer = property.and_then(|property| self.drive_answers.get(&(drive, property)));
+        answer.cloned().ok_or(ReadError::Unsupported)
+    }
+
+    fn battery(&self) -> Read<Option<BatteryReport>> {
+        self.battery.clone()
     }
 
     fn memory_integrity_running(&self) -> Read<bool> {

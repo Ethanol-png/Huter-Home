@@ -3,4 +3,4 @@
 /**
  * What made a batch.
  */
-export type BatchReason = "junk" | "duplicates" | "large-files";
+export type BatchReason = "junk" | "duplicates" | "large-files" | "leftovers";

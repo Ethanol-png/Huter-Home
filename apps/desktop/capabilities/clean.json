@@ -1,11 +1,21 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "clean",
-  "description": "The Clean screen: looks for files, moves the ones the person ticked, switches startup items and tests the speed.",
+  "description": "The Clean screen: shows what this PC is and how it's doing, looks for files, moves the ones the person ticked, starts an app's own uninstaller, switches startup items and tests the speed.",
   "windows": [
     "main"
   ],
   "permissions": [
+    "allow-apps-installed",
+    "allow-app-uninstall",
+    "allow-app-is-installed",
+    "allow-app-leftovers",
+    "allow-app-leftovers-remove",
+    "allow-pc-drives",
+    "allow-pc-battery",
+    "allow-pc-about",
+    "allow-pc-serial-number",
+    "allow-pc-devices",
     "allow-junk-find",
     "allow-junk-files",
     "allow-junk-clean",

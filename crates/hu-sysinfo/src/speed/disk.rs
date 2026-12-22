@@ -257,6 +257,9 @@ mod tests {
         let volume = |free| Volume { letter: 'C', bytes: 100 << 30, free };
         let drive = |health| Drive {
             number: 0,
+            id: String::new(),
+            temperature: None,
+            wear: None,
             name: "Drive".to_owned(),
             kind: Kind::NvmeSsd,
             bytes: 100 << 30,
