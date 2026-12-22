@@ -109,19 +109,20 @@ mod windows {
 
     /// Reads the one object a query names.
     ///
-    /// Defender now and then answers a read with Windows' "generic failure". A
-    /// read changes nothing, so it is asked again a few times before giving up.
+    /// While Defender is busy it answers reads with Windows' "generic failure",
+    /// sometimes for a few seconds. A read changes nothing, so it is asked again,
+    /// waiting longer each time, for about 15 seconds before giving up.
     fn one(query: &str) -> Result<Row, Problem> {
         const GENERIC_FAILURE: i32 = 0x8004_1001_u32 as i32;
         let ask = || -> Result<Vec<Row>, WMIError> {
             WMIConnection::with_namespace_path(NAMESPACE)?.raw_query(query)
         };
         let mut answer = ask();
-        for _ in 0..4 {
+        for seconds in [1, 2, 4, 8] {
             if !matches!(answer, Err(WMIError::HResultError { hres: GENERIC_FAILURE })) {
                 break;
             }
-            std::thread::sleep(Duration::from_millis(500));
+            std::thread::sleep(Duration::from_secs(seconds));
             answer = ask();
         }
         let rows = answer.map_err(problem)?;

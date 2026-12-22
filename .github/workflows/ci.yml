@@ -51,6 +51,15 @@ jobs:
       - name: Fix, check and undo on real Windows
         if: runner.os == 'Windows'
         run: cargo test --workspace --locked --no-fail-fast --test this_pc -- --ignored --test-threads=1 --nocapture
+      - name: Say what Defender was doing
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Get-Service WinDefend | Format-List Name, Status
+          Get-MpComputerStatus | Format-List AMRunningMode, AMProductVersion, AntivirusSignatureLastUpdated
+          Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 30 |
+            Format-List TimeCreated, Id, Message
       - name: Generated types and schemas are current
         if: runner.os == 'Linux'
         run: |
