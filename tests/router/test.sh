@@ -319,7 +319,8 @@ if [ "$PART" != firmware ]; then
 			> "$work/fetch.log" 2>&1 || { cat "$work/fetch.log" >&2; fail "fetching WireGuard"; }
 		(cd "$work/wg" && ls -- *.apk > list) && cp "$work/wg/"* "$work/share/"
 		on_console "cd /tmp && wget -q http://192.168.1.50:8000/list && for f in \$(cat list); do wget -q http://192.168.1.50:8000/\$f; done && apk add --no-network --allow-untrusted \$(sed 's|^|./|' list) && /etc/init.d/network restart"
-		has_wireguard() { [ "$(info .capabilities.wireguard)" = true ]; }
+		# The network restarts, so wait for the internet connection too.
+		has_wireguard() { [ "$(info '.capabilities.wireguard and .internet.address != null')" = true ]; }
 		check "the router can run a VPN once it has WireGuard" soon 180 has_wireguard
 
 		add_phone() { tool add-phone phone --yes > "$work/phone.txt"; }
