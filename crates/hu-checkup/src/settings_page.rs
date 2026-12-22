@@ -29,6 +29,7 @@ pub fn settings_page(check_id: &str) -> Option<&'static str> {
         "checkup.clipboard-sync" => "ms-settings:clipboard",
         "checkup.app-permissions" => "ms-settings:privacy-webcam",
         "clean.startup" => "ms-settings:startupapps",
+        "clean.devices" => "ms-settings:windowsupdate-optionalupdates",
         "clean.free-space" => "ms-settings:storagesense",
         _ => return None,
     })

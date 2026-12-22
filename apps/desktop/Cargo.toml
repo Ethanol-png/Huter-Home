@@ -21,9 +21,10 @@ tauri-build = { version = "2.8.1", features = [] }
 
 [features]
 # Generates the TypeScript types the screens use.
-bindings = ["dep:ts-rs", "hu-cleaner/bindings", "hu-core/bindings", "hu-sysinfo/bindings"]
+bindings = ["dep:ts-rs", "hu-apps/bindings", "hu-cleaner/bindings", "hu-core/bindings", "hu-sysinfo/bindings"]
 
 [dependencies]
+hu-apps = { path = "../../crates/hu-apps" }
 hu-checkup = { path = "../../crates/hu-checkup" }
 hu-cleaner = { path = "../../crates/hu-cleaner" }
 hu-core.workspace = true

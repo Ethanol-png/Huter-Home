@@ -2,22 +2,31 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::mem::size_of;
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime};
 
+use windows::Devices::Power::Battery;
+use windows::Foundation::IReference;
+use windows::System::Power::BatteryStatus;
 use windows::Wdk::System::SystemInformation::{
     NtQuerySystemInformation, SystemCodeIntegrityInformation,
 };
 use windows::Win32::Foundation::{
     E_ACCESSDENIED, ERROR_ACCESS_DENIED, ERROR_EVT_CHANNEL_NOT_FOUND, ERROR_FILE_NOT_FOUND,
-    ERROR_INSUFFICIENT_BUFFER, ERROR_NO_MORE_ITEMS, ERROR_PATH_NOT_FOUND, PROPERTYKEY,
+    ERROR_INSUFFICIENT_BUFFER, ERROR_NO_MORE_ITEMS, ERROR_PATH_NOT_FOUND, HANDLE, PROPERTYKEY,
     TBS_E_TPM_NOT_FOUND,
+};
+use windows::Win32::Storage::FileSystem::{
+    CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
 };
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoIncrementMTAUsage};
 use windows::Win32::System::EventLog::{
     EVT_HANDLE, EvtClose, EvtNext, EvtQuery, EvtQueryChannelPath, EvtQueryReverseDirection,
     EvtRender, EvtRenderEventXml,
 };
+use windows::Win32::System::IO::DeviceIoControl;
+use windows::Win32::System::Ioctl::IOCTL_STORAGE_QUERY_PROPERTY;
 use windows::Win32::System::SystemInformation::GetSystemDEPPolicy;
 use windows::Win32::System::TpmBaseServices::{TPM_DEVICE_INFO, Tbsi_GetDeviceInfo};
 use windows::Win32::System::UpdateAgent::{AutomaticUpdates, IAutomaticUpdates2};
@@ -30,7 +39,10 @@ use windows::core::{HRESULT, HSTRING, w};
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE, Type};
 use wmi::{Variant, WMIConnection, WMIError};
 
-use super::{DriveEncryption, EventXml, Hive, Probe, Read, ReadError, Row, Tpm, Value};
+use super::{
+    BatteryReport, Charging, DriveEncryption, EventXml, Hive, Probe, Read, ReadError, Row, Tpm,
+    Value,
+};
 
 pub(super) struct ThisPc;
 
@@ -105,6 +117,68 @@ impl Probe for ThisPc {
             8 => Ok(DriveEncryption::WaitingForActivation),
             _ => Err(ReadError::Unsupported),
         }
+    }
+
+    fn drive_property(&self, drive: u32, query: &[u8], length: usize) -> Read<Vec<u8>> {
+        let path = HSTRING::from(format!(r"\\.\PhysicalDrive{drive}"));
+        // Without read or write access, Windows only answers questions about
+        // the drive itself, and lets everyone ask them.
+        // SAFETY: the path outlives the call and `File` closes the handle.
+        let handle = unsafe {
+            CreateFileW(
+                &path,
+                0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAGS_AND_ATTRIBUTES(0),
+                None,
+            )
+            .map_err(failure)?
+        };
+        // SAFETY: the handle is open and nothing else owns it.
+        let file = unsafe { OwnedHandle::from_raw_handle(handle.0) };
+        let mut answer = vec![0u8; length];
+        let mut returned = 0;
+        // SAFETY: both buffers are passed with their real sizes, the call only
+        // reads the first, and the handle is open until after it.
+        unsafe {
+            DeviceIoControl(
+                HANDLE(file.as_raw_handle()),
+                IOCTL_STORAGE_QUERY_PROPERTY,
+                Some(query.as_ptr().cast()),
+                query.len() as u32,
+                Some(answer.as_mut_ptr().cast()),
+                length as u32,
+                Some(&mut returned),
+                None,
+            )
+            .map_err(failure)?;
+        }
+        answer.truncate(returned as usize);
+        Ok(answer)
+    }
+
+    fn battery(&self) -> Read<Option<BatteryReport>> {
+        use_com()?;
+        let report =
+            Battery::AggregateBattery().and_then(|battery| battery.GetReport()).map_err(failure)?;
+        let charging = match report.Status().map_err(failure)? {
+            BatteryStatus::NotPresent => return Ok(None),
+            BatteryStatus::Charging => Charging::Charging,
+            BatteryStatus::Discharging => Charging::Discharging,
+            _ => Charging::Idle,
+        };
+        // Windows answers with "nothing" for what the battery doesn't say.
+        let amount = |value: windows::core::Result<IReference<i32>>| {
+            value.and_then(|value| value.Value()).ok().and_then(|value| u32::try_from(value).ok())
+        };
+        Ok(Some(BatteryReport {
+            design: amount(report.DesignCapacityInMilliwattHours()),
+            full: amount(report.FullChargeCapacityInMilliwattHours()),
+            left: amount(report.RemainingCapacityInMilliwattHours()),
+            charging,
+        }))
     }
 
     fn memory_integrity_running(&self) -> Read<bool> {

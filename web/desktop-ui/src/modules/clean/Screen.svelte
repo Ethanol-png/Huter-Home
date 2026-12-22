@@ -3,6 +3,7 @@
 
   import { dashboard } from '../../lib/dashboard.svelte';
   import { href, route } from '../../lib/route.svelte';
+  import Apps from './Apps.svelte';
   import BigFiles from './BigFiles.svelte';
   import DiskMap from './DiskMap.svelte';
   import Duplicates from './Duplicates.svelte';
@@ -10,20 +11,26 @@
   import Junk from './Junk.svelte';
   import Speed from './Speed.svelte';
   import Startup from './Startup.svelte';
+  import ThisPc from './ThisPc.svelte';
 
   const PARTS = [
     { id: '', title: 'Junk', screen: Junk },
     { id: 'big-files', title: 'Big files', screen: BigFiles },
     { id: 'duplicates', title: 'Duplicates', screen: Duplicates },
     { id: 'map', title: 'Disk map', screen: DiskMap },
+    { id: 'apps', title: 'Apps', screen: Apps },
     { id: 'startup', title: 'Startup items', screen: Startup },
     { id: 'speed', title: 'Speed test', screen: Speed },
+    { id: 'this-pc', title: 'This PC', screen: ThisPc },
   ] as const;
 
   const GOES_TO: Record<string, string | undefined> = {
     'clean.free-space': '',
     'clean.startup': 'startup',
     'clean.speed': 'speed',
+    'clean.drive-health': 'this-pc',
+    'clean.battery': 'this-pc',
+    'clean.devices': 'this-pc',
   };
 
   const part = $derived(PARTS.find((p) => p.id === route.part) ?? PARTS[0]);

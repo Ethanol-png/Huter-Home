@@ -7,21 +7,27 @@
   interface Props {
     count: number;
     bytes: number;
+    /** What is ticked, if it isn't only files. */
+    what?: string;
+    /** The button's words. */
+    action?: string;
     onmove: () => void;
     onagain: () => void;
+    /** What the way back says. */
+    again?: string;
   }
 
-  let { count, bytes, onmove, onagain }: Props = $props();
+  let { count, bytes, what, action = 'Move them away', onmove, onagain, again = 'Look again' }: Props = $props();
 </script>
 
 <!-- Always in sight, with exactly what the click will do. -->
 <div class="bar" role="group" aria-label="Your choice">
   <p>
-    <strong>{count === 0 ? 'Nothing ticked' : `${files(count)}, ${size(bytes)}`}</strong>
+    <strong>{count === 0 ? 'Nothing ticked' : (what ?? `${files(count)}, ${size(bytes)}`)}</strong>
     <span>You can put them back for 7 days.</span>
   </p>
-  <Button onclick={onagain} disabled={job.label !== null}>Look again</Button>
-  <Button kind="primary" onclick={onmove} disabled={count === 0 || job.label !== null}>Move them away</Button>
+  <Button onclick={onagain} disabled={job.label !== null}>{again}</Button>
+  <Button kind="primary" onclick={onmove} disabled={count === 0 || job.label !== null}>{action}</Button>
 </div>
 
 <style>

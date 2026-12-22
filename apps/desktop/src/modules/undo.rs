@@ -2,6 +2,7 @@
 
 use std::time::{Duration, SystemTime};
 
+use hu_apps::keys;
 use hu_cleaner::holding::{Batch, IfTaken, Reason};
 use hu_cleaner::{BatchId, path_serde};
 use hu_core::{Catalog, PlainWords, TextRef, UndoRecord, UndoState};
@@ -9,6 +10,7 @@ use hu_sysinfo::startup::change;
 use serde::Serialize;
 use time::OffsetDateTime;
 
+use super::apps::REMOVE_KEY;
 use super::clean::MovedView;
 use crate::folders::{self, Cleaner};
 use crate::jobs::background;
@@ -48,6 +50,7 @@ fn from_batch(batch: &Batch, catalog: &Catalog) -> Change {
         Reason::Junk => "clean.done.junk",
         Reason::Duplicates => "clean.done.duplicates",
         Reason::LargeFiles => "clean.done.large-files",
+        Reason::Leftovers => "clean.done.leftovers",
     };
     let text = TextRef::new(text).with("files", batch.files.to_string());
     Change {
@@ -111,9 +114,7 @@ pub async fn change_undo(id: String, language: String) -> Result<Vec<Change>, St
             .iter_mut()
             .find(|record| record.id == id && record.can_undo(now))
             .ok_or("This change can't be undone any more.")?;
-        let before: change::Before = serde_json::from_value(record.before.clone())
-            .map_err(|_| "This version of Hüter can't undo this change.".to_owned())?;
-        change::undo(&before).map_err(|error| format!("The setting wasn't put back: {error}."))?;
+        put_back(record)?;
         record.undo = UndoState::Undone { at: now };
         undoable
             .list
@@ -124,6 +125,18 @@ pub async fn change_undo(id: String, language: String) -> Result<Vec<Change>, St
         list(&language)
     })
     .await
+}
+
+fn put_back(record: &UndoRecord) -> Result<(), String> {
+    let unknown = |_| "This version of Hüter can't undo this change.".to_owned();
+    let failed = |reason: String| format!("It wasn't put back: {reason}.");
+    let before = record.before.clone();
+    if record.fix_id == REMOVE_KEY {
+        let before: keys::Before = serde_json::from_value(before).map_err(unknown)?;
+        return keys::undo(&before).map_err(|error| failed(error.to_string()));
+    }
+    let before: change::Before = serde_json::from_value(before).map_err(unknown)?;
+    change::undo(&before).map_err(|error| failed(error.to_string()))
 }
 
 /// The first files of a clean, with where they came from.
