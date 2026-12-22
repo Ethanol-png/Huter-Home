@@ -204,6 +204,8 @@ mod tests {
         undo(&kept).unwrap();
         assert_eq!(read(&here).unwrap(), before);
         undo(&kept).unwrap();
+        // The old handle points at the removed key; open the one written back.
+        let key = CURRENT_USER.create(format!(r"{TOP}\Paint\Brushes")).unwrap();
         key.set_u32("size", 9).unwrap();
         assert_eq!(undo(&kept), Err(KeyError::Taken));
         CURRENT_USER.remove_tree(TOP).unwrap();
