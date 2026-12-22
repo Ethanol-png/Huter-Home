@@ -11,6 +11,7 @@ const RESULTS = [
   { path: 'clean/duplicates', button: 'Find duplicates', shows: 'IMG_2204 (1).HEIC' },
   { path: 'clean/map', button: 'Measure folders', shows: 'Program Files' },
   { path: 'clean/apps', button: 'Remove Text Editor', shows: "Hüter can't bring the app back" },
+  { path: 'clean/apps', button: 'Look', shows: 'OldRecorder' },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
 ];
 
@@ -32,10 +33,10 @@ for (const theme of ['night', 'paper']) {
   }
 
   for (const { path, button, shows } of RESULTS) {
-    test(`the results of ${path} have no accessibility problems in ${theme}`, async ({ page: tab }) => {
+    test(`the results of ${path} have no accessibility problems in ${theme}${button ? ` after ${button}` : ''}`, async ({ page: tab }) => {
       await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
       await tab.goto(`/#/${path}`);
-      if (button) await tab.getByRole('button', { name: button }).click();
+      if (button) await tab.getByRole('button', { name: button, exact: true }).click();
       await expect(tab.getByText(shows).first()).toBeVisible();
       await expectNoProblems(tab);
     });

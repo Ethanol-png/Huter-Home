@@ -6,8 +6,8 @@ use std::time::SystemTime;
 
 use hu_apps::installed::{self, App};
 use hu_apps::leftovers::{self, Leftovers, Stays};
-use hu_apps::{keys, uninstall};
-use hu_cleaner::{Control, Progress, left_behind, path_serde};
+use hu_apps::{keys, uninstall, unused};
+use hu_cleaner::{Control, Locations, Progress, left_behind, path_serde};
 use hu_core::{ActionGroup, Fix, Risk, TextRef, UndoRecord, UndoSupport};
 use serde::Serialize;
 use tauri::State;
@@ -42,6 +42,27 @@ fn installed() -> Result<Vec<App>, String> {
 #[tauri::command]
 pub async fn apps_installed() -> Result<Vec<App>, String> {
     background(installed).await
+}
+
+/// Program folders that nothing seems to use. Only looks, and nothing here can
+/// remove one.
+#[tauri::command]
+pub async fn apps_unused() -> Result<unused::Search, String> {
+    background(|| {
+        let installed = installed()?;
+        let locations = Locations::of_this_pc();
+        let probe = hu_sysinfo::probe::this_pc();
+        let mut references = unused::references(&*probe, &installed, &locations);
+        unused::add_shortcuts_and_tasks(&mut references, &locations);
+        Ok(unused::find(
+            &installed,
+            &references,
+            &locations,
+            &Control::unattended(),
+            SystemTime::now(),
+        ))
+    })
+    .await
 }
 
 /// Starts an app's own uninstaller and returns right away.

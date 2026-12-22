@@ -3,7 +3,9 @@
 
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use windows::Win32::Foundation::{ERROR_CANCELLED, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND};
 use windows::Win32::System::Com::{
@@ -11,10 +13,11 @@ use windows::Win32::System::Com::{
     CoInitializeEx, CoTaskMemFree, CoUninitialize, IPersistFile, STGM_READ,
 };
 use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
+use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 use windows::Win32::UI::Shell::{
-    FOLDERID_Desktop, FOLDERID_Programs, FOLDERID_System, IShellLinkW, KF_FLAG_DEFAULT,
-    SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, SHGetKnownFolderPath, SLGP_RAWPATH,
-    ShellExecuteExW, ShellLink,
+    FOLDERID_CommonPrograms, FOLDERID_Desktop, FOLDERID_Programs, FOLDERID_PublicDesktop,
+    FOLDERID_System, IShellLinkW, KF_FLAG_DEFAULT, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC,
+    SHELLEXECUTEINFOW, SHGetKnownFolderPath, SLGP_RAWPATH, ShellExecuteExW, ShellLink,
 };
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{GUID, HSTRING, Interface, PCWSTR};
@@ -114,8 +117,19 @@ fn known_folder(id: &GUID) -> Option<PathBuf> {
 
 /// The user's own shortcuts. One that can't be read is left out.
 pub fn shortcuts() -> Vec<Shortcut> {
+    shortcuts_in(&[&FOLDERID_Programs, &FOLDERID_Desktop])
+}
+
+/// What this user's shortcuts and everyone's open, Startup folders included.
+pub fn every_shortcut_target() -> Vec<PathBuf> {
+    let folders =
+        [&FOLDERID_Programs, &FOLDERID_Desktop, &FOLDERID_CommonPrograms, &FOLDERID_PublicDesktop];
+    shortcuts_in(&folders).into_iter().map(|shortcut| shortcut.opens).collect()
+}
+
+fn shortcuts_in(folders: &[&GUID]) -> Vec<Shortcut> {
     let mut paths = Vec::new();
-    for folder in [&FOLDERID_Programs, &FOLDERID_Desktop].into_iter().filter_map(known_folder) {
+    for folder in folders.iter().filter_map(|folder| known_folder(folder)) {
         collect_shortcuts(&folder, 0, &mut paths);
     }
     on_a_shell_thread(move || {
@@ -125,6 +139,27 @@ pub fn shortcuts() -> Vec<Shortcut> {
             .collect()
     })
     .unwrap_or_default()
+}
+
+/// Every scheduled task this user can see, as the text Windows' own tool
+/// prints. `None` if it couldn't be asked.
+pub fn scheduled_tasks() -> Option<String> {
+    let tool = known_folder(&FOLDERID_System)?.join("schtasks.exe");
+    let output = Command::new(tool)
+        .args(["/query", "/xml", "ONE"])
+        .creation_flags(CREATE_NO_WINDOW.0)
+        .output()
+        .ok()
+        .filter(|output| output.status.success())?;
+    let bytes = output.stdout;
+    Some(match bytes.strip_prefix(&[0xFF, 0xFE]) {
+        Some(wide) => {
+            let units: Vec<u16> =
+                wide.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect();
+            String::from_utf16_lossy(&units)
+        }
+        None => String::from_utf8_lossy(&bytes).into_owned(),
+    })
 }
 
 fn collect_shortcuts(folder: &Path, depth: u32, found: &mut Vec<PathBuf>) {

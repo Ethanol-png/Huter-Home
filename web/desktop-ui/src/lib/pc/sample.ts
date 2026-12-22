@@ -560,6 +560,18 @@ export const samplePc: PcApi = {
   },
 
   appsInstalled: async () => apps,
+  appsUnused: async () => ({
+    folders: [
+      {
+        folder: 'C:\\Users\\sam\\AppData\\Local\\Programs\\OldRecorder',
+        bytes: 412_000_000,
+        programs: 38,
+        newest: Date.UTC(2025, 2, 9) / 1000,
+      },
+      { folder: 'C:\\Program Files\\Toolbar Helper', bytes: 18_500_000, programs: 4, newest: Date.UTC(2024, 10, 2) / 1000 },
+    ],
+    not_checked: [],
+  }),
   appUninstall: async (id) => {
     uninstalling = apps.find((app) => app.id === id);
     uninstallerIsOpen = 2;

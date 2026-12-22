@@ -100,6 +100,15 @@ test('a search goes on while another screen is open', async ({ page }) => {
   await expect(page.getByText('Program Files')).toBeVisible();
 });
 
+test('unused program folders are listed, and nothing there can remove one', async ({ page }) => {
+  await page.goto('/#/clean/apps');
+  await page.getByRole('button', { name: 'Look', exact: true }).click();
+  const found = page.getByRole('list', { name: 'Folders that may be unused' });
+  await expect(found.getByRole('listitem')).toHaveCount(2);
+  await expect(found.getByRole('listitem').first()).toContainText('OldRecorder');
+  await expect(found.getByRole('button')).toHaveCount(0);
+});
+
 test('removing an app takes two clicks, and its leftovers need ticks', async ({ page }) => {
   await page.goto('/#/clean/apps');
   await expect(page.getByRole('button', { name: 'Remove Audio Driver' })).toHaveCount(0);
