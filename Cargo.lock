@@ -1432,6 +1432,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-firewall"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-fix",
+ "hu-netscan",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "ts-rs",
+ "windows",
+]
+
+[[package]]
 name = "hu-fix"
 version = "0.1.0"
 dependencies = [
