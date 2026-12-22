@@ -50,7 +50,7 @@ Hüter puts standard [OpenWrt](https://openwrt.org) on supported routers and add
 | --- | --- | --- | --- |
 | Scan & remove | | Malware scanner and encrypted quarantine | Scan screen, adware removal, download and startup watch |
 | Protect | Security checkup, safety score by area, browser extension against phishing and scams | One-click fixes with undo, Microsoft Defender's extra protections, ransomware shield | |
-| Clean & speed up | Deep Clean, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, start-up items, speed test, drive and battery health | App updates, list of unused program folders | Driver updates through Windows |
+| Clean & speed up | Deep Clean, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | App updates | Driver updates through Windows |
 | Passwords & accounts | | Leak check, strength meter, two-step sign-in guide | Finder for files with secrets in them |
 | Network | | Devices at home, open ports, speed test, app firewall, travel mode, safe DNS | Network map, new-device alerts |
 | Router | OpenWrt with a light Hüter layer, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, undo, open ports on other routers | Home VPN | |
