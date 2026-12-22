@@ -21,6 +21,7 @@ publish = false
 hu-core = { path = "crates/hu-core" }
 hu-fix = { path = "crates/hu-fix" }
 hu-ipc = { path = "crates/hu-ipc" }
+hu-settings = { path = "crates/hu-settings" }
 hu-update = { path = "crates/hu-update" }
 hueterd = { path = "crates/hueterd" }
 serde = { version = "1.0.230", features = ["derive"] }

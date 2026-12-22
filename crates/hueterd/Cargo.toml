@@ -11,6 +11,7 @@ publish.workspace = true
 
 [dependencies]
 hu-fix.workspace = true
+hu-settings.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 hu-ipc.workspace = true

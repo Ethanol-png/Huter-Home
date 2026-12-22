@@ -5,5 +5,5 @@ use hu_fix::{Actions, Reach};
 /// Actions for the user's own settings are left out: the service would change
 /// the system account's settings instead.
 pub fn actions() -> Actions {
-    Actions::new().only(Reach::Pc)
+    Actions::new().and(hu_settings::actions(&hu_settings::this_pc())).only(Reach::Pc)
 }
