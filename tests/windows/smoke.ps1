@@ -22,13 +22,13 @@ function Get-DefenderState {
 }
 
 # A machine that has only just started can still be bringing Defender up, and
-# that would then look like the app's doing. Where it isn't running yet, wait
-# until it is and has stopped changing. After five minutes, compare with what
+# that would then look like the app's doing. Where it isn't running yet, or
+# doesn't answer yet, wait until it does and has stopped changing. After five minutes, compare with what
 # there is.
 function Get-SettledDefenderState {
   $state = Get-DefenderState
   $deadline = (Get-Date).AddMinutes(5)
-  while ($state -like '*"Mode":"Not running"*' -and (Get-Date) -lt $deadline) {
+  while (($state -like '*"Mode":"Not running"*' -or $state -like "Defender can't be read*") -and (Get-Date) -lt $deadline) {
     Write-Host 'Waiting for Windows to start Defender.'
     do {
       $last = $state
