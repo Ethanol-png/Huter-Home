@@ -5,8 +5,8 @@
 import { needsAuthenticator } from '../../lib/encryption/menus';
 import type { DriveApi, DriveInfo, Entry, OpenDrive, PluggedIn, TravelApp } from './api';
 
-const DAY = 86_400;
-const MADE = 1_782_000_000;
+export const DAY = 86_400;
+export const MADE = 1_782_000_000;
 
 const info: DriveInfo = {
   drive_id: '5a0c5a0c5a0c5a0c5a0c5a0c5a0c5a0c',
@@ -16,15 +16,20 @@ const info: DriveInfo = {
   created: MADE,
 };
 
-const RECOVERY = 'SAMPL-E0000-00000-00000-00000-00000-00000-00000';
-const SETUP = 'SAMP LESA MPLE SAMP LESA MPLE SAMP LESA';
+export const RECOVERY = 'SAMPL-E0000-00000-00000-00000-00000-00000-00000';
+export const SETUP = 'SAMP LESA MPLE SAMP LESA MPLE SAMP LESA';
 /** The only answers the pretend drive accepts. */
-const PASSWORD = 'sample password';
-const CODE = '123456';
+export const PASSWORD = 'sample password';
+export const CODE = '123456';
 
 const QR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff"/><g fill="none" stroke="#000" stroke-width="4"><path d="M12 12h20v20H12zM68 12h20v20H68zM12 68h20v20H12z"/></g><text x="50" y="54" text-anchor="middle" font-family="sans-serif" font-size="13">Sample</text></svg>`;
 
-const fail = (code: string, text: string) => Promise.reject({ code, text });
+export const fail = (code: string, text: string) => Promise.reject({ code, text });
+
+export const SAMPLE_STICKS: PluggedIn[] = [
+  { path: 'E:\\', label: 'STICK', file_system: 'exFAT', total: 64_000_000_000, free: 57_300_000_000, largest_file: null, read_only: false, vault: info },
+  { path: 'F:\\', label: 'HOLIDAY', file_system: 'FAT32', total: 16_000_000_000, free: 11_800_000_000, largest_file: 4_294_967_295, read_only: false, vault: null },
+];
 
 export function sampleDrive(): DriveApi {
   const none = new URLSearchParams(location.search).get('sample') === 'empty';
@@ -34,10 +39,7 @@ export function sampleDrive(): DriveApi {
     { path: 'Passport scans/Sam.jpg', folder: false, size: 2_980_000, modified: MADE - DAY },
     { path: 'Tax 2025.zip', folder: false, size: 48_600_000, modified: MADE - 3 * DAY },
   ];
-  const sticks: PluggedIn[] = [
-    { path: 'E:\\', label: 'STICK', file_system: 'exFAT', total: 64_000_000_000, free: 57_300_000_000, largest_file: null, read_only: false, vault: info },
-    { path: 'F:\\', label: 'HOLIDAY', file_system: 'FAT32', total: 16_000_000_000, free: 11_800_000_000, largest_file: 4_294_967_295, read_only: false, vault: null },
-  ];
+  const sticks = SAMPLE_STICKS;
   let open: OpenDrive | null = null;
   const swapped = new URLSearchParams(location.search).has('swapped-app');
   const travelApps = new Map<string, TravelApp>([['E:\\', swapped ? 'different' : 'none']]);

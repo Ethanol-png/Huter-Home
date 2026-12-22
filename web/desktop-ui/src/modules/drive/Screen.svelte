@@ -3,6 +3,7 @@
   import { Button, Icon, Pill } from '@huter/design-system';
 
   import { loadMenus, type Menus } from '../../lib/encryption/menus';
+  import Backups from './backup/Backups.svelte';
   import Browser from './Browser.svelte';
   import Card from './Card.svelte';
   import CreateDrive from './CreateDrive.svelte';
@@ -35,6 +36,8 @@
   let step = $state.raw<Step>({ at: 'pick' });
   let error = $state('');
   let lockedItself = $state(false);
+  /** Whether a backup is open or being set up, which takes the whole screen. */
+  let inBackup = $state(false);
   /** The travelling app on each stick. Read once per stick: it takes a moment. */
   let travelApps = $state<Record<string, TravelApp | null>>({});
 
@@ -134,14 +137,21 @@
     <CreateDrive
       {api}
       {menus}
-      place={step.place}
+      kind="drive"
+      path={step.place.path}
+      suggestion={step.place.name}
+      largestFile={step.place.largestFile}
+      stick={step.place.stick}
       oncancel={back}
-      onmade={(made) => {
+      onmake={async (settings) => {
+        if (!api) return;
+        const made = await api.create(settings);
         drive = made.drive;
         step = {
           at: 'card',
           card: {
-            drive: made.drive.info.name,
+            kind: 'drive',
+            name: made.drive.info.name,
             recoveryCode: made.recovery_code,
             setupKey: made.setup_key,
             made: made.drive.info.created,
@@ -155,9 +165,10 @@
       {menus}
       folder={step.place.path}
       info={step.place.vault}
+      kind="drive"
       oncancel={back}
-      onopen={(opened) => {
-        drive = opened;
+      onunlock={async (unlock) => {
+        drive = await api?.unlock(unlock);
         step = { at: 'open' };
       }}
     />
@@ -173,73 +184,78 @@
         if (!drive) return;
         step = {
           at: 'card',
-          card: { drive: drive.info.name, recoveryCode, setupKey: null, made: Math.floor(Date.now() / 1000) },
+          card: { kind: 'drive', name: drive.info.name, recoveryCode, setupKey: null, made: Math.floor(Date.now() / 1000) },
         };
       }}
     />
   {:else}
-    {#if lockedItself}<Note status="info">The drive locked itself. Its keys are wiped from memory.</Note>{/if}
-    <Card title="USB drives">
-      {#snippet aside()}<Button kind="quiet" icon="updates" onclick={look}>Look again</Button>{/snippet}
-      {#if sticks?.length}
-        <ul class="sticks">
-          {#each sticks as stick (stick.path)}
-            <li>
-              <span class="icon"><Icon name={stick.vault ? 'drive-locked' : 'drive'} size={28} /></span>
-              <span class="about">
-                <strong>{stick.vault?.name ?? (stick.label || 'USB drive')}</strong>
-                <span>
-                  {stick.path} · {size(stick.free)} free of {size(stick.total)}
+    {#if !inBackup}
+      {#if lockedItself}<Note status="info">The drive locked itself. Its keys are wiped from memory.</Note>{/if}
+      <Card title="USB drives">
+        {#snippet aside()}<Button kind="quiet" icon="updates" onclick={look}>Look again</Button>{/snippet}
+        {#if sticks?.length}
+          <ul class="sticks">
+            {#each sticks as stick (stick.path)}
+              <li>
+                <span class="icon"><Icon name={stick.vault ? 'drive-locked' : 'drive'} size={28} /></span>
+                <span class="about">
+                  <strong>{stick.vault?.name ?? (stick.label || 'USB drive')}</strong>
+                  <span>
+                    {stick.path} · {size(stick.free)} free of {size(stick.total)}
+                  </span>
                 </span>
-              </span>
-              {#if stick.vault}
-                <Pill kind="info">Encrypted drive</Pill>
-                <Button kind="primary" onclick={() => go(stickPlace(stick))} aria-label="Open {stick.vault.name}">Open</Button>
-              {:else if stick.read_only}
-                <Pill>Read-only</Pill>
-              {:else}
-                <Button
-                  kind="primary"
-                  onclick={() => go(stickPlace(stick))}
-                  aria-label="Add an encrypted drive to {stick.label || stick.path}">Add an encrypted drive</Button
-                >
-              {/if}
-              {#if stick.vault && travelApps[stick.path] === 'different'}
-                <div class="wide">
-                  <Note status="attention">
-                    The "Open Huter Drive" app on this stick isn't the one this Hüter would put there. It may be from another
-                    version, or somebody may have swapped it. Don't type your password into it.
-                  </Note>
-                  <Button disabled={stick.read_only} onclick={() => putTravelApp(stick.path)}>Replace it</Button>
-                </div>
-              {:else if stick.vault && travelApps[stick.path] === 'none' && !stick.read_only}
-                <div class="wide">
-                  <Button kind="quiet" onclick={() => putTravelApp(stick.path)}>
-                    Add the small app that opens it on PCs without Hüter
-                  </Button>
-                </div>
-              {:else if stick.vault && travelApps[stick.path] === 'same'}
-                <span class="wide hint">
-                  Opens on PCs without Hüter, with the "Open Huter Drive" app on the stick. On your own PC, open it here.
-                </span>
-              {/if}
-            </li>
-          {/each}
+                {#if stick.vault}
+                  <Pill kind="info">Encrypted drive</Pill>
+                  <Button kind="primary" onclick={() => go(stickPlace(stick))} aria-label="Open {stick.vault.name}">Open</Button>
+                {:else if stick.read_only}
+                  <Pill>Read-only</Pill>
+                {:else}
+                  <Button
+                    kind="primary"
+                    onclick={() => go(stickPlace(stick))}
+                    aria-label="Add an encrypted drive to {stick.label || stick.path}">Add an encrypted drive</Button
+                  >
+                {/if}
+                {#if stick.vault && travelApps[stick.path] === 'different'}
+                  <div class="wide">
+                    <Note status="attention">
+                      The "Open Huter Drive" app on this stick isn't the one this Hüter would put there. It may be from another
+                      version, or somebody may have swapped it. Don't type your password into it.
+                    </Note>
+                    <Button disabled={stick.read_only} onclick={() => putTravelApp(stick.path)}>Replace it</Button>
+                  </div>
+                {:else if stick.vault && travelApps[stick.path] === 'none' && !stick.read_only}
+                  <div class="wide">
+                    <Button kind="quiet" onclick={() => putTravelApp(stick.path)}>
+                      Add the small app that opens it on PCs without Hüter
+                    </Button>
+                  </div>
+                {:else if stick.vault && travelApps[stick.path] === 'same'}
+                  <span class="wide hint">
+                    Opens on PCs without Hüter, with the "Open Huter Drive" app on the stick. On your own PC, open it here.
+                  </span>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p>No USB drive is plugged in. Plug one in and it shows up here.</p>
+        {/if}
+        <p>
+          Making an encrypted drive adds one folder to the stick. It never erases or formats anything, and it's the same on
+          Windows and Linux.
+        </p>
+        <div><Button onclick={pickFolder}>Use a folder on this PC instead</Button></div>
+      </Card>
+    {/if}
+    <Backups driveApi={api} {menus} bind:active={inBackup} />
+    {#if !inBackup}
+      <Card title="Coming later">
+        <ul class="later">
+          {#each later as feature (feature.label)}<li>{feature.label} <Pill>Soon</Pill></li>{/each}
         </ul>
-      {:else}
-        <p>No USB drive is plugged in. Plug one in and it shows up here.</p>
-      {/if}
-      <p>
-        Making an encrypted drive adds one folder to the stick. It never erases or formats anything, and it's the same on
-        Windows and Linux.
-      </p>
-      <div><Button onclick={pickFolder}>Use a folder on this PC instead</Button></div>
-    </Card>
-    <Card title="Coming later">
-      <ul class="later">
-        {#each later as feature (feature.label)}<li>{feature.label} <Pill>Soon</Pill></li>{/each}
-      </ul>
-    </Card>
+      </Card>
+    {/if}
   {/if}
 </div>
 
