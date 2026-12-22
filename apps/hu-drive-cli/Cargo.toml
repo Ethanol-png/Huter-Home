@@ -1,0 +1,28 @@
+[package]
+name = "hu-drive-cli"
+description = "Huter Drive on the command line"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "hu-drive"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+hu-crypto = { path = "../../crates/hu-crypto" }
+hu-vault = { path = "../../crates/hu-vault" }
+rpassword = "7"
+serde_json.workspace = true
+zeroize = "1.9"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

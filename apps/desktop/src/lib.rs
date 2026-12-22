@@ -20,7 +20,10 @@ include!("commands.rs");
 
 /// Registers everything the app needs. Tests use it with Tauri's mock runtime.
 pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
-    builder.manage(checks::Checks::all()).invoke_handler(command_handler())
+    builder
+        .manage(checks::Checks::all())
+        .manage(modules::drive::Drives::default())
+        .invoke_handler(command_handler())
 }
 
 /// Starts the app and returns when its window closes.
