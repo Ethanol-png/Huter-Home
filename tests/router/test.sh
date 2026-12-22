@@ -138,6 +138,8 @@ is "and the router still has none" "$(session root "" | tr -d '0-9a-f\n')" ""
 check "the router is claimed" tool claim --yes --packages "$PACKAGES" <<< "$PASSWORD"
 is "nobody gets in without a password now" "$(session root "")" null
 is "the tool knows the version" "$(info .board.version)" $VERSION
+check "the router serves Hüter's own page" grep -q "Hüter Router" \
+	<(home curl -fsk --noproxy '*' https://192.168.1.1/hueter/)
 is "only this user can read the saved login" "$(stat -c %a "$HUETER_CONFIG_DIR/router.json")" 600
 
 login=$HUETER_CONFIG_DIR/router.json
