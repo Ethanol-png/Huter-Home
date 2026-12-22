@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Finding",
+  "description": "The result of one check. Good results are findings too, so the app can list\neverything it looked at.",
+  "type": "object",
+  "properties": {
+    "area": {
+      "$ref": "#/$defs/Area"
+    },
+    "evidence": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      }
+    },
+    "fix": {
+      "description": "The change Hüter offers, if there is a safe one.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Fix"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "found_at": {
+      "type": "string"
+    },
+    "id": {
+      "description": "Stable name of the check, such as `checkup.firewall`. It stays the same\nwhatever the check concludes.",
+      "type": "string"
+    },
+    "module": {
+      "$ref": "#/$defs/Module"
+    },
+    "schema": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "text": {
+      "description": "Which words to show. See [`crate::Catalog`].",
+      "$ref": "#/$defs/TextRef"
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "module",
+    "area",
+    "status",
+    "text",
+    "found_at"
+  ],
+  "$defs": {
+    "ActionGroup": {
+      "description": "The groups on the review screen, in the order they are listed there.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "updates",
+            "downloads",
+            "cleanup",
+            "quarantine",
+            "settings",
+            "router",
+            "startup-and-apps"
+          ]
+        },
+        {
+          "description": "Things Hüter can't do for the person. There is nothing to apply.",
+          "type": "string",
+          "const": "needs-you"
+        }
+      ]
+    },
+    "Area": {
+      "description": "One of the six parts of the health score.",
+      "oneOf": [
+        {
+          "description": "Antivirus on and updated, firewall, anything the scanner found.",
+          "type": "string",
+          "const": "protection"
+        },
+        {
+          "description": "Windows, apps, browsers, router firmware.",
+          "type": "string",
+          "const": "updates"
+        },
+        {
+          "description": "Drives, battery, Windows integrity, free space, crashes, speed.",
+          "type": "string",
+          "const": "device"
+        },
+        {
+          "description": "Router settings, open doors, Wi-Fi security, unknown devices.",
+          "type": "string",
+          "const": "network"
+        },
+        {
+          "description": "Breached passwords, privacy settings, camera and microphone use, 2FA.",
+          "type": "string",
+          "const": "privacy"
+        },
+        {
+          "description": "Last good backup, restore test.",
+          "type": "string",
+          "const": "backups"
+        }
+      ]
+    },
+    "Evidence": {
+      "description": "One fact behind a finding, shown when the person opens it.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "private": {
+          "description": "True for anything that could identify the person or their files, such\nas a path, a device name or an address. Support reports leave it out.",
+          "type": "boolean",
+          "default": false
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ]
+    },
+    "Fix": {
+      "description": "A change Hüter offers to make. It is only a description: nothing happens\nuntil the person approves it.",
+      "type": "object",
+      "properties": {
+        "bytes": {
+          "description": "Bytes to download or free, when known.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "default": null,
+          "minimum": 0
+        },
+        "group": {
+          "$ref": "#/$defs/ActionGroup"
+        },
+        "id": {
+          "description": "Stable name of the action, such as `fix.firewall.turn-on`.",
+          "type": "string"
+        },
+        "needs": {
+          "$ref": "#/$defs/Needs",
+          "default": {
+            "admin": false,
+            "apps_closed": false,
+            "restart": false
+          }
+        },
+        "risk": {
+          "$ref": "#/$defs/Risk"
+        },
+        "undo": {
+          "$ref": "#/$defs/UndoSupport"
+        }
+      },
+      "required": [
+        "id",
+        "group",
+        "risk",
+        "undo"
+      ]
+    },
+    "Module": {
+      "description": "A part of the suite. Each one has a screen in the app.",
+      "type": "string",
+      "enum": [
+        "scan",
+        "protect",
+        "clean",
+        "passwords",
+        "privacy",
+        "network",
+        "router",
+        "family",
+        "drive"
+      ]
+    },
+    "Needs": {
+      "description": "What a fix needs before it can run.",
+      "type": "object",
+      "properties": {
+        "admin": {
+          "type": "boolean",
+          "default": false
+        },
+        "apps_closed": {
+          "type": "boolean",
+          "default": false
+        },
+        "restart": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "Risk": {
+      "description": "How much could go wrong if a fix misbehaves.",
+      "oneOf": [
+        {
+          "description": "Only switches protection on, or removes something that is rebuilt.",
+          "type": "string",
+          "const": "low"
+        },
+        {
+          "description": "Could change how an app behaves.",
+          "type": "string",
+          "const": "medium"
+        },
+        {
+          "description": "Touches the person's own files, removes an app, or needs care.",
+          "type": "string",
+          "const": "high"
+        }
+      ]
+    },
+    "Status": {
+      "description": "What a check concluded.\n\nThe order is from least to most pressing, so `max()` gives the status to\nshow for a group.",
+      "oneOf": [
+        {
+          "description": "Checked, and fine.",
+          "type": "string",
+          "const": "good"
+        },
+        {
+          "description": "Worth knowing. Nothing to do, and no effect on the score.",
+          "type": "string",
+          "const": "info"
+        },
+        {
+          "description": "The check couldn't tell, for example because a setting couldn't be\nread. Never shown as good and never counted in the score.",
+          "type": "string",
+          "const": "unknown"
+        },
+        {
+          "description": "Should be fixed when convenient.",
+          "type": "string",
+          "const": "attention"
+        },
+        {
+          "description": "Needs the person now. Caps the overall score.",
+          "type": "string",
+          "const": "urgent"
+        }
+      ]
+    },
+    "TextRef": {
+      "description": "Points at an entry in `docs/copy`, with the values to fill in.\n\nFindings carry this instead of finished sentences, so the same finding can\nbe shown in any language.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "UndoSupport": {
+      "description": "Whether a change can be taken back. The app says so before the click.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "full",
+            "none"
+          ]
+        },
+        {
+          "description": "Only for a while, such as the 7 days in the holding area.",
+          "type": "string",
+          "const": "limited"
+        }
+      ]
+    }
+  }
+}

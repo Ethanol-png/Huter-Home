@@ -1,0 +1,60 @@
+/* Page defaults shared by the app, the router page and the site. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--hu-bg);
+  color: var(--hu-text);
+  font: 400 var(--hu-size-16) / 1.5 var(--hu-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--hu-focus);
+  outline-offset: 2px;
+}
+
+.hu-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Windows contrast themes: keep edges that are normally drawn by colour. */
+@media (forced-colors: active) {
+  button {
+    border: 1px solid ButtonText;
+  }
+}

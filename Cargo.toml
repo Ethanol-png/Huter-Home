@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+# New crates and apps join by themselves. Don't list them here.
+members = ["crates/*", "apps/*"]
+# `cargo test` with no flags stays free of the web view's system libraries.
+# CI runs `--workspace`, which includes the desktop app.
+default-members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Ethanol-png/Huter-Home"
+authors = ["The Hüter Home contributors"]
+publish = false
+
+# Shared versions. A crate that needs something else lists it in its own
+# Cargo.toml, so that parallel work doesn't collide here.
+[workspace.dependencies]
+hu-core = { path = "crates/hu-core" }
+hu-update = { path = "crates/hu-update" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+time = { version = "0.3.55", features = ["formatting", "parsing", "serde", "macros"] }
+toml = "1.2.3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "symbols"
+
+# Signing and password hashing are slow on purpose, and take minutes in tests
+# without optimisation. Add a crate here when something starts to use it; Cargo
+# warns about names that match nothing.
+[profile.dev.package]
+chacha20.opt-level = 2
+minisign.opt-level = 2
+minisign-verify.opt-level = 2
+sha2.opt-level = 2

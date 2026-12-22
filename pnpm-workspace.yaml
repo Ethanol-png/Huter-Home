@@ -1,0 +1,6 @@
+packages:
+  - web/*
+  - extension
+
+# Install scripts run code from other people. None are needed so far.
+onlyBuiltDependencies: []

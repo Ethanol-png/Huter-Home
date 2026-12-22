@@ -1,0 +1,28 @@
+{
+  "name": "@huter/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": { "svelte": "./src/index.ts", "types": "./src/index.ts", "default": "./src/index.ts" },
+    "./tokens.css": "./tokens.css",
+    "./tokens.json": "./tokens.json",
+    "./fonts.css": "./fonts.css",
+    "./base.css": "./base.css",
+    "./icons/*": "./icons/*"
+  },
+  "svelte": "./src/index.ts",
+  "scripts": {
+    "tokens": "node scripts/tokens.mjs --write",
+    "check": "node scripts/tokens.mjs && svelte-check --fail-on-warnings",
+    "test": "node --test \"scripts/*.test.mjs\""
+  },
+  "peerDependencies": { "svelte": "^5.63.0" },
+  "devDependencies": {
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.5"
+  }
+}
