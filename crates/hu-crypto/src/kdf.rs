@@ -22,19 +22,11 @@ pub struct KdfParams {
 impl KdfParams {
     /// 256 MiB, 3 passes, 4 lanes: well under a second to unlock on a normal
     /// PC, and 256 MiB of memory for every guess an attacker makes.
-    pub const RECOMMENDED: Self = Self {
-        memory_kib: 256 * 1024,
-        passes: 3,
-        lanes: 4,
-    };
+    pub const RECOMMENDED: Self = Self { memory_kib: 256 * 1024, passes: 3, lanes: 4 };
 
     /// The least this crate accepts (OWASP's minimum for Argon2id). Only
     /// tests and very old PCs should come near it.
-    pub const MINIMUM: Self = Self {
-        memory_kib: 19 * 1024,
-        passes: 2,
-        lanes: 1,
-    };
+    pub const MINIMUM: Self = Self { memory_kib: 19 * 1024, passes: 2, lanes: 1 };
 
     /// Refuses settings that are too weak, or so large that opening a hostile
     /// file would freeze the PC.
@@ -83,11 +75,7 @@ mod tests {
     /// (from the reference implementation's own test file).
     #[test]
     fn matches_the_reference_implementation() {
-        let params = KdfParams {
-            memory_kib: 65536,
-            passes: 2,
-            lanes: 1,
-        };
+        let params = KdfParams { memory_kib: 65536, passes: 2, lanes: 1 };
         let key = hash(b"password", b"somesalt", params).unwrap();
         assert_eq!(
             hex::encode(key.expose()),

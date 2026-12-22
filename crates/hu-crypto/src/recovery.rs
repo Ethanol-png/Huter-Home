@@ -3,7 +3,10 @@
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
-use crate::{CryptoError, Key32, Result, keys::{derive_from, fill_random}};
+use crate::{
+    CryptoError, Key32, Result,
+    keys::{derive_from, fill_random},
+};
 
 /// Letters and digits that are hard to mix up (Crockford's base 32).
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -50,9 +53,7 @@ impl RecoveryCode {
         let mut secret = Zeroizing::new([0; SECRET]);
         secret.copy_from_slice(&raw[..SECRET]);
         if raw[SECRET] != checksum(&secret) {
-            return Err(CryptoError::Malformed(
-                "that recovery code has a typing mistake in it",
-            ));
+            return Err(CryptoError::Malformed("that recovery code has a typing mistake in it"));
         }
         Ok(Self(secret))
     }
@@ -94,10 +95,7 @@ impl std::fmt::Debug for RecoveryCode {
 }
 
 fn checksum(secret: &[u8; SECRET]) -> u8 {
-    Sha256::new()
-        .chain_update(b"hu-crypto/recovery-checksum/v1")
-        .chain_update(secret)
-        .finalize()[0]
+    Sha256::new().chain_update(b"hu-crypto/recovery-checksum/v1").chain_update(secret).finalize()[0]
 }
 
 #[cfg(test)]
@@ -119,12 +117,8 @@ mod tests {
     #[test]
     fn forgives_case_spaces_and_lookalikes() {
         let code = RecoveryCode(Zeroizing::new([0; SECRET]));
-        let sloppy = code
-            .to_text()
-            .replace('-', " ")
-            .replace('0', "o")
-            .replace('1', "l")
-            .to_lowercase();
+        let sloppy =
+            code.to_text().replace('-', " ").replace('0', "o").replace('1', "l").to_lowercase();
         let back = RecoveryCode::parse(&sloppy).unwrap();
         assert_eq!(back.factor().expose(), code.factor().expose());
     }

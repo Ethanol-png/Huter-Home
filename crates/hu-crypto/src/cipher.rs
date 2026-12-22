@@ -24,11 +24,8 @@ pub enum Cipher {
 
 impl Cipher {
     /// Every cipher, in the order the menu shows them.
-    pub const ALL: [Cipher; 3] = [
-        Cipher::XChaCha20Poly1305,
-        Cipher::Aes256Gcm,
-        Cipher::Aes256GcmSiv,
-    ];
+    pub const ALL: [Cipher; 3] =
+        [Cipher::XChaCha20Poly1305, Cipher::Aes256Gcm, Cipher::Aes256GcmSiv];
 
     /// The name used in files and settings. Never changes once released.
     pub const fn id(self) -> &'static str {

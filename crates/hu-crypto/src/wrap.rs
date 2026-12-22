@@ -16,13 +16,7 @@ pub const WRAPPED_LEN: usize = 24 + 32 + 16;
 pub fn wrap_key(wrapping_key: &Key32, key: &Key32, context: &[u8]) -> Result<Vec<u8>> {
     let nonce: [u8; 24] = random_array()?;
     let sealed = XChaCha20Poly1305::new(wrapping_key.expose().into())
-        .encrypt(
-            &XNonce::from(nonce),
-            Payload {
-                msg: key.expose(),
-                aad: context,
-            },
-        )
+        .encrypt(&XNonce::from(nonce), Payload { msg: key.expose(), aad: context })
         .map_err(|_| CryptoError::Rejected)?;
     let mut out = nonce.to_vec();
     out.extend_from_slice(&sealed);
@@ -37,13 +31,7 @@ pub fn unwrap_key(wrapping_key: &Key32, wrapped: &[u8], context: &[u8]) -> Resul
     let (nonce, sealed) = wrapped.split_at(24);
     let nonce: [u8; 24] = nonce.try_into().map_err(|_| CryptoError::Rejected)?;
     let plain = XChaCha20Poly1305::new(wrapping_key.expose().into())
-        .decrypt(
-            &XNonce::from(nonce),
-            Payload {
-                msg: sealed,
-                aad: context,
-            },
-        )
+        .decrypt(&XNonce::from(nonce), Payload { msg: sealed, aad: context })
         .map(Zeroizing::new)
         .map_err(|_| CryptoError::Rejected)?;
     Key32::from_slice(&plain)
@@ -59,10 +47,7 @@ mod tests {
         let key = Key32::random().unwrap();
         let wrapped = wrap_key(&kek, &key, b"slot 1").unwrap();
         assert_eq!(wrapped.len(), WRAPPED_LEN);
-        assert_eq!(
-            unwrap_key(&kek, &wrapped, b"slot 1").unwrap().expose(),
-            key.expose()
-        );
+        assert_eq!(unwrap_key(&kek, &wrapped, b"slot 1").unwrap().expose(), key.expose());
         assert!(unwrap_key(&kek, &wrapped, b"slot 2").is_err());
         assert!(unwrap_key(&Key32::random().unwrap(), &wrapped, b"slot 1").is_err());
         assert!(unwrap_key(&kek, &wrapped[1..], b"slot 1").is_err());

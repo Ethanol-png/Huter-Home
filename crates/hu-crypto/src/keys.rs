@@ -41,6 +41,15 @@ impl Key32 {
         derive_from(self.0.as_slice(), salt, info)
     }
 
+    /// Both keys, one after the other, as input for a single derivation. The
+    /// result is only predictable to someone who has both.
+    pub fn join(&self, other: &Self) -> JoinedKey {
+        let mut both = JoinedKey(Box::new([0; 64]));
+        both.0[..32].copy_from_slice(self.0.as_slice());
+        both.0[32..].copy_from_slice(other.0.as_slice());
+        both
+    }
+
     /// HMAC-SHA-256 over `parts`, each prefixed with its length so that
     /// different splits of the same bytes give different results.
     pub fn mac(&self, parts: &[&[u8]]) -> [u8; 32] {
@@ -60,6 +69,17 @@ impl Key32 {
         } else {
             Err(CryptoError::Rejected)
         }
+    }
+}
+
+/// Two keys that are only useful together. See [`Key32::join`].
+#[derive(Zeroize, ZeroizeOnDrop)]
+pub struct JoinedKey(Box<[u8; 64]>);
+
+impl JoinedKey {
+    /// Derives a key that depends on both halves with HKDF-SHA-256.
+    pub fn derive(&self, salt: &[u8], info: &[&[u8]]) -> Key32 {
+        derive_from(self.0.as_slice(), salt, info)
     }
 }
 

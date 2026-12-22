@@ -21,7 +21,10 @@ use qrcode::{EcLevel, QrCode, render::svg};
 use totp_rs::{Builder, Secret, Totp};
 use zeroize::Zeroizing;
 
-use crate::{CryptoError, Key32, Result, keys::{derive_from, fill_random}};
+use crate::{
+    CryptoError, Key32, Result,
+    keys::{derive_from, fill_random},
+};
 
 /// Seconds each code is valid for. Google Authenticator only supports 30.
 pub const STEP_SECONDS: u64 = 30;
@@ -50,10 +53,9 @@ impl SetupKey {
                 .map(|c| c.to_ascii_uppercase())
                 .collect::<String>(),
         );
-        let raw = BASE32_NOPAD
-            .decode(clean.as_bytes())
-            .map(Zeroizing::new)
-            .map_err(|_| CryptoError::Malformed("a setup key only has the letters A-Z and digits 2-7"))?;
+        let raw = BASE32_NOPAD.decode(clean.as_bytes()).map(Zeroizing::new).map_err(|_| {
+            CryptoError::Malformed("a setup key only has the letters A-Z and digits 2-7")
+        })?;
         Self::from_slice(&raw)
     }
 
@@ -107,10 +109,7 @@ impl SetupKey {
         if digits.len() != 6 || !digits.bytes().all(|b| b.is_ascii_digit()) {
             return Err(CodeError::NotSixDigits);
         }
-        let step = self
-            .totp("drive")
-            .check(&digits, now)
-            .ok_or(CodeError::Wrong)?;
+        let step = self.totp("drive").check(&digits, now).ok_or(CodeError::Wrong)?;
         if last_step.is_some_and(|last| step <= last) {
             return Err(CodeError::AlreadyUsed);
         }
@@ -167,20 +166,12 @@ pub struct PendingSetup {
 impl PendingSetup {
     /// Starts setup for a drive with this name.
     pub fn new(drive_name: &str) -> Result<Self> {
-        Ok(Self {
-            key: SetupKey::generate()?,
-            account: clean_account(drive_name),
-        })
+        Ok(Self { key: SetupKey::generate()?, account: clean_account(drive_name) })
     }
 
     /// The link inside the QR code.
     pub fn link(&self) -> Zeroizing<String> {
-        Zeroizing::new(
-            self.key
-                .totp(&self.account)
-                .to_url()
-                .expect("the account name was cleaned"),
-        )
+        Zeroizing::new(self.key.totp(&self.account).to_url().expect("the account name was cleaned"))
     }
 
     /// The QR code to scan, as an SVG image drawn on this PC. It contains the
@@ -200,10 +191,7 @@ impl PendingSetup {
     /// Finishes setup once the app shows the right code.
     pub fn confirm(&self, code: &str, now: u64) -> std::result::Result<ConfirmedSetup, CodeError> {
         let step = self.key.check_code(code, now, None)?;
-        Ok(ConfirmedSetup {
-            key: self.key.clone(),
-            step,
-        })
+        Ok(ConfirmedSetup { key: self.key.clone(), step })
     }
 }
 
@@ -228,11 +216,8 @@ impl ConfirmedSetup {
 
 /// Drive names can hold characters the link format doesn't allow.
 fn clean_account(name: &str) -> String {
-    let clean: String = name
-        .chars()
-        .map(|c| if c == ':' || c.is_control() { ' ' } else { c })
-        .take(40)
-        .collect();
+    let clean: String =
+        name.chars().map(|c| if c == ':' || c.is_control() { ' ' } else { c }).take(40).collect();
     match clean.trim() {
         "" => "USB drive".to_owned(),
         trimmed => trimmed.to_owned(),
@@ -278,10 +263,7 @@ mod tests {
         let now = 1_800_000_000;
         let code = key.code_at(now);
         let step = key.check_code(&code, now, None).unwrap();
-        assert_eq!(
-            key.check_code(&code, now + 5, Some(step)),
-            Err(CodeError::AlreadyUsed)
-        );
+        assert_eq!(key.check_code(&code, now + 5, Some(step)), Err(CodeError::AlreadyUsed));
         let next = key.code_at(now + 30);
         assert!(key.check_code(&next, now + 30, Some(step)).is_ok());
     }
@@ -314,7 +296,9 @@ mod tests {
         let secret = setup.setup_key().to_text().replace(' ', "");
         assert_eq!(
             link.as_str(),
-            format!("otpauth://totp/Huter%20Drive:EEE%20%20photos?secret={secret}&issuer=Huter%20Drive")
+            format!(
+                "otpauth://totp/Huter%20Drive:EEE%20%20photos?secret={secret}&issuer=Huter%20Drive"
+            )
         );
         assert!(setup.qr_svg().contains("<svg"));
         assert!(PendingSetup::new("\u{0}:").unwrap().link().contains("USB%20drive"));

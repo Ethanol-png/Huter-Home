@@ -194,9 +194,7 @@ impl<R: Read> OpenReader<R> {
         self.pos = 0;
         self.plain.extend(self.peeked.take());
         let want = CHUNK + TAG - self.plain.len();
-        (&mut self.inner)
-            .take(want as u64)
-            .read_to_end(&mut self.plain)?;
+        (&mut self.inner).take(want as u64).read_to_end(&mut self.plain)?;
 
         if self.plain.len() == CHUNK + TAG {
             let mut byte = [0; 1];
@@ -249,11 +247,7 @@ impl<R: Read> Read for OpenReader<R> {
 }
 
 fn cut_short(err: io::Error) -> io::Error {
-    if err.kind() == io::ErrorKind::UnexpectedEof {
-        to_io(CryptoError::Truncated)
-    } else {
-        err
-    }
+    if err.kind() == io::ErrorKind::UnexpectedEof { to_io(CryptoError::Truncated) } else { err }
 }
 
 fn read_one(inner: &mut impl Read, byte: &mut [u8; 1]) -> io::Result<bool> {
@@ -277,7 +271,12 @@ pub fn seal(cipher: Cipher, key: &Key32, context: &[u8], plain: &[u8]) -> Result
 }
 
 /// Reverses [`seal`].
-pub fn open(cipher: Cipher, key: &Key32, context: &[u8], sealed: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
+pub fn open(
+    cipher: Cipher,
+    key: &Key32,
+    context: &[u8],
+    sealed: &[u8],
+) -> Result<Zeroizing<Vec<u8>>> {
     let mut out = Zeroizing::new(Vec::with_capacity(sealed.len()));
     OpenReader::new(sealed, cipher, key, context)
         .and_then(|mut r| r.read_to_end(&mut out))

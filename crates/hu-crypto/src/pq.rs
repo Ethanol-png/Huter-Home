@@ -154,9 +154,8 @@ impl KeyPair {
             .take(MAX_KEY_FILE as u64)
             .read_to_end(&mut plain)
             .map_err(|_| CryptoError::Rejected)?;
-        find_identity(&plain)?.ok_or(CryptoError::Malformed(
-            "that key file has no post-quantum key in it",
-        ))
+        find_identity(&plain)?
+            .ok_or(CryptoError::Malformed("that key file has no post-quantum key in it"))
     }
 }
 
@@ -198,10 +197,7 @@ mod tests {
 
     #[test]
     fn the_wrapped_key_really_uses_the_hybrid_recipient() {
-        let wrapped = KeyPair::generate()
-            .public_key()
-            .wrap(&Key32::random().unwrap())
-            .unwrap();
+        let wrapped = KeyPair::generate().public_key().wrap(&Key32::random().unwrap()).unwrap();
         let header = String::from_utf8_lossy(&wrapped);
         assert!(header.contains("-> mlkem768x25519 "), "{header:.80}");
         assert!(!header.contains("-> X25519 "));
@@ -214,10 +210,7 @@ mod tests {
         assert!(file.starts_with(b"-----BEGIN AGE ENCRYPTED FILE-----"));
         let back = KeyPair::from_key_file(&file, "otter lamp").unwrap();
         assert_eq!(back.public_key(), pair.public_key());
-        assert_eq!(
-            KeyPair::from_key_file(&file, "otter lamb").unwrap_err(),
-            CryptoError::Rejected
-        );
+        assert_eq!(KeyPair::from_key_file(&file, "otter lamb").unwrap_err(), CryptoError::Rejected);
         assert!(pair.to_key_file("").is_err());
     }
 

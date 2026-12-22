@@ -6,9 +6,7 @@ use hu_crypto::{Key32, pq::KeyPair};
 #[test]
 fn opens_a_key_locked_by_the_age_tool() {
     let pair = KeyPair::from_key_file(include_bytes!("data/age-cli-key.txt"), "").unwrap();
-    let key = pair
-        .unwrap(include_bytes!("data/age-cli-wrapped.age"))
-        .unwrap();
+    let key = pair.unwrap(include_bytes!("data/age-cli-wrapped.age")).unwrap();
     let expected: Vec<u8> = (0..32).collect();
     assert_eq!(key.expose().as_slice(), expected);
 }
