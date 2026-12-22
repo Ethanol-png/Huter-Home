@@ -6,6 +6,7 @@ use std::time::SystemTime;
 
 use hu_cleaner::{Guard, HoldingArea, Locations};
 use hu_core::UndoRecord;
+use hu_sysinfo::drives::card;
 use hu_sysinfo::list_file::ListFile;
 use hu_sysinfo::speed::history::History;
 
@@ -24,6 +25,11 @@ pub fn data() -> Option<PathBuf> {
 /// Results of earlier speed tests.
 pub fn speed_history() -> Option<History> {
     Some(History::new(data()?.join("speed-tests.json")))
+}
+
+/// How the drives were on earlier days.
+pub fn drive_history() -> Option<card::History> {
+    Some(card::History::new(data()?.join("drives.json")))
 }
 
 /// The list of settings the app changed, with what they were before. Only one

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'undo', 'helper', 'settings', 'clean', 'clean/speed'];
+const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'undo', 'helper', 'settings', 'clean', 'clean/speed', 'clean/this-pc'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
@@ -41,7 +41,7 @@ for (const theme of ['night', 'paper']) {
   }
 }
 
-for (const path of ['', 'protect', 'undo', 'clean/apps', 'clean/startup', 'clean/speed']) {
+for (const path of ['', 'protect', 'undo', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

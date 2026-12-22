@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
 
   import type { InstalledApp } from '../../lib/bindings/pc/InstalledApp';
-  import { size } from '../../lib/pc/words';
+  import { date, size } from '../../lib/pc/words';
   import { apps } from './apps.svelte';
   import Confirm from './Confirm.svelte';
 
@@ -29,9 +29,6 @@
     [app.publisher, app.version && `Version ${app.version}`, app.installed_on && `Installed ${date(app.installed_on)}`]
       .filter(Boolean)
       .join(', ');
-
-  const date = (day: string) =>
-    new Date(`${day}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 </script>
 
 {#if apps.installed}

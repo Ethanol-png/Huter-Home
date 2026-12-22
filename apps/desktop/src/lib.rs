@@ -42,10 +42,19 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
         .invoke_handler(command_handler())
 }
 
+/// What has to happen even if nobody opens the screen it belongs to. Those
+/// screens say so if it fails.
+fn housekeeping() {
+    // Opening the holding area deletes the files whose seven days are over.
+    let _ = folders::Cleaner::of_this_pc();
+    let drives = hu_sysinfo::drives::list(&*hu_sysinfo::probe::this_pc());
+    if let Some((history, drives)) = folders::drive_history().zip(drives.ok()) {
+        let _ = history.record(&drives, time::OffsetDateTime::now_utc());
+    }
+}
+
 /// Starts the app and returns when its window closes.
 pub fn run() -> tauri::Result<()> {
-    // Files whose seven days are over go now, also if nobody opens the undo
-    // history. If that fails, the screens that need the place say so.
-    std::thread::spawn(|| folders::Cleaner::of_this_pc().map(drop));
+    std::thread::spawn(housekeeping);
     configure(tauri::Builder::default()).run(tauri::generate_context!())
 }

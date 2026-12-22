@@ -9,4 +9,5 @@ pub mod overview;
 pub mod protect;
 pub mod speed;
 pub mod startup;
+pub mod this_pc;
 pub mod undo;

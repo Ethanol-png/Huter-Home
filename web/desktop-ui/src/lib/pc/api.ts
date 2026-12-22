@@ -3,7 +3,11 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
 import { inApp } from '../backend';
+import type { About } from '../bindings/pc/About';
+import type { Battery } from '../bindings/pc/Battery';
 import type { Change } from '../bindings/pc/Change';
+import type { Devices } from '../bindings/pc/Devices';
+import type { DriveCard } from '../bindings/pc/DriveCard';
 import type { DuplicateChoice } from '../bindings/pc/DuplicateChoice';
 import type { Duplicates } from '../bindings/pc/Duplicates';
 import type { InstalledApp } from '../bindings/pc/InstalledApp';
@@ -49,6 +53,13 @@ export interface PcApi {
   appLeftovers(report: Report): Promise<LeftoversFound>;
   appLeftoversRemove(chosen: number[], report: Report): Promise<LeftoversMoved>;
 
+  pcDrives(): Promise<DriveCard[]>;
+  /** `null` if the PC has none. */
+  pcBattery(): Promise<Battery | null>;
+  pcAbout(): Promise<About>;
+  pcSerialNumber(): Promise<string | null>;
+  pcDevices(): Promise<Devices>;
+
   startupItems(): Promise<Startup>;
   startupSwitch(source: StartupSource, name: string, enabled: boolean): Promise<Startup>;
 
@@ -88,6 +99,12 @@ const app: PcApi = {
   appIsInstalled: () => invoke('app_is_installed'),
   appLeftovers: (report) => invoke('app_leftovers', { progress: channel(report) }),
   appLeftoversRemove: (chosen, report) => invoke('app_leftovers_remove', { chosen, progress: channel(report) }),
+
+  pcDrives: () => invoke('pc_drives'),
+  pcBattery: () => invoke('pc_battery'),
+  pcAbout: () => invoke('pc_about'),
+  pcSerialNumber: () => invoke('pc_serial_number'),
+  pcDevices: () => invoke('pc_devices'),
 
   startupItems: () => invoke('startup_items'),
   startupSwitch: (source, name, enabled) => invoke('startup_switch', { source, name, enabled }),

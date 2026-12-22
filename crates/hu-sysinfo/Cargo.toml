@@ -23,6 +23,9 @@ ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] 
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
+  "Devices_Power",
+  "Foundation",
+  "System_Power",
   "Wdk_System_SystemInformation",
   "Win32_Foundation",
   "Win32_Security",
@@ -30,6 +33,8 @@ windows = { version = "0.62", features = [
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_EventLog",
+  "Win32_System_IO",
+  "Win32_System_Ioctl",
   "Win32_System_Ole",
   "Win32_System_SystemInformation",
   "Win32_System_TaskScheduler",

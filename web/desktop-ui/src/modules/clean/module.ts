@@ -8,6 +8,7 @@ export default {
     { label: 'Junk and browser cleanup', ready: true },
     { label: 'Big files and duplicates', ready: true },
     { label: 'Removing apps and what they leave behind', ready: true },
+    { label: 'Drive health, battery and drivers', ready: true },
     { label: 'Startup items and speed test', ready: true },
     { label: 'App updates in one click', ready: false },
   ],
