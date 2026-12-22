@@ -1,0 +1,73 @@
+import { expect, type Page, test } from '@playwright/test';
+
+async function scan(page: Page) {
+  await page.goto('/#/scan');
+  await page.getByRole('button', { name: 'Start the scan' }).click();
+  await expect(page.getByRole('heading', { name: '3 files to look at' })).toBeVisible();
+}
+
+test('doubtful and merely unwanted files are not ticked', async ({ page }) => {
+  await scan(page);
+  await expect(page.getByRole('checkbox', { name: 'invoice.pdf.exe' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'free-video-converter-setup.exe' })).not.toBeChecked();
+  const doubtful = page.getByRole('listitem').filter({ hasText: 'old-game-patch.dll' });
+  await expect(doubtful.getByRole('checkbox')).not.toBeChecked();
+  await expect(doubtful).toContainText('Probably a mistake.');
+  await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('1 file, 208 KB');
+});
+
+test('files go to quarantine by a click and can be brought back', async ({ page }) => {
+  await scan(page);
+  await page.getByRole('button', { name: 'Move to quarantine' }).click();
+  await expect(page.getByText('1 file moved to quarantine.')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'invoice.pdf.exe' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Quarantine', exact: true }).click();
+  const item = page.getByRole('listitem').filter({ hasText: 'invoice.pdf.exe' });
+  await item.getByRole('button', { name: 'Put it back' }).click();
+  await expect(item).toContainText('Only do this if you are sure');
+  await item.getByRole('button', { name: 'Put it back' }).click();
+  await expect(page.getByText('invoice.pdf.exe is back in')).toBeVisible();
+  await expect(item).toHaveCount(0);
+});
+
+test('a newer file in the old place is never replaced', async ({ page }) => {
+  await page.goto('/#/scan/quarantine');
+  const item = page.getByRole('listitem').filter({ hasText: 'eicar.com' });
+  await item.getByRole('button', { name: 'Put it back' }).click();
+  await item.getByRole('button', { name: 'Put it back' }).click();
+  await expect(page.getByText('A newer file is in its old place')).toBeVisible();
+  await item.getByRole('button', { name: 'Put it next to the newer file' }).click();
+  await expect(item).toHaveCount(0);
+});
+
+test('deleting from quarantine takes a second click', async ({ page }) => {
+  await page.goto('/#/scan/quarantine');
+  const item = page.getByRole('listitem').filter({ hasText: 'eicar.com' });
+  await item.getByRole('button', { name: 'Delete it' }).click();
+  await item.getByRole('button', { name: 'Leave it here' }).click();
+  await expect(item).toBeVisible();
+  await item.getByRole('button', { name: 'Delete it' }).click();
+  await item.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.getByText('Nothing is in quarantine.')).toBeVisible();
+});
+
+test('a second opinion and a file that is fine', async ({ page }) => {
+  await scan(page);
+  const file = page.getByRole('listitem').filter({ hasText: 'free-video-converter-setup.exe' });
+  await file.getByRole('button', { name: 'Ask Defender too' }).click();
+  await expect(file).toContainText('Microsoft Defender found nothing in it.');
+  await file.getByRole('button', { name: 'This file is fine' }).click();
+  await expect(file).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '2 files to look at' })).toBeVisible();
+});
+
+test('a stopped scan never says that the PC is clean', async ({ page }) => {
+  await page.goto('/#/scan');
+  await page.getByRole('combobox', { name: 'What to scan' }).click();
+  await page.getByRole('option', { name: 'Drive D:' }).click();
+  await page.getByRole('button', { name: 'Start the scan' }).click();
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.getByRole('heading', { name: 'Nothing found before you stopped' })).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText('Nothing harmful found');
+});

@@ -14,7 +14,7 @@ use hu_sysinfo::speed::history::History;
 /// delete the folder with this name.
 pub const IDENTIFIER: &str = "io.github.ethanol-png.huter-home";
 
-const ONLY_ON_WINDOWS: &str = "This only works on Windows so far.";
+pub const ONLY_ON_WINDOWS: &str = "This only works on Windows so far.";
 
 /// The app's folder on this PC, not synced to other PCs. `None` where Hüter
 /// doesn't know the well-known folders, which is everywhere but Windows.
@@ -92,6 +92,39 @@ impl Cleaner {
         let locations = Locations::of_this_pc();
         let guard = Guard::new(&locations, &[&folder]);
         Ok(Self { locations, guard, holding })
+    }
+}
+
+/// Where the scanner keeps its files, and what it brings with it.
+pub struct Scanning {
+    pub quarantine: PathBuf,
+    pub allowed: PathBuf,
+    pub last: PathBuf,
+}
+
+impl Scanning {
+    pub fn of_this_pc() -> Result<Self, String> {
+        Ok(Self::below(&data().ok_or(ONLY_ON_WINDOWS)?))
+    }
+
+    fn below(folder: &std::path::Path) -> Self {
+        Self {
+            quarantine: folder.join("quarantine"),
+            allowed: folder.join("allowed.txt"),
+            last: folder.join("last-scan.json"),
+        }
+    }
+}
+
+/// The threat data that was installed with the app.
+pub fn threat_data() -> std::io::Result<PathBuf> {
+    let program = std::env::current_exe()?;
+    let folder = program.with_file_name("threat-data");
+    // `hu-rules build` puts it in `target/bundle` for people who work on Hüter.
+    let built = program.parent().and_then(|p| p.parent()).map(|target| target.join("bundle"));
+    match built {
+        Some(built) if cfg!(debug_assertions) && !folder.exists() => Ok(built),
+        _ => Ok(folder),
     }
 }
 

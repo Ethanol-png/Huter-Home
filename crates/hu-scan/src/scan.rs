@@ -255,6 +255,39 @@ impl Scanner {
     }
 }
 
+impl Report {
+    /// Adds what ClamAV found to a finished scan.
+    pub fn add_clamav(&mut self, answer: &crate::clamav::Answer) {
+        use crate::clamav::Answer;
+        let (found, whole) = match answer {
+            Answer::Finished(found) => (found.as_slice(), true),
+            Answer::Incomplete(found) => (found.as_slice(), false),
+            Answer::Stopped => (&[][..], false),
+        };
+        if whole {
+            // Otherwise the report doesn't say that ClamAV looked at everything.
+            self.engines.push(Engine::ClamAv);
+        }
+        let mut content = Vec::new();
+        for (path, detection) in found {
+            let Ok(path) = fs::canonicalize(path) else { continue };
+            if let Some(file) = self.found.iter_mut().find(|file| file.path == path) {
+                file.detections.push(detection.clone());
+            } else if let Ok(Some((sha, bytes))) = read(&path, &mut content) {
+                self.found.push(Found {
+                    id: self.found.len() as u32,
+                    path,
+                    bytes,
+                    sha256: to_hex(&sha),
+                    detections: vec![detection.clone()],
+                    probably_mistaken: false,
+                });
+            }
+        }
+        apply_brake(&mut self.found);
+    }
+}
+
 enum Checked {
     Clean,
     Found(Found),

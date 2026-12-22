@@ -4,7 +4,6 @@ label = "Last scan"
 short = "Never"
 means = "Microsoft Defender watches this PC all the time. A Hüter scan is a second opinion, and looks for known malware and adware that slipped past."
 will_do = "Look through the places where unwanted programs usually hide. Nothing is changed."
-button = "Start a quick scan"
 
 ["scan.last.clean"]
 title = "The last scan found nothing"
@@ -18,7 +17,6 @@ label = "Last scan"
 short = "On {date}"
 means = "The last scan found nothing, but new threats become known every day."
 will_do = "Look again with the newest threat data. Nothing is changed."
-button = "Start a quick scan"
 
 ["scan.last.stopped"]
 title = "The last scan wasn't finished"
@@ -26,7 +24,6 @@ label = "Last scan"
 short = "Stopped early"
 means = "The scan was stopped before it had looked at everything, so it can't say that this PC is clean."
 will_do = "Start again from the beginning. Nothing is changed."
-button = "Start a quick scan"
 
 ["scan.last.found"]
 title = "The last scan found harmful files"
@@ -34,8 +31,13 @@ label = "Last scan"
 short = "{files} to look at"
 means = "Files that match known malware or adware are still on this PC. They can only do harm if they are opened or start by themselves."
 will_do = "Show you the files, so that you can move them to quarantine. They can't run there, and you can bring them back."
-button = "Show the files"
 
 ["scan.quarantined"]
 title = "Moved {files} to quarantine"
 means = "The file is stored encrypted, so it can't run. You can put it back from the Scan & remove screen."
+
+["scan.last.unknown"]
+title = "Hüter can't tell when the last scan was"
+label = "Last scan"
+short = "Unknown"
+means = "The saved result of the last scan can't be read, so Hüter doesn't know what it found. A new scan replaces it."

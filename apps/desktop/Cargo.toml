@@ -35,8 +35,12 @@ bindings = [
   "hu-deepclean/bindings",
   "hu-defender/bindings",
   "hu-dns/bindings",
+  "hu-quarantine/bindings",
   "hu-router/bindings",
+  "hu-scan/bindings",
+  "hu-secrets/bindings",
   "hu-sysinfo/bindings",
+  "hu-watch/bindings",
 ]
 
 [dependencies]
@@ -54,15 +58,20 @@ hu-defender.workspace = true
 hu-dns.workspace = true
 hu-fix.workspace = true
 hu-ipc.workspace = true
+hu-quarantine = { path = "../../crates/hu-quarantine" }
 hu-router = { path = "../../crates/hu-router" }
+hu-scan = { path = "../../crates/hu-scan" }
 hu-settings.workspace = true
 hu-shred = { path = "../../crates/hu-shred" }
+hu-watch = { path = "../../crates/hu-watch" }
+hu-secrets = { path = "../../crates/hu-secrets" }
 hu-sysinfo = { path = "../../crates/hu-sysinfo" }
 hu-vault = { path = "../../crates/hu-vault" }
 hu-wifi = { path = "../../crates/hu-wifi" }
 hueterd.workspace = true
 keyring = "4.2"
 open = "5"
+tauri-plugin-notification = "2"
 rfd = "0.18"
 serde.workspace = true
 serde_json.workspace = true

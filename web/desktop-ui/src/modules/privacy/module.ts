@@ -6,7 +6,7 @@ export default {
   intro: 'Shows what can see, hear and follow you on this PC.',
   features: [
     { label: 'Privacy settings check', ready: false },
-    { label: 'Camera and microphone log', ready: false },
+    { label: 'Camera and microphone log', ready: true },
     { label: 'App permissions', ready: false },
     { label: 'Photo cleaner', ready: false },
   ],

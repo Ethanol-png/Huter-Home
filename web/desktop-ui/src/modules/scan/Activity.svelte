@@ -1,0 +1,194 @@
+<script lang="ts">
+  import { Button, Pill, StatusIcon } from '@huter/design-system';
+  import { onMount } from 'svelte';
+
+  import type { EventView } from '../../lib/bindings/watch/EventView';
+  import type { WatchView } from '../../lib/bindings/watch/WatchView';
+  import { pc } from '../../lib/pc/api';
+  import { moment } from '../../lib/pc/words';
+  import { href } from '../../lib/route.svelte';
+  import { watcher, type WatchApi } from '../../lib/watch/api';
+  import Confirm from '../clean/Confirm.svelte';
+
+  let view = $state.raw<WatchView | null>(null);
+  let message = $state<string | null>(null);
+  let error = $state<string | null>(null);
+  let busy = $state(false);
+
+  /** Windows' settings page that deals with a kind of event. */
+  const settings: Record<string, { check: string; label: string } | undefined> = {
+    'watch.admin.new': { check: 'watch.admin', label: 'Open the list of accounts' },
+    'watch.remote-tool.new': { check: 'watch.apps', label: 'Open installed apps' },
+    'watch.camera.new': { check: 'watch.camera', label: 'Open camera settings' },
+    'watch.microphone.new': { check: 'watch.microphone', label: 'Open microphone settings' },
+    'watch.sign-ins.failed': { check: 'watch.sign-ins', label: 'Open Remote Desktop settings' },
+  };
+  /** Events that are dealt with inside Hüter. */
+  const inside: Record<string, { to: string; label: string } | undefined> = {
+    'watch.startup.new': { to: href('clean', 'startup'), label: 'See startup items' },
+    'watch.stick.new': { to: href('scan'), label: 'Scan it' },
+    'watch.busy': { to: href('scan'), label: 'Scan it' },
+    'watch.download.harmful': { to: href('scan'), label: 'Scan and remove it' },
+  };
+  const status = { urgent: 'urgent', notice: 'attention', record: 'info' } as const;
+
+  async function act(work: (api: WatchApi) => Promise<WatchView>, done: string | null = null) {
+    busy = true;
+    error = null;
+    message = null;
+    try {
+      view = await work(await watcher());
+      message = done;
+    } catch (reason) {
+      error = String(reason);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function open(check: string) {
+    error = null;
+    try {
+      await (await pc()).openSettings(check);
+    } catch (reason) {
+      error = String(reason);
+    }
+  }
+
+  const mute = (event: EventView) =>
+    act((api) => api.mute(event.about), "Hüter won't interrupt you about this again. It still shows up here.");
+
+  onMount(() => void act((api) => api.view()));
+</script>
+
+{#if error}<p role="alert">{error}</p>{/if}
+<p role="status" class={{ empty: !message }}>{message ?? ''}</p>
+
+{#if view}
+  <section>
+    <h2><StatusIcon status={view.on ? 'good' : 'off'} size={24} />{view.on ? 'Watching' : 'Not watching'}</h2>
+    <p>
+      {#if view.on}
+        While Hüter is open, it looks once a minute for new startup items, administrators, remote-control tools, camera
+        and microphone use and new downloads. It only looks. Microsoft Defender stays on and does the blocking.
+      {:else}
+        Hüter doesn't look for changes until you switch this on again.
+      {/if}
+    </p>
+    <div class="actions">
+      <Button onclick={() => act((api) => api.switch(!view?.on))} disabled={busy}>
+        {view.on ? 'Stop watching' : 'Start watching'}
+      </Button>
+      {#if view.muted > 0}
+        <Button kind="quiet" onclick={() => act((api) => api.mute(null))} disabled={busy}>
+          Tell me about everything again
+        </Button>
+      {/if}
+    </div>
+  </section>
+
+  <ul class="events" aria-label="What happened">
+    {#each view.events as event (event.at + event.about)}
+      {const go = $derived(inside[event.kind])}
+      {const setting = $derived(settings[event.kind])}
+      <li>
+        <StatusIcon status={status[event.level]} size={20} />
+        <div>
+          <strong>{event.title}</strong>
+          <span class="when">{moment(event.at)}{#if event.level === 'urgent'} <Pill>Urgent</Pill>{/if}</span>
+          <p>{event.means}</p>
+          {#if event.level !== 'record'}
+            <div class="actions">
+              {#if go}<a href={go.to}>{go.label}</a>{/if}
+              {#if setting}<Button onclick={() => open(setting.check)}>{setting.label}</Button>{/if}
+              <Button kind="quiet" onclick={() => mute(event)} disabled={busy}>Don't tell me about this again</Button>
+            </div>
+          {/if}
+        </div>
+      </li>
+    {:else}
+      <li>Nothing has happened since Hüter started watching.</li>
+    {/each}
+  </ul>
+
+  {#if view.events.length > 0}
+    <Confirm
+      action="Empty this list"
+      warning="This removes the list of what happened. It can't be undone."
+      confirm="Empty it"
+      keep="Keep it"
+      onconfirm={() => act((api) => api.forget())}
+      disabled={busy}
+    />
+  {/if}
+{/if}
+
+<style>
+  .empty {
+    display: none;
+  }
+
+  section {
+    display: grid;
+    justify-items: start;
+    gap: var(--hu-space-3);
+    margin-bottom: var(--hu-space-4);
+    padding: var(--hu-space-5);
+    border: 1px solid var(--hu-border);
+    border-radius: var(--hu-radius-card);
+    background: var(--hu-card);
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--hu-space-3);
+    font: 700 1.25rem / 1.3 var(--hu-font-display);
+  }
+
+  p {
+    max-width: 68ch;
+    color: var(--hu-text-2);
+  }
+
+  .events {
+    margin-bottom: var(--hu-space-4);
+    border: 1px solid var(--hu-border);
+    border-radius: var(--hu-radius-card);
+    background: var(--hu-card);
+  }
+
+  .events li {
+    display: flex;
+    gap: var(--hu-space-4);
+    padding: var(--hu-space-4) var(--hu-space-5);
+  }
+
+  .events li + li {
+    border-top: 1px solid var(--hu-border);
+  }
+
+  li > div {
+    display: grid;
+    gap: var(--hu-space-2);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .when {
+    color: var(--hu-text-3);
+    font-size: var(--hu-size-14);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hu-space-3);
+  }
+
+  a {
+    color: var(--hu-accent-text);
+    font-weight: 600;
+  }
+</style>

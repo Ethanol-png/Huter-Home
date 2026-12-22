@@ -5,9 +5,9 @@ export default {
   icon: 'search',
   intro: 'A second opinion next to Microsoft Defender, which stays on.',
   features: [
-    { label: 'Malware and adware scan', ready: false },
-    { label: 'Three detection engines', ready: false },
-    { label: 'Encrypted quarantine', ready: false },
-    { label: 'Download and startup watch', ready: false },
+    { label: 'Malware and adware scan', ready: true },
+    { label: 'Three detection engines', ready: true },
+    { label: 'Encrypted quarantine', ready: true },
+    { label: 'Download and startup watch', ready: true },
   ],
 } satisfies ModuleInfo;

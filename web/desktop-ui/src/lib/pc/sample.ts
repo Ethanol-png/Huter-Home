@@ -27,6 +27,12 @@ const HOME = 'C:\\Users\\sam';
 
 let stopped = false;
 
+/** Starts a new job. Says whether the person has pressed Stop since. */
+export function stopSignal(): () => boolean {
+  stopped = false;
+  return () => stopped;
+}
+
 /** Takes a moment, so that the progress can be seen. */
 async function work(report: Report, files: number, bytes: number, known: boolean) {
   stopped = false;
