@@ -29,6 +29,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, ipc::Channel};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
+use crate::answer::{Answer, Problem, work};
+
 /// An open drive locks itself after this long without being used.
 const LOCK_AFTER: Duration = Duration::from_secs(10 * 60);
 
@@ -49,22 +51,9 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// What went wrong: a fixed code for the screen and a sentence for people.
-#[derive(Debug, Serialize)]
-pub struct Problem {
-    code: &'static str,
-    text: String,
-}
-
-impl Problem {
-    fn new(code: &'static str, text: impl Into<String>) -> Self {
-        Self { code, text: text.into() }
-    }
-}
-
 impl From<VaultError> for Problem {
     fn from(err: VaultError) -> Self {
-        Self::new(err.code(), sentence(&err.to_string()))
+        Self::from_error(err.code(), &err)
     }
 }
 
@@ -84,21 +73,6 @@ impl From<std::io::Error> for Problem {
     fn from(err: std::io::Error) -> Self {
         VaultError::from(err).into()
     }
-}
-
-type Answer<T> = Result<T, Problem>;
-
-fn sentence(text: &str) -> String {
-    let mut chars = text.chars();
-    let first = chars.next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
-    format!("{first}{}.", chars.as_str().trim_end_matches('.'))
-}
-
-/// Runs slow work (password hashing, file copies) away from the window.
-async fn work<T: Send + 'static>(job: impl FnOnce() -> Answer<T> + Send + 'static) -> Answer<T> {
-    tauri::async_runtime::spawn_blocking(job)
-        .await
-        .map_err(|_| Problem::new("stopped", "That stopped unexpectedly. Try it again."))?
 }
 
 /// The two menus: encryption types and ciphers.

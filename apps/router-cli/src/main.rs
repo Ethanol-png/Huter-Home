@@ -9,7 +9,7 @@ mod firmware;
 mod other;
 mod saved;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
@@ -212,7 +212,7 @@ fn main() -> Result<()> {
     }
 }
 
-fn set_up(address: Address, packages: &PathBuf, change: bool, say: &ask::Ask) -> Result<()> {
+fn set_up(address: Address, packages: &Path, change: bool, say: &ask::Ask) -> Result<()> {
     let packages = read_packages(packages)?;
     let mut owner = Owner::default();
 
@@ -341,12 +341,8 @@ fn connect() -> Result<(Agent, Info)> {
 
 /// A session with the main password, for the few things only the owner may do.
 fn owner_session() -> Result<Client> {
-    let pairing = saved::load()?;
     let password = ask::Ask { yes: false }.password("The router's main password")?;
-    let login = Login::new("root", &**password);
-    let client = Client::new(pairing.address, login, Some(pairing.fingerprint))?;
-    client.log_in()?;
-    Ok(client)
+    Ok(saved::load()?.owner(&password)?)
 }
 
 fn plan(agent: &Agent, bundle: &Bundle) -> Result<Vec<Change>> {
@@ -411,23 +407,9 @@ fn read_bundle(file: &PathBuf) -> Result<Bundle> {
 }
 
 /// The packages come with this tool. The router checks their signature.
-fn read_packages(folder: &PathBuf) -> Result<AgentPackages> {
-    let find = |name: &str| -> Result<Option<Vec<u8>>> {
-        for entry in std::fs::read_dir(folder)? {
-            let path = entry?.path();
-            let file = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-            if file.starts_with(name) && file.ends_with(".apk") {
-                return Ok(Some(std::fs::read(path)?));
-            }
-        }
-        Ok(None)
-    };
-    let context = || format!("{} has no Hüter packages", folder.display());
-    Ok(AgentPackages {
-        key: std::fs::read_to_string(folder.join("hueter.pem")).with_context(context)?,
-        agent: find("hueter-agent-")?.with_context(context)?,
-        web_page: find("hueter-webui-")?,
-    })
+fn read_packages(folder: &Path) -> Result<AgentPackages> {
+    AgentPackages::from_folder(folder)
+        .with_context(|| format!("{} has no Hüter packages", folder.display()))
 }
 
 fn parse_bedtime(text: &str, days: Vec<String>) -> Result<BedtimeChange> {
