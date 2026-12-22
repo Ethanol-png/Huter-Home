@@ -29,7 +29,14 @@ function Get-UninstallEntry {
 
 $windows = Get-CimInstance Win32_OperatingSystem
 Write-Host "$($windows.Caption), build $($windows.BuildNumber)"
-$before = Get-DefenderState
+# Right after a runner starts, Defender's service may not answer yet. A "before"
+# that couldn't be read would make every later reading look like a change.
+$deadline = (Get-Date).AddMinutes(3)
+do {
+  $before = Get-DefenderState
+  if ($before -notlike "Defender can't be read*") { break }
+  Start-Sleep -Seconds 5
+} until ((Get-Date) -gt $deadline)
 Write-Host "Defender before: $before"
 
 $install = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
