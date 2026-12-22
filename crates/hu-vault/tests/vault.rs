@@ -502,8 +502,11 @@ fn folders_come_in_and_go_out_whole() {
     fs::create_dir_all(source.join("empty")).unwrap();
     fs::write(source.join("tax/2026/return.pdf"), vec![7; 200_000]).unwrap();
     fs::write(source.join("hüter.txt"), "ü").unwrap();
+    // USB stick formats have no links, so this may not be possible.
     #[cfg(unix)]
-    std::os::unix::fs::symlink("/etc/passwd", source.join("link")).unwrap();
+    let links = std::os::unix::fs::symlink("/etc/passwd", source.join("link")).is_ok();
+    #[cfg(not(unix))]
+    let links = false;
 
     let stick = Stick::new();
     let (mut vault, _) = stick.with_password();
@@ -515,7 +518,7 @@ fn folders_come_in_and_go_out_whole() {
     let report = vault.add_from_pc(&source, Some(&path("PC")), false, &mut progress).unwrap();
     assert_eq!((report.added, report.bytes), (2, 200_002));
     assert_eq!(seen, 200_002);
-    assert_eq!(report.skipped.len(), usize::from(cfg!(unix)));
+    assert_eq!(report.skipped.len(), usize::from(links));
     assert!(source.join("tax/2026/return.pdf").exists());
     assert_eq!(
         names(&vault),
