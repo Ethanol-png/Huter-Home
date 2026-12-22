@@ -1,0 +1,40 @@
+[package]
+name = "hu-watch"
+description = "Notices what changes on this PC: startup items, administrators, remote-control tools, camera use, downloads"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Generates the TypeScript types the app uses.
+bindings = ["dep:ts-rs"]
+
+[dependencies]
+hu-core.workspace = true
+hu-scan = { path = "../hu-scan" }
+hu-sysinfo = { path = "../hu-sysinfo" }
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+toml.workspace = true
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Cryptography",
+  "Win32_Security_Cryptography_Catalog",
+  "Win32_Security_Cryptography_Sip",
+  "Win32_Security_WinTrust",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

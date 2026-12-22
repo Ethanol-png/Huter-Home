@@ -55,6 +55,10 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(Shown::<Leftovers>::default())
         .manage(Removing::default())
         .manage(modules::router::Routers::default())
+        .manage(Shown::<hu_scan::Report>::default())
+        .manage(modules::scan::Picked::default())
+        .manage(modules::watch::Watch::default())
+        .manage(Shown::<hu_secrets::Search>::default())
         .invoke_handler(command_handler())
 }
 
@@ -72,5 +76,11 @@ fn housekeeping() {
 /// Starts the app and returns when its window closes.
 pub fn run() -> tauri::Result<()> {
     std::thread::spawn(housekeeping);
-    configure(tauri::Builder::default()).run(tauri::generate_context!())
+    configure(tauri::Builder::default())
+        .plugin(tauri_plugin_notification::init())
+        .setup(|app| {
+            modules::watch::start(app.handle().clone());
+            Ok(())
+        })
+        .run(tauri::generate_context!())
 }

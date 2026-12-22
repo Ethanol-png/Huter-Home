@@ -3,6 +3,7 @@
   import { Button, Pill } from '@huter/design-system';
 
   import { pc } from '../../lib/pc/api';
+  import { href } from '../../lib/route.svelte';
   import { privacyApi, why, type AppUse, type Permission, type Switch } from './api';
 
   const TITLES: Record<string, string> = {
@@ -68,6 +69,7 @@
   <p>
     What Windows lets apps use. Desktop programs share one switch and are listed once they've used it. Programs can reach some
     of these, such as the screen, without appearing here.
+    <a href={href('scan', 'activity')}>See recent camera and microphone use</a>.
   </p>
   <div><Button onclick={load}>Look again</Button></div>
   {#if error}<p role="alert">{error}</p>{/if}
@@ -105,6 +107,11 @@
   p,
   span {
     color: var(--hu-text-2);
+  }
+
+  a {
+    color: var(--hu-accent-text);
+    font-weight: 600;
   }
 
   section {

@@ -30,6 +30,7 @@ impl Checks {
                 Browsers { local_app_data, roaming_app_data }
             });
         let mut checks = hu_checkup::checks(&probe, browsers);
+        checks.push(Box::new(crate::modules::scan::LastScanCheck));
         checks.push(Box::new(DriveHealthCheck(Arc::clone(&probe))));
         checks.push(Box::new(FreeSpaceCheck(Arc::clone(&probe))));
         checks.push(Box::new(DevicesCheck(Arc::clone(&probe))));

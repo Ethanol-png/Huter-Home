@@ -1,0 +1,60 @@
+["watch.startup.new"]
+title = "{app} now starts with Windows"
+means = "Many apps set this up when they are installed. It is worth a look if you didn't install anything. It starts: {program}"
+will_do = "Show you the startup items, so that you can switch it off."
+
+["watch.startup.changed"]
+title = "{app} changed how it starts"
+means = "This mostly happens when an app updates itself. It now starts: {program}"
+
+["watch.admin.new"]
+title = "The account {account} can now change everything on this PC"
+means = "It became an administrator. If you or someone at home did this, all is well. If nobody did, someone else may have got into this PC."
+will_do = "Open Windows' list of accounts, so that you can take the rights away or remove the account."
+
+["watch.remote-tool.new"]
+title = "{tool} can let someone else control this PC"
+means = "It is an honest tool for helping from afar. Scammers also use it: did someone on the phone or a website ask you to install it? Then hang up, disconnect from the internet and remove it."
+will_do = "Open Windows' list of installed apps, so that you can remove it."
+
+["watch.spying-tool.new"]
+title = "{tool} is on this PC and is made to watch people"
+means = "Programs like this can record what you type, see and say, and send it to someone. If a person close to you may have installed it, they may notice when it is removed. Think about your safety first, and ask for help from another device."
+
+["watch.camera.new"]
+title = "{app} used the camera for the first time"
+means = "All is well if you just made a video call or took a picture with it."
+will_do = "Open Windows' camera settings, where you can take the permission away."
+
+["watch.camera.used"]
+title = "{app} used the camera"
+means = "It has used the camera before."
+
+["watch.microphone.new"]
+title = "{app} used the microphone for the first time"
+means = "All is well if you just made a call or recorded something with it."
+will_do = "Open Windows' microphone settings, where you can take the permission away."
+
+["watch.microphone.used"]
+title = "{app} used the microphone"
+means = "It has used the microphone before."
+
+["watch.stick.new"]
+title = "New USB drive: {name}"
+means = "Drives from other people can carry unwanted programs. Nothing on it starts by itself."
+will_do = "Scan drive {drive} for known malware. Nothing on it is changed."
+
+["watch.sign-ins.failed"]
+title = "Someone is trying to guess a password of this PC"
+means = "{count} sign-ins over the network failed within 10 minutes, most of them from {address}. None of these worked. If you don't use this PC from afar, switch Remote Desktop off."
+will_do = "Open Windows' Remote Desktop settings, where you can switch it off."
+
+["watch.busy"]
+title = "{app} has kept this PC very busy for 20 minutes"
+means = "Nobody signed this program, and it uses much of the processor. That can be a game or a tool you started, or a hidden program that makes digital coins for someone else. It is: {program}"
+will_do = "Scan this program for known malware."
+
+["watch.download.harmful"]
+title = "{file} is harmful"
+means = "You just downloaded it, and it matches known malware or adware. Don't open it."
+will_do = "Show you the file, so that you can move it to quarantine."

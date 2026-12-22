@@ -22,6 +22,7 @@ pub mod clamav;
 pub mod defender;
 mod finding;
 pub mod hashes;
+pub mod last;
 mod outside;
 pub mod places;
 pub mod pool;
@@ -31,5 +32,6 @@ pub mod scan;
 pub mod walk;
 
 pub use finding::finding;
+pub use last::LastScan;
 pub use report::{Detection, Engine, Found, Kind, NotChecked, Report, Why};
 pub use scan::{Progress, Scanner};

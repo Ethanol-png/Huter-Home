@@ -72,6 +72,11 @@ if ($app.HasExited) { throw "The app closed by itself with $($app.ExitCode)" }
 if (-not $app.Responding) { throw 'The window is not responding' }
 Write-Host "Started: $($app.MainWindowTitle)"
 
+# Defender would have taken them away by now if it mistook them for malware.
+foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\hashes.txt.z') {
+  if (-not (Test-Path (Join-Path $folder $part))) { throw "$part is missing" }
+}
+
 $during = Get-DefenderState
 if ($during -ne $before) { throw "Defender changed while the app ran: $during" }
 
