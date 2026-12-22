@@ -1,8 +1,21 @@
 import { fillTexts, t } from '../lib/text.ts';
 
-const MARK = `<svg class="mark" viewBox="0 0 42 54" width="21" height="27" aria-hidden="true">
-  <path class="home" d="M0 0h12v12H0z"/><circle class="person" cx="36" cy="6" r="6"/>
-  <path class="guard" d="M0 18h12v24h18V18h12v36H0z"/></svg>`;
+const SHAPES = {
+  home: 'M0 0h12v12H0z',
+  person: 'M42 6a6 6 0 1 1-12 0 6 6 0 0 1 12 0z',
+  guard: 'M0 18h12v24h18V18h12v36H0z',
+};
+
+function logo(): SVGElement {
+  const draw = (tag: string, attributes: Record<string, string>) => {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    return element;
+  };
+  const mark = draw('svg', { class: 'mark', viewBox: '0 0 42 54', width: '21', height: '27', 'aria-hidden': 'true' });
+  mark.append(...Object.entries(SHAPES).map(([name, d]) => draw('path', { class: name, d })));
+  return mark;
+}
 
 /** Texts, theme and the logo, the same way on every page. */
 export function setUpPage(): void {
@@ -12,8 +25,7 @@ export function setUpPage(): void {
   light.addEventListener('change', follow);
   fillTexts();
   for (const brand of document.querySelectorAll('.brand')) {
-    brand.insertAdjacentHTML('afterbegin', MARK);
-    brand.append(t('name_short'));
+    brand.append(logo(), t('name_short'));
   }
 }
 

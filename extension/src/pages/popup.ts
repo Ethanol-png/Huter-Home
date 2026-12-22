@@ -12,7 +12,9 @@ const status = tab?.url ? await ask('page-status', { url: tab.url }) : null;
 show(status);
 get('footer').textContent = t('lists_from', listsDate(await readAbout()));
 if (status && tab?.id !== undefined) {
-  await Promise.all([showSigns(tab.id, status), showTrackerCount(tab.id)]);
+  await showSigns(tab.id, status);
+  // Edge and Chrome can say how many requests were blocked in this tab. Firefox can't yet.
+  if (!__FIREFOX__) await showTrackerCount(tab.id);
 }
 
 function show(page: PageStatus | null): void {
@@ -68,9 +70,7 @@ async function showSigns(tabId: number, page: PageStatus): Promise<void> {
   }
 }
 
-/** Edge and Chrome can say how many requests were blocked in this tab. Firefox can't yet. */
 async function showTrackerCount(tabId: number): Promise<void> {
-  if (!chrome.declarativeNetRequest.getMatchedRules) return;
   const matched = await chrome.declarativeNetRequest.getMatchedRules({ tabId }).catch(() => null);
   if (!matched) return;
   const count = matched.rulesMatchedInfo.filter(({ rule }) => rule.rulesetId === 'trackers').length;

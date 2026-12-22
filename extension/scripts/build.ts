@@ -118,7 +118,7 @@ async function buildFor(browser: Browser): Promise<void> {
     minifySyntax: true,
     legalComments: 'inline',
     charset: 'utf8',
-    target: browser === 'firefox' ? 'firefox140' : 'chrome120',
+    target: browser === 'firefox' ? 'firefox142' : 'chrome120',
     define: { __FIREFOX__: String(browser === 'firefox') },
     logLevel: 'warning',
   } as const;

@@ -21,15 +21,31 @@ const extensionId = (folder: string) =>
     .map((digit) => String.fromCharCode(97 + parseInt(digit, 16)))
     .join('');
 
+/** Chromium writes files of its own into the folder of an unpacked extension, so browsers can't share one. */
+export async function copyExtension(): Promise<{ folder: string; remove(): Promise<void> }> {
+  const folder = await mkdtemp(join(await realpath(tmpdir()), 'hueter-guard-'));
+  await cp(BUILT, folder, { recursive: true });
+  return { folder, remove: () => rm(folder, { recursive: true }) };
+}
+
+/** Opens one of Hüter Guard's own pages once it has finished setting up after the browser starts. */
+export async function openOwnPage(context: BrowserContext, extension: string): Promise<Page> {
+  const own = await context.newPage();
+  // Registering the cookie script is the last step.
+  await expect(async () => {
+    await own.goto(`chrome-extension://${extensionId(extension)}/check.html`);
+    expect(await own.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length)).toBe(1);
+  }).toPass({ timeout: 10_000, intervals: [100] });
+  return own;
+}
+
 /** A fresh browser with the extension installed, and local stand-ins for every *.test site. */
 export const test = base.extend<{ sites: Sites; context: BrowserContext; guard: Guard }, { extension: string }>({
-  // Chromium writes files of its own into the folder of an unpacked extension, so browsers can't share one.
   extension: [
-    async ({}, use, { workerIndex }) => {
-      const folder = await mkdtemp(join(await realpath(tmpdir()), `hueter-guard-${workerIndex}-`));
-      await cp(BUILT, folder, { recursive: true });
+    async ({}, use) => {
+      const { folder, remove } = await copyExtension();
       await use(folder);
-      await rm(folder, { recursive: true });
+      await remove();
     },
     { scope: 'worker' },
   ],
@@ -57,14 +73,7 @@ export const test = base.extend<{ sites: Sites; context: BrowserContext; guard: 
   guard: [
     async ({ context, extension }, use) => {
       const id = extensionId(extension);
-      const page = (path: string) => `chrome-extension://${id}/${path}`;
-      const own = await context.newPage();
-      // Setting up takes a moment after the browser starts. Registering the cookie script is the last step.
-      await expect(async () => {
-        await own.goto(page('check.html'));
-        expect(await own.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length)).toBe(1);
-      }).toPass({ timeout: 10_000, intervals: [100] });
-      await use({ id, own, page });
+      await use({ id, own: await openOwnPage(context, extension), page: (path) => `chrome-extension://${id}/${path}` });
     },
     { auto: true },
   ],
