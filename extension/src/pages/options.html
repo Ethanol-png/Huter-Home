@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Hüter Guard</title>
+    <link rel="stylesheet" href="options.css" />
+    <script type="module" src="options.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"></div>
+      <a class="link" href="check.html" data-t="popup_check"></a>
+    </header>
+    <main>
+      <section id="welcome" class="welcome" hidden>
+        <h1 data-t="welcome_title"></h1>
+        <p data-t="welcome_text"></p>
+      </section>
+
+      <h1 id="heading" data-t="settings"></h1>
+      <ul id="switches"></ul>
+
+      <h2 data-t="options_sites"></h2>
+      <p data-t="options_sites_text"></p>
+      <ul id="sites" class="rows"></ul>
+      <p id="no-sites" class="empty" data-t="options_no_sites"></p>
+
+      <h2 data-t="options_ads"></h2>
+      <p data-t="options_ads_text"></p>
+      <p><a class="link" id="ads" rel="noreferrer" target="_blank" data-t="options_ads_link"></a></p>
+
+      <h2 data-t="options_lists"></h2>
+      <p id="lists-date"></p>
+      <ul id="lists" class="rows"></ul>
+
+      <h2 data-t="options_privacy"></h2>
+      <p data-t="options_privacy_text"></p>
+    </main>
+    <footer id="footer"></footer>
+  </body>
+</html>
