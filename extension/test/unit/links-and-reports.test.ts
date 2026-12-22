@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { destination } from '../../src/content/search-links.ts';
 import { hostAndParents, isWithin, parseWebUrl, siteOf } from '../../src/lib/hosts.ts';
@@ -40,5 +41,8 @@ test('a false alarm report names the site and nothing private', () => {
   const url = new URL(falseAlarmReport('shop.example', 'phishing', '2026-12-22', '0.1.0'));
   assert.equal(url.origin + url.pathname, 'https://github.com/Ethanol-png/Huter-Home/issues/new');
   assert.equal(url.searchParams.get('title'), 'False alarm: shop.example');
-  assert.match(url.searchParams.get('body')!, /\*\*Site:\*\* shop\.example\n/);
+  assert.equal(url.searchParams.get('hash'), 'shop.example');
+  // The form these fields are for.
+  const form = readFileSync(new URL(`../../../.github/ISSUE_TEMPLATE/${url.searchParams.get('template')}`, import.meta.url), 'utf8');
+  for (const field of ['what', 'hash']) assert.ok(url.searchParams.get(field) && form.includes(`id: ${field}\n`));
 });

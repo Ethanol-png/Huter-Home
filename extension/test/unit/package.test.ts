@@ -11,14 +11,14 @@ test('the permissions are the ones written down in docs/permissions.md', async (
   const documented = [...(await read('docs/permissions.md')).matchAll(/^\| `([^`]+)`/gm)].map((match) => match[1]);
   assert.deepEqual(documented.sort(), [...PERMISSIONS, 'http://*/*, https://*/*'].sort());
   for (const browser of ['chromium', 'firefox'] as const) {
-    const { permissions, host_permissions } = manifest(browser, '1.0.0') as { permissions: string[]; host_permissions: string[] };
+    const { permissions, host_permissions } = manifest(browser, '1.0.0', []) as { permissions: string[]; host_permissions: string[] };
     assert.deepEqual(permissions, PERMISSIONS);
     assert.deepEqual(host_permissions, ['http://*/*', 'https://*/*']);
   }
 });
 
 test('web pages cannot reach any file of the extension', () => {
-  assert.ok(!('web_accessible_resources' in manifest('chromium', '1.0.0')));
+  assert.ok(!('web_accessible_resources' in manifest('chromium', '1.0.0', [])));
   assert.ok(SEARCH_PAGES.every((page) => page.startsWith('https://')));
 });
 

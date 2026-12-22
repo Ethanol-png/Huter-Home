@@ -197,21 +197,39 @@ export function removePopular(entries: ThreatEntries, ranked: readonly string[])
   return { kept, removed };
 }
 
+const HOSTS_PER_RULE = 100_000;
+/** The add-on site of Firefox refuses files of 5 MB and more. */
+const FILE_SIZE = 4_000_000;
+
+/** Spreads rules over files: "threats-1", "threats-2" and so on. */
+export function intoFiles(list: string, rules: Rule[]): Map<string, Rule[]> {
+  const files: Rule[][] = [[]];
+  let size = 0;
+  for (const rule of rules) {
+    const length = JSON.stringify(rule).length;
+    if (size > 0 && size + length > FILE_SIZE) {
+      files.push([]);
+      size = 0;
+    }
+    files.at(-1)!.push(rule);
+    size += length;
+  }
+  return new Map(files.map((file, i) => [`${list}-${i + 1}`, file]));
+}
+
 export async function compileThreats(entries: ThreatEntries): Promise<{ rules: Rule[]; index: ArrayBuffer }> {
   const all = new Set(Object.values(entries).flat());
   const hosts = withoutCoveredHosts(new Set([...all].filter((entry) => !entry.includes('/'))));
   const addresses = [...all].filter((entry) => entry.includes('/')).sort();
-  const block = { priority: PRIORITY.threat, action: { type: 'block' as const } };
-  const rules: Rule[] = [
-    ...(hosts.length > 0
-      ? [{ id: 1, ...block, condition: { requestDomains: hosts, resourceTypes: EVERY_KIND_OF_REQUEST } }]
-      : []),
-    ...addresses.map((address, i) => ({
-      id: i + 2,
-      ...block,
-      condition: { urlFilter: `||${address}^`, isUrlFilterCaseSensitive: true, resourceTypes: EVERY_KIND_OF_REQUEST },
-    })),
-  ];
+  const conditions: Rule['condition'][] = [];
+  for (let i = 0; i < hosts.length; i += HOSTS_PER_RULE) conditions.push({ requestDomains: hosts.slice(i, i + HOSTS_PER_RULE) });
+  for (const address of addresses) conditions.push({ urlFilter: `||${address}^`, isUrlFilterCaseSensitive: true });
+  const rules = conditions.map((condition, i): Rule => ({
+    id: i + 1,
+    priority: PRIORITY.threat,
+    action: { type: 'block' },
+    condition: { ...condition, resourceTypes: EVERY_KIND_OF_REQUEST },
+  }));
   return { rules, index: await buildThreatIndex(entries) };
 }
 

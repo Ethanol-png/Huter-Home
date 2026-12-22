@@ -73,7 +73,7 @@ async function showSigns(tabId: number, page: PageStatus): Promise<void> {
 async function showTrackerCount(tabId: number): Promise<void> {
   const matched = await chrome.declarativeNetRequest.getMatchedRules({ tabId }).catch(() => null);
   if (!matched) return;
-  const count = matched.rulesMatchedInfo.filter(({ rule }) => rule.rulesetId === 'trackers').length;
+  const count = matched.rulesMatchedInfo.filter(({ rule }) => rule.rulesetId.startsWith('trackers-')).length;
   get('tracker-count').textContent = t(count === 1 ? 'popup_tracker_one' : 'popup_tracker_count', String(count));
 }
 

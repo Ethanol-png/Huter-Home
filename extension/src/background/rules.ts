@@ -24,11 +24,13 @@ export function applySettings(): Promise<void> {
   return queue;
 }
 
+/** The rules of one list can be spread over several files: "threats-1", "threats-2". */
 async function switchLists(settings: Settings): Promise<void> {
-  const lists = ['threats', 'trackers', 'miners'] as const;
+  const rulesets = chrome.runtime.getManifest().declarative_net_request!.rule_resources.map(({ id }) => id);
+  const isOn = (ruleset: string) => settings[ruleset.replace(/-\d+$/, '') as 'threats' | 'trackers' | 'miners'];
   await chrome.declarativeNetRequest.updateEnabledRulesets({
-    enableRulesetIds: lists.filter((list) => settings[list]),
-    disableRulesetIds: lists.filter((list) => !settings[list]),
+    enableRulesetIds: rulesets.filter(isOn),
+    disableRulesetIds: rulesets.filter((ruleset) => !isOn(ruleset)),
   });
 }
 

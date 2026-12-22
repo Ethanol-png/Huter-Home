@@ -22,7 +22,7 @@ test.beforeAll(async () => {
   const manifest = JSON.parse(await readFile(file, 'utf8')) as { permissions: string[] };
   await writeFile(file, JSON.stringify({ ...manifest, permissions: [...manifest.permissions, 'declarativeNetRequestFeedback'] }));
 
-  const browser = process.env.GUARD_BROWSER;
+  const browser = process.env.HU_CHROMIUM;
   const context = await chromium.launchPersistentContext('', {
     ...(browser ? { executablePath: browser } : { channel: 'chromium' }),
     headless: true,

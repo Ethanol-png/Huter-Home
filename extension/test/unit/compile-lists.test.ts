@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  compileFilterList, compileThreats, lookalikeExceptions, mergeRules, parseAdguardRules, parseFilter, parseHosts, parsePopular,
+  compileFilterList, compileThreats, intoFiles, lookalikeExceptions, mergeRules, parseAdguardRules, parseFilter, parseHosts, parsePopular,
   removePopular, withoutCoveredHosts,
 } from '../../scripts/compile-lists.ts';
 
@@ -89,4 +89,14 @@ test('reads popularity lists and finds popular names that resemble a brand', () 
   const popular = parsePopular('1,www.google.com\n2,google.com\n3,facebok.com\n4,\n5,example.org\n', 10);
   assert.deepEqual(popular, ['google.com', 'facebok.com', 'example.org']);
   assert.deepEqual(lookalikeExceptions(popular), ['facebok.com']);
+});
+
+test('spreads long lists over files small enough for every store', async () => {
+  const hosts = Array.from({ length: 250_000 }, (_, i) => `a-fairly-long-name-${i}.example`);
+  const { rules } = await compileThreats({ phishing: hosts, malware: ['shared.example/bad'], scam: [] });
+  const files = intoFiles('threats', rules);
+  assert.deepEqual([...files.keys()], ['threats-1', 'threats-2', 'threats-3']);
+  for (const file of files.values()) assert.ok(JSON.stringify(file).length < 5_000_000);
+  assert.deepEqual([...files.values()].flat(), rules);
+  assert.equal(new Set(rules.flatMap(({ condition }) => condition.requestDomains ?? [])).size, hosts.length);
 });

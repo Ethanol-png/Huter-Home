@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Runs in Playwright's Chromium by default. Set GUARD_BROWSER to the path of another Chromium
+ * Runs in Playwright's Chromium by default. Set HU_CHROMIUM to the path of another Chromium
  * browser to test that one, for example /usr/bin/microsoft-edge.
  */
 export default defineConfig({

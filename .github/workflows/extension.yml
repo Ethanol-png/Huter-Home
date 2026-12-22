@@ -1,0 +1,95 @@
+name: Extension
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - extension/**
+      - web/design-system/**
+      - pnpm-lock.yaml
+      - .github/workflows/extension.yml
+  # Phishing lists change every day. This keeps a tested build with fresh lists ready.
+  schedule:
+    - cron: '40 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extension-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PNPM_VERSION: 10.28.0
+
+defaults:
+  run:
+    working-directory: extension
+
+jobs:
+  browsers:
+    name: Works in ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [Chromium, Edge, Firefox]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm install --global "pnpm@$PNPM_VERSION"
+      - run: pnpm install --frozen-lockfile --filter "@huter/extension..."
+      - run: pnpm build
+      - name: Test in Chromium
+        if: matrix.browser == 'Chromium'
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+      - name: Test in Edge
+        if: matrix.browser == 'Edge'
+        env:
+          HU_CHROMIUM: /usr/bin/microsoft-edge
+        run: |
+          microsoft-edge --version
+          pnpm test:e2e
+      - name: Test in Firefox
+        if: matrix.browser == 'Firefox'
+        run: |
+          firefox --version
+          geckodriver --version
+          pnpm test:firefox
+          pnpm lint:firefox --warnings-as-errors
+
+  release-build:
+    name: Real lists
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm install --global "pnpm@$PNPM_VERSION"
+      - run: pnpm install --frozen-lockfile --filter "@huter/extension..."
+      - run: pnpm lists
+      - name: Build, and stop on any false alarm
+        run: pnpm build:release
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Popular sites open, listed sites don't
+        run: pnpm test:lists
+      - name: Speed and memory in Chromium
+        run: pnpm test:perf
+      - name: Speed in Firefox
+        run: pnpm test:perf:firefox
+      - name: Mozilla's checks
+        run: pnpm lint:firefox
+      - run: pnpm package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hueter-guard
+          path: extension/dist/*.zip
+          if-no-files-found: error
+          retention-days: 7

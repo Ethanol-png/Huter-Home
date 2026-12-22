@@ -55,7 +55,7 @@ export const test = base.extend<{ sites: Sites; context: BrowserContext; guard: 
     sites.close();
   },
   context: async ({ extension, sites }, use) => {
-    const browser = process.env.GUARD_BROWSER;
+    const browser = process.env.HU_CHROMIUM;
     const context = await chromium.launchPersistentContext('', {
       ...(browser ? { executablePath: browser } : { channel: 'chromium' }),
       headless: true,

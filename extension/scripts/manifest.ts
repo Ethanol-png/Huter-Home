@@ -18,7 +18,7 @@ export const SEARCH_PAGES = [
  */
 export const PERMISSIONS = ['activeTab', 'declarativeNetRequest', 'scripting', 'storage', 'webNavigation'];
 
-export function manifest(browser: Browser, version: string): object {
+export function manifest(browser: Browser, version: string, rulesets: string[]): object {
   const icons = Object.fromEntries([16, 32, 48, 128].map((size) => [size, `icons/${size}.png`]));
   return {
     manifest_version: 3,
@@ -40,7 +40,7 @@ export function manifest(browser: Browser, version: string): object {
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     },
     declarative_net_request: {
-      rule_resources: ['threats', 'trackers', 'miners'].map((id) => ({ id, enabled: true, path: `rules/${id}.json` })),
+      rule_resources: rulesets.map((id) => ({ id, enabled: true, path: `rules/${id}.json` })),
     },
     content_scripts: [
       { js: ['content/search.js'], matches: SEARCH_PAGES, run_at: 'document_idle' },

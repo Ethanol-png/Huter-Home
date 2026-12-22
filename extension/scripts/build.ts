@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util';
 import { build } from 'esbuild';
 import { findLookalike } from '../src/lib/lookalike.ts';
 import {
-  compileFilterList, compileThreats, isHost, lookalikeExceptions, MAX_RULES, parseAdguardRules, parseHosts, parsePopular,
+  compileFilterList, compileThreats, intoFiles, isHost, lookalikeExceptions, MAX_RULES, parseAdguardRules, parseHosts, parsePopular,
   PRIORITY, removePopular, VERY_POPULAR, type Rule, type ThreatEntries,
 } from './compile-lists.ts';
 import { manifest, type Browser } from './manifest.ts';
@@ -81,7 +81,7 @@ async function compileLists(folder: URL) {
   };
   const total = threats.rules.length + trackers.length + miners.length;
   return {
-    rules: { threats: threats.rules, trackers, miners },
+    rules: new Map([...intoFiles('threats', threats.rules), ...intoFiles('trackers', trackers), ...intoFiles('miners', miners)]),
     index: threats.index,
     exceptions,
     about,
@@ -155,12 +155,12 @@ async function buildFor(browser: Browser): Promise<void> {
   const write = (path: string, content: unknown) =>
     writeFile(new URL(path, out), content instanceof ArrayBuffer ? new Uint8Array(content) : JSON.stringify(content));
   await Promise.all([
-    writeFile(new URL('manifest.json', out), `${JSON.stringify(manifest(browser, version), null, 2)}\n`),
+    writeFile(new URL('manifest.json', out), `${JSON.stringify(manifest(browser, version, [...lists.rules.keys()]), null, 2)}\n`),
     write('lists/threats.bin', lists.index),
     write('lists/lookalike-exceptions.json', lists.exceptions),
     write('lists/about.json', lists.about),
     cp(fileURLToPath(import.meta.resolve('@duckduckgo/autoconsent/rules/compact-rules.json')), new URL('lists/cookie-rules.json', out)),
-    ...Object.entries(lists.rules).map(([name, rules]) => write(`rules/${name}.json`, rules)),
+    ...[...lists.rules].map(([name, rules]) => write(`rules/${name}.json`, rules)),
   ]);
 }
 

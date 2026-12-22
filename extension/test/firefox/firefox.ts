@@ -22,7 +22,7 @@ export interface Firefox {
  * GECKODRIVER and FIREFOX say where the programs are, if they aren't on the PATH. WebDriver can't
  * look into extension pages, so everything goes through Firefox's own window instead.
  */
-export async function startFirefox(proxyPort: number): Promise<Firefox> {
+export async function startFirefox(proxyPort: number, extension: string | null = EXTENSION): Promise<Firefox> {
   const driver = spawn(process.env.GECKODRIVER ?? 'geckodriver', ['--port', '0', '--websocket-port', '0', '--allow-system-access'], {
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -67,7 +67,7 @@ export async function startFirefox(proxyPort: number): Promise<Firefox> {
   });
   session = `/${sessionId}`;
   await send('POST', '/moz/context', { context: 'chrome' });
-  await send('POST', '/moz/addon/install', { path: EXTENSION, temporary: true });
+  if (extension) await send('POST', '/moz/addon/install', { path: extension, temporary: true });
 
   const run = <T>(script: string, ...args: unknown[]) => send<T>('POST', '/execute/async', { script, args });
 
