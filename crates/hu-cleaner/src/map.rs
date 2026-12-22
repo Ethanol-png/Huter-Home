@@ -10,6 +10,8 @@ use crate::run::{Control, Progress};
 
 /// A folder in the map. Sizes are space on disk.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "MapFolder"))]
 pub struct Folder {
     pub name: String,
     pub bytes: u64,

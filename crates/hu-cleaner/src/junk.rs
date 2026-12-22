@@ -6,7 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::guard::{CheckedFolder, Fingerprint, Guard, SkipReason};
 use crate::holding::{HoldingArea, Moved, Reason, Unit};
@@ -51,6 +51,8 @@ pub struct Preview {
 
 /// One rule's findings, as a card on the review screen.
 #[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "JunkGroup"))]
 pub struct Group {
     /// Rule and, for browsers, profile.
     pub key: String,
@@ -71,10 +73,26 @@ pub struct Group {
 
 /// One line in the file-by-file list.
 #[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "JunkLine"))]
 pub struct Line {
     pub id: ItemId,
     pub paths: Vec<String>,
     pub bytes: u64,
+}
+
+/// What the user ticked in one group.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "JunkChoice"))]
+pub struct Choice {
+    /// [`Group::key`].
+    pub group: String,
+    /// The group's own box.
+    pub ticked: bool,
+    /// Items whose box differs from the group's.
+    pub differing: BTreeSet<ItemId>,
 }
 
 impl Preview {
@@ -110,6 +128,18 @@ impl Preview {
             .iter()
             .filter(|item| self.rules[item.rule].0.pre_ticked)
             .map(|item| item.id)
+            .collect()
+    }
+
+    /// The items that `choices` stand for. Unknown groups and ids add nothing.
+    pub fn chosen(&self, choices: &[Choice]) -> BTreeSet<ItemId> {
+        choices
+            .iter()
+            .flat_map(|choice| {
+                self.whole_group(&choice.group)
+                    .into_iter()
+                    .filter(|id| choice.ticked != choice.differing.contains(id))
+            })
             .collect()
     }
 

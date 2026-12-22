@@ -59,6 +59,8 @@ fn same_name(name: &OsStr, known: &str) -> bool {
 /// Something the user should know before ticking a rule.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub enum Caution {
     /// Signs the user out of websites.
     SignsYouOut,

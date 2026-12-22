@@ -18,6 +18,8 @@ use crate::rules::{Caution, Matcher, Rule};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub enum Browser {
     Chrome,
     Edge,
@@ -38,6 +40,8 @@ impl Browser {
 
 /// One browser profile on this PC.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "BrowserProfile"))]
 pub struct Profile {
     pub browser: Browser,
     /// Folder name, for example `Default` or `Profile 1`.

@@ -14,6 +14,8 @@ use crate::drives::Drive;
 /// What is being tested right now.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "part", rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "SpeedPart"))]
 pub enum Part {
     Processor,
     Memory,
@@ -22,6 +24,8 @@ pub enum Part {
 
 /// A drive without a result, and why.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct NoResult {
     pub volume: String,
     pub reason: String,

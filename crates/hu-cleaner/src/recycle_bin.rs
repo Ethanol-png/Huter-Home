@@ -8,6 +8,8 @@ use serde::Serialize;
 use crate::os;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct RecycleBin {
     pub items: u64,
     pub bytes: u64,

@@ -40,6 +40,8 @@ impl Length {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct CpuResult {
     /// Work units per second. Only means something next to another result.
     pub one_core: f64,
@@ -50,6 +52,8 @@ pub struct CpuResult {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct MemoryResult {
     /// Gigabytes read per second.
     pub read_gb_per_s: f64,
@@ -58,6 +62,8 @@ pub struct MemoryResult {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct DiskResult {
     /// Such as `C:`.
     pub volume: String,

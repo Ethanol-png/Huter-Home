@@ -14,6 +14,8 @@ use crate::run::{Control, Progress};
 use crate::walk;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct LargeFile {
     #[serde(serialize_with = "path_serde::display")]
     pub path: PathBuf,
@@ -28,6 +30,8 @@ pub struct LargeFile {
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct LargeFiles {
     /// Biggest first.
     pub files: Vec<LargeFile>,

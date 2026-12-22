@@ -15,6 +15,8 @@ use crate::probe::{Hive, Probe, Read, ReadError, Value, event_data};
 /// the item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "StartupSource"))]
 pub enum Source {
     UserRun,
     PcRun,
@@ -63,6 +65,8 @@ impl Source {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "StartupItem"))]
 pub struct Item {
     pub source: Source,
     pub name: String,
@@ -76,6 +80,8 @@ pub struct Item {
 
 /// Why there are no measurements, if there aren't.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct Startup {
     pub items: Vec<Item>,
     /// How long the last start took, in milliseconds.

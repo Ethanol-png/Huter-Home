@@ -34,7 +34,14 @@ impl Checks {
         Self::new(checks)
     }
 
+    /// Runs every check, each on its own thread: some wait seconds for Windows
+    /// to answer. The results come back in the order of the list.
     pub fn run(&self) -> Vec<Finding> {
-        run_checks(&self.0)
+        std::thread::scope(|scope| {
+            let running: Vec<_> =
+                self.0.chunks(1).map(|check| scope.spawn(move || run_checks(check))).collect();
+            // `run_checks` turns a panic into a finding, so nothing gets lost.
+            running.into_iter().flat_map(|check| check.join().unwrap_or_default()).collect()
+        })
     }
 }

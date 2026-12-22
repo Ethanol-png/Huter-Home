@@ -37,6 +37,8 @@ const REPEATS_ON_PURPOSE: &[&str] =
     &[".git", ".hg", ".svn", "node_modules", "$RECYCLE.BIN", "System Volume Information"];
 
 #[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "DuplicateCopy"))]
 pub struct Copy {
     #[serde(serialize_with = "path_serde::display")]
     pub path: PathBuf,
@@ -50,6 +52,8 @@ pub struct Copy {
 
 /// Files with the same content.
 #[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "DuplicateSet"))]
 pub struct Set {
     pub bytes_each: u64,
     pub copies: Vec<Copy>,
@@ -65,6 +69,8 @@ impl Set {
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct Duplicates {
     /// Most spare space first.
     pub sets: Vec<Set>,
@@ -189,44 +195,51 @@ fn make_set(
 pub enum RemoveError {
     #[error("at least one copy has to stay")]
     NothingLeft,
-    #[error("the copy that would stay has changed or can't be read, so nothing was removed")]
-    KeptCopyChanged,
     #[error(transparent)]
     Io(#[from] io::Error),
 }
 
-/// Moves the chosen copies of one set to the holding area. `chosen` holds
-/// indexes into [`Set::copies`].
+/// Moves the chosen copies to the holding area, all in one batch. Each choice
+/// is a set with indexes into its [`Set::copies`].
 ///
-/// Before anything moves, a copy that stays is read again in full and must
-/// still have the same content. So is each copy, right before it moves.
+/// Right before a copy moves, another one that stays is read again in full and
+/// must still have the same content. So must the copy itself.
 pub fn remove(
-    set: &Set,
-    chosen: &BTreeSet<usize>,
+    choices: &[(&Set, &BTreeSet<usize>)],
     guard: &Guard,
     holding: &HoldingArea,
     control: &Control<'_>,
     now: SystemTime,
 ) -> Result<Moved, RemoveError> {
-    let staying = |index: &usize| !chosen.contains(index);
-    if !(0..set.copies.len()).any(|index| staying(&index)) {
+    let takes_all = |(set, chosen): &(&Set, &BTreeSet<usize>)| {
+        (0..set.copies.len()).all(|i| chosen.contains(&i))
+    };
+    if choices.iter().any(takes_all) {
         return Err(RemoveError::NothingLeft);
     }
-    let still_the_same =
-        |path: &Path| matches!(hash_all(path, control), Ok(Some(hash)) if Some(hash) == set.hash);
-    if !(0..set.copies.len()).filter(staying).any(|index| still_the_same(&set.copies[index].path)) {
-        return Err(RemoveError::KeptCopyChanged);
-    }
-
-    let going: Vec<&Copy> = chosen.iter().filter_map(|index| set.copies.get(*index)).collect();
-    let units = picked::units(going.iter().map(|copy| copy.path.clone()), "duplicate");
+    let going: Vec<(usize, &Copy)> = choices
+        .iter()
+        .enumerate()
+        .flat_map(|(choice, (set, chosen))| {
+            chosen.iter().filter_map(move |index| Some((choice, set.copies.get(*index)?)))
+        })
+        .collect();
+    let has_content = |path: &Path, set: &Set| matches!(hash_all(path, control), Ok(Some(hash)) if Some(hash) == set.hash);
     let recheck = |unit: usize, path: &Path| -> Result<CheckedFile, SkipReason> {
+        let (choice, copy) = going[unit];
+        let (set, chosen) = choices[choice];
+        let mut staying =
+            set.copies.iter().enumerate().filter(|(index, _)| !chosen.contains(index));
+        if !staying.any(|(_, copy)| has_content(&copy.path, set)) {
+            return Err(SkipReason::LastCopy);
+        }
         let checked = guard.check_picked(path)?;
-        if Some(checked.fingerprint()) != going[unit].fingerprint || !still_the_same(path) {
+        if Some(checked.fingerprint()) != copy.fingerprint || !has_content(path, set) {
             return Err(SkipReason::Changed);
         }
         Ok(checked)
     };
+    let units = picked::units(going.iter().map(|(_, copy)| copy.path.clone()), "duplicate");
     Ok(holding.hold(Reason::Duplicates, &units, &recheck, control, now)?)
 }
 

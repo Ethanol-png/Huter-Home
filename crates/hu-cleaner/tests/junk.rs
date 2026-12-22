@@ -10,7 +10,7 @@ use std::time::{Duration, SystemTime};
 
 use common::{DAY, Pc, in_40_days, link_folder, write};
 use hu_cleaner::holding::{IfTaken, KEEP_FOR};
-use hu_cleaner::junk::{self, Cleaned, Preview};
+use hu_cleaner::junk::{self, Choice, Cleaned, Preview};
 use hu_cleaner::{Control, SkipReason};
 
 fn preview(pc: &Pc) -> Preview {
@@ -82,6 +82,31 @@ fn only_ticked_items_move() {
     assert!(pc.local("Temp/a.tmp").exists());
     assert!(!pc.local("Temp/b.tmp").exists());
     assert!(pc.local("Temp/c.tmp").exists());
+}
+
+#[test]
+fn ticks_name_items_only_within_their_own_group() {
+    let pc = Pc::new();
+    for name in ["Temp/a.tmp", "Temp/b.tmp", "CrashDumps/app.dmp"] {
+        write(&pc.local(name), b"junk");
+    }
+    let preview = preview(&pc);
+    let ids = |group: &str| preview.whole_group(group);
+    let (temp, dumps) = (ids("user-temp"), ids("app-crash-dumps"));
+    let first = *temp.first().unwrap();
+    let choice = |group: &str, ticked, differing: &[u32]| Choice {
+        group: group.to_owned(),
+        ticked,
+        differing: differing.iter().copied().collect(),
+    };
+    let rest: BTreeSet<u32> = temp.iter().copied().filter(|id| *id != first).collect();
+    assert_eq!(preview.chosen(&[choice("user-temp", true, &[])]), temp);
+    assert_eq!(preview.chosen(&[choice("user-temp", true, &[first])]), rest);
+    assert_eq!(preview.chosen(&[choice("user-temp", false, &[first])]), BTreeSet::from([first]));
+    // A group can't smuggle in another group's item, and made-up names do nothing.
+    let foreign = *dumps.first().unwrap();
+    assert!(preview.chosen(&[choice("user-temp", false, &[foreign, 999])]).is_empty());
+    assert!(preview.chosen(&[choice("C:/Windows", true, &[])]).is_empty());
 }
 
 #[test]

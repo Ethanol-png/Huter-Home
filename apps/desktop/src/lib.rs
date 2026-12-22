@@ -6,7 +6,14 @@
 
 pub mod checks;
 pub mod folders;
+pub mod jobs;
 pub mod modules;
+
+use hu_cleaner::duplicates::Duplicates;
+use hu_cleaner::junk::Preview;
+use hu_cleaner::large::LargeFiles;
+
+use modules::clean::Shown;
 
 macro_rules! commands {
     ($($module:ident :: $name:ident),* $(,)?) => {
@@ -21,7 +28,13 @@ include!("commands.rs");
 
 /// Registers everything the app needs. Tests use it with Tauri's mock runtime.
 pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
-    builder.manage(checks::Checks::all()).invoke_handler(command_handler())
+    builder
+        .manage(checks::Checks::all())
+        .manage(jobs::Jobs::default())
+        .manage(Shown::<Preview>::default())
+        .manage(Shown::<LargeFiles>::default())
+        .manage(Shown::<Duplicates>::default())
+        .invoke_handler(command_handler())
 }
 
 /// Starts the app and returns when its window closes.

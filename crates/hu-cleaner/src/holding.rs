@@ -38,6 +38,8 @@ const FILES: &str = "files";
 /// Names a batch. Always sixteen hexadecimal digits, so it can't be a path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(into = "String", try_from = "String")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", type = "string"))]
 pub struct BatchId(u64);
 
 impl std::fmt::Display for BatchId {
@@ -86,6 +88,8 @@ struct Header {
 /// What made a batch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "BatchReason"))]
 pub enum Reason {
     Junk,
     Duplicates,
@@ -115,6 +119,8 @@ pub struct HeldFile {
 
 /// One clean, as the undo screen shows it.
 #[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct Batch {
     pub id: BatchId,
     pub reason: Reason,
@@ -191,6 +197,10 @@ impl HoldingArea {
     ) -> io::Result<Moved> {
         let mut moved = Moved::default();
         let records = self.plan(units, recheck, &mut moved.skipped);
+        if control.stopped() {
+            // Checks that were cut short say nothing about the files.
+            return Ok(Moved { stopped: true, ..Moved::default() });
+        }
         if records.is_empty() {
             return Ok(moved);
         }

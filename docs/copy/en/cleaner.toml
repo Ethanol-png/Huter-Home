@@ -169,3 +169,25 @@ means = "Signs you out of every website in this browser. Saved passwords stay."
 ["clean.rule.browser-crash-reports"]
 title = "Browser crash records"
 means = "Reports from times the browser crashed. Nothing you use depends on them."
+
+# Lines in the undo history.
+
+["clean.done.junk"]
+title = "Cleaned up junk"
+means = "Files moved out of the way: {files}."
+
+["clean.done.duplicates"]
+title = "Removed duplicate files"
+means = "Copies moved out of the way: {files}. One of each stayed where it was."
+
+["clean.done.large-files"]
+title = "Removed big files"
+means = "Files moved out of the way: {files}."
+
+["clean.done.startup-off"]
+title = "{app} no longer starts with Windows"
+means = "The app itself is still there and works as before."
+
+["clean.done.startup-on"]
+title = "{app} starts with Windows again"
+means = "Windows opens it each time you sign in."

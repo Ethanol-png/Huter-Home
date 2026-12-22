@@ -79,34 +79,50 @@ const CHROMIUM: &[Chromium] = &[
 ];
 
 fn look(browsers: &Browsers, probe: &dyn Probe) -> Read<Seen> {
-    let mut found = Vec::new();
+    let mut found: Vec<(&str, Read<bool>)> = Vec::new();
     for browser in CHROMIUM {
         let folder = browsers.local_app_data.join(browser.folder.iter().collect::<PathBuf>());
-        if let Some(on) = chromium(browser, &folder, probe)? {
-            found.push((browser.name, on));
-        }
+        let on = chromium(browser, &folder, probe).transpose();
+        found.extend(on.map(|on| (browser.name, on)));
     }
     let firefox: PathBuf = ["Mozilla", "Firefox", "Profiles"].iter().collect();
-    if let Some(on) = firefox_warns(&browsers.roaming_app_data.join(firefox))? {
-        found.push(("Firefox", on));
-    }
+    let on = firefox_warns(&browsers.roaming_app_data.join(firefox)).transpose();
+    found.extend(on.map(|on| ("Firefox", on)));
 
-    let off: Vec<&str> = found.iter().filter(|(_, on)| !on).map(|(name, _)| *name).collect();
-    let seen = if found.is_empty() {
-        Seen::info("checkup.safe-browsing.no-browser")
-    } else if off.is_empty() {
-        Seen::good("checkup.safe-browsing.on")
-    } else {
+    let off: Vec<&str> =
+        found.iter().filter(|(_, on)| *on == Ok(false)).map(|(name, _)| *name).collect();
+    let seen = if !off.is_empty() {
         Seen::attention(
             TextRef::new("checkup.safe-browsing.off").with("browsers", off.join(" and ")),
         )
+    } else if let Some(error) = found.iter().find_map(|(_, on)| on.as_ref().err()) {
+        return Err(error.clone());
+    } else if found.is_empty() {
+        Seen::info("checkup.safe-browsing.no-browser")
+    } else {
+        Seen::good("checkup.safe-browsing.on")
     };
-    Ok(found
-        .iter()
-        .fold(seen, |seen, (name, on)| seen.because(*name, if *on { "On" } else { "Off" })))
+    Ok(found.into_iter().fold(seen, |seen, (name, on)| {
+        let state = match on {
+            Ok(true) => "On".to_owned(),
+            Ok(false) => "Off".to_owned(),
+            Err(error) => format!("Couldn't check: {error}"),
+        };
+        seen.because(name, state)
+    }))
 }
 
-/// `None` if the browser isn't used here. Off in one profile counts as off.
+/// Off in one profile is off, whatever the others say. If one can't be read
+/// and none is off, "on" would be a guess.
+fn on_everywhere(profiles: &[PathBuf], is_on: impl Fn(&Path) -> Read<bool>) -> Read<bool> {
+    let seen: Vec<Read<bool>> = profiles.iter().map(|file| is_on(file)).collect();
+    if seen.contains(&Ok(false)) {
+        return Ok(false);
+    }
+    seen.into_iter().collect::<Read<Vec<bool>>>().map(|_| true)
+}
+
+/// `None` if the browser isn't used here.
 fn chromium(browser: &Chromium, folder: &Path, probe: &dyn Probe) -> Read<Option<bool>> {
     let profiles = settings_files(folder, "Preferences")?;
     if profiles.is_empty() {
@@ -118,16 +134,14 @@ fn chromium(browser: &Chromium, folder: &Path, probe: &dyn Probe) -> Read<Option
     if let Some(key) = browser.registry {
         return Ok(Some(probe.number(Hive::CurrentUser, key, "")? != Some(0)));
     }
-    for file in profiles {
-        let content = fs::read(&file).map_err(unreadable)?;
+    on_everywhere(&profiles, |file| {
+        let content = fs::read(file).map_err(unreadable)?;
         let settings: serde_json::Value = serde_json::from_slice(&content)
             .map_err(|_| ReadError::Failed(format!("{}'s settings are damaged", browser.name)))?;
         // The browser only writes the switch once it differs from "on".
-        if settings.pointer("/safebrowsing/enabled") == Some(&serde_json::Value::Bool(false)) {
-            return Ok(Some(false));
-        }
-    }
-    Ok(Some(true))
+        Ok(settings.pointer("/safebrowsing/enabled") != Some(&serde_json::Value::Bool(false)))
+    })
+    .map(Some)
 }
 
 fn firefox_warns(folder: &Path) -> Read<Option<bool>> {
@@ -137,18 +151,16 @@ fn firefox_warns(folder: &Path) -> Read<Option<bool>> {
     if profiles.is_empty() {
         return Ok(None);
     }
-    for file in profiles {
-        let content = fs::read(&file).map_err(unreadable)?;
+    on_everywhere(&profiles, |file| {
+        let content = fs::read(file).map_err(unreadable)?;
         let off = String::from_utf8_lossy(&content).lines().any(|line| {
             SWITCHES.iter().any(|switch| {
                 line.trim_start().starts_with(&format!("user_pref(\"{switch}\", false)"))
             })
         });
-        if off {
-            return Ok(Some(false));
-        }
-    }
-    Ok(Some(true))
+        Ok(!off)
+    })
+    .map(Some)
 }
 
 /// The file `name` in each folder below `folder`.

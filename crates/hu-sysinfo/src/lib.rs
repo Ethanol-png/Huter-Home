@@ -6,6 +6,7 @@
 //! and returns what to put back.
 
 pub mod drives;
+pub mod list_file;
 pub mod probe;
 pub mod speed;
 pub mod startup;

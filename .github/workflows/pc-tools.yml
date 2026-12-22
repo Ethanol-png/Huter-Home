@@ -45,6 +45,8 @@ jobs:
         run: cargo build --release --locked --examples -p hu-checkup -p hu-cleaner -p hu-sysinfo
       - name: What the checks say
         run: ./target/release/examples/this_pc
+      - name: Drives and startup items
+        run: ./target/release/examples/drives_and_startup
       - name: Sign-ins survive a clean
         run: ./target/release/examples/real_browsers --yes
       # Shared runners are noisy, so this only shows how far apart two runs are.

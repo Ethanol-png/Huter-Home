@@ -1,18 +1,22 @@
 //! Earlier results of this PC, kept in one local file.
 
-use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::io;
+use std::path::PathBuf;
 
 use hu_core::{Area, Check, Evidence, Finding, Module, Status, TextRef};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
 use super::{CpuResult, DiskResult, MemoryResult, median};
+use crate::list_file::ListFile;
 
 /// One complete speed test.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/", rename = "SpeedRun"))]
 pub struct Run {
     #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(feature = "bindings", ts(type = "string"))]
     pub at: OffsetDateTime,
     pub cpu: CpuResult,
     pub memory: MemoryResult,
@@ -26,55 +30,32 @@ const KEEP: usize = 100;
 const COMPARE_WITH: usize = 5;
 
 #[derive(Clone, Debug)]
-pub struct History {
-    file: PathBuf,
-}
+pub struct History(ListFile<Run>);
 
 impl History {
     pub fn new(file: PathBuf) -> Self {
-        Self { file }
+        Self(ListFile::new(file, KEEP))
     }
 
-    /// Oldest first. No file yet means no results yet.
+    /// Oldest first.
     pub fn runs(&self) -> io::Result<Vec<Run>> {
-        match std::fs::read(&self.file) {
-            Ok(content) => Ok(serde_json::from_slice(&content)?),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
-            Err(error) => Err(error),
-        }
+        self.0.read()
     }
 
     pub fn add(&self, run: &Run) -> io::Result<()> {
-        let mut runs = self.runs()?;
-        runs.push(run.clone());
-        let surplus = runs.len().saturating_sub(KEEP);
-        runs.drain(..surplus);
-        write_whole(&self.file, &serde_json::to_vec(&runs)?)
+        self.0.add(run.clone())
     }
 
     /// "Forget everything".
     pub fn clear(&self) -> io::Result<()> {
-        match std::fs::remove_file(&self.file) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-            _ => Ok(()),
-        }
+        self.0.clear()
     }
-}
-
-/// Replaces the file in one step, so a power cut can't leave half of it.
-fn write_whole(file: &Path, content: &[u8]) -> io::Result<()> {
-    let folder = file.parent().ok_or(io::ErrorKind::InvalidInput)?;
-    std::fs::create_dir_all(folder)?;
-    let new = file.with_extension("new");
-    let mut writer = std::fs::File::create(&new)?;
-    writer.write_all(content)?;
-    writer.sync_all()?;
-    drop(writer);
-    std::fs::rename(new, file)
 }
 
 /// One part that got slower.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct Slower {
     pub part: String,
     /// In percent of the usual speed.
@@ -220,7 +201,7 @@ mod tests {
     fn the_history_stays_short_and_can_be_cleared() {
         let folder = tempfile::tempdir().unwrap();
         let history = History::new(folder.path().join("speed.json"));
-        write_whole(&history.file, &serde_json::to_vec(&vec![run(1.0); KEEP]).unwrap()).unwrap();
+        history.0.write(&vec![run(1.0); KEEP]).unwrap();
         history.add(&run(2.0)).unwrap();
         let runs = history.runs().unwrap();
         assert_eq!(runs.len(), KEEP);

@@ -46,9 +46,9 @@ fn file_time(time: std::time::SystemTime) -> u64 {
         + u64::from(since_1970.subsec_nanos()) / 100
 }
 
-/// Switches an item on or off. Returns what [`undo`] needs.
+/// Reads the switch of an item. Changes nothing.
 #[cfg(windows)]
-pub fn set_enabled(source: Source, name: &str, enabled: bool) -> Result<Before, ChangeError> {
+pub fn before(source: Source, name: &str) -> Result<Before, ChangeError> {
     if source.needs_admin() {
         return Err(ChangeError::NeedsAdmin);
     }
@@ -61,20 +61,25 @@ pub fn set_enabled(source: Source, name: &str, enabled: bool) -> Result<Before, 
     let path = source.switch_key().ok_or(ChangeError::Unsupported)?;
     // Without knowing the old switch there would be no way back, so an error
     // here stops the change.
-    let old = match probe.value(source.hive(), path, name).map_err(unreadable)? {
+    let switch = match probe.value(source.hive(), path, name).map_err(unreadable)? {
         None => None,
         Some(crate::Value::Bytes(bytes)) => Some(bytes),
         Some(other) => return Err(ChangeError::Failed(format!("the switch is {other:?}"))),
     };
-    let before = Before { source, name: name.to_owned(), switch: old };
-    let key = open(source)?;
-    key.set_bytes(
-        name,
-        windows_registry::Type::Bytes,
-        &switch(enabled, std::time::SystemTime::now()),
-    )
-    .map_err(failed)?;
-    Ok(before)
+    Ok(Before { source, name: name.to_owned(), switch })
+}
+
+/// Switches an item on or off. Taking [`Before`] makes sure that the caller
+/// has what [`undo`] needs, and can store it first.
+#[cfg(windows)]
+pub fn set_enabled(before: &Before, enabled: bool) -> Result<(), ChangeError> {
+    if before.source.needs_admin() {
+        return Err(ChangeError::NeedsAdmin);
+    }
+    let bytes = switch(enabled, std::time::SystemTime::now());
+    open(before.source)?
+        .set_bytes(&before.name, windows_registry::Type::Bytes, &bytes)
+        .map_err(failed)
 }
 
 /// Puts the switch back exactly as it was.
@@ -103,7 +108,12 @@ fn failed(error: windows::core::Error) -> ChangeError {
 }
 
 #[cfg(not(windows))]
-pub fn set_enabled(_: Source, _: &str, _: bool) -> Result<Before, ChangeError> {
+pub fn before(_: Source, _: &str) -> Result<Before, ChangeError> {
+    Err(ChangeError::Unsupported)
+}
+
+#[cfg(not(windows))]
+pub fn set_enabled(_: &Before, _: bool) -> Result<(), ChangeError> {
     Err(ChangeError::Unsupported)
 }
 
@@ -139,14 +149,16 @@ mod tests {
             startup.items.into_iter().find(|item| item.name == NAME)
         };
         assert!(find().unwrap().enabled);
-        let before = set_enabled(Source::UserRun, NAME, false).unwrap();
-        assert_eq!(before.switch, None);
+        let old = before(Source::UserRun, NAME).unwrap();
+        assert_eq!(old.switch, None);
+        assert!(find().unwrap().enabled);
+        set_enabled(&old, false).unwrap();
         assert!(!find().unwrap().enabled);
-        undo(&before).unwrap();
+        undo(&old).unwrap();
         assert!(find().unwrap().enabled);
 
         run.remove_value(NAME).unwrap();
-        assert!(matches!(set_enabled(Source::UserRun, NAME, false), Err(ChangeError::Gone)));
-        assert!(matches!(set_enabled(Source::PcRun, NAME, false), Err(ChangeError::NeedsAdmin)));
+        assert!(matches!(before(Source::UserRun, NAME), Err(ChangeError::Gone)));
+        assert!(matches!(before(Source::PcRun, NAME), Err(ChangeError::NeedsAdmin)));
     }
 }

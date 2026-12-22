@@ -409,8 +409,16 @@ fn browser_warnings() {
     assert_eq!(status, Attention);
     assert_eq!(text.params["browsers"], "Chrome and Firefox");
 
+    // Off is off, even if another profile can't be read. Without it, nobody
+    // knows.
     write(&chrome.join("Default/Preferences"), "{ not finished");
+    assert_eq!(outcome(Fake::default()).1.params["browsers"], "Chrome and Firefox");
+    write(&chrome.join("Profile 1/Preferences"), "{}");
+    assert_eq!(outcome(Fake::default()).1.params["browsers"], "Firefox");
+    let firefox_off = fs::read(&firefox).unwrap();
+    write(&firefox, "");
     assert_eq!(outcome(Fake::default()).0, Unknown);
+    fs::write(&firefox, firefox_off).unwrap();
 
     // A policy decides without looking at the file.
     let policy = r"SOFTWARE\Policies\Google\Chrome";

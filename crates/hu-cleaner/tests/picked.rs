@@ -33,8 +33,7 @@ fn remove(
     chosen: &[usize],
 ) -> Result<hu_cleaner::holding::Moved, RemoveError> {
     duplicates::remove(
-        set,
-        &chosen.iter().copied().collect(),
+        &[(set, &chosen.iter().copied().collect())],
         &pc.guard,
         &pc.holding,
         &Control::unattended(),
@@ -93,9 +92,25 @@ fn nothing_goes_if_the_copy_that_stays_has_changed() {
     let set = find(&pc).sets.remove(0);
     fs::write(&set.copies[0].path, b"gone").unwrap();
     let before = pc.snapshot();
-    let refused = remove(&pc, &set, &[1]);
-    assert!(matches!(refused, Err(RemoveError::KeptCopyChanged)));
+    let refused = remove(&pc, &set, &[1]).unwrap();
+    assert_eq!((refused.files, refused.batch), (0, None));
+    assert_eq!(refused.skipped[0].reason, SkipReason::LastCopy);
     assert_eq!(pc.snapshot(), before);
+}
+
+#[test]
+fn naming_a_set_twice_cannot_remove_every_copy() {
+    let pc = Pc::new();
+    write(&pc.documents("a.bin"), b"twin");
+    write(&pc.documents("b.bin"), b"twin");
+    let set = find(&pc).sets.remove(0);
+    let (first, second) = (BTreeSet::from([0]), BTreeSet::from([1]));
+    let control = Control::unattended();
+    let choices = [(&set, &first), (&set, &second)];
+    let now = SystemTime::now();
+    let moved = duplicates::remove(&choices, &pc.guard, &pc.holding, &control, now).unwrap();
+    assert_eq!(moved.files, 1);
+    assert_eq!(moved.skipped[0].reason, SkipReason::LastCopy);
 }
 
 #[test]

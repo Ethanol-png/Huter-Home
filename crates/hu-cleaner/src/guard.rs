@@ -21,6 +21,8 @@ use crate::rules::Rule;
 /// Why a file was left alone.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, thiserror::Error)]
 #[serde(tag = "why", rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub enum SkipReason {
     #[error("no cleaning rule covers it")]
     NotAllowed,
@@ -36,6 +38,8 @@ pub enum SkipReason {
     BrowserRunning,
     #[error("it changed after the preview")]
     Changed,
+    #[error("no other copy is left with the same content")]
+    LastCopy,
     #[error("it's already gone")]
     Gone,
     #[error("it needs administrator rights")]

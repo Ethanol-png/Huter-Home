@@ -10,6 +10,8 @@ use crate::guard::SkipReason;
 /// How far a job has come. `total_*` is `None` while the size isn't known yet,
 /// so the screen can show a moving bar instead of an invented percentage.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct Progress {
     pub files: u64,
     pub bytes: u64,
@@ -47,6 +49,8 @@ impl Control<'static> {
 
 /// A file that was left alone, and why.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
 pub struct Skipped {
     #[serde(serialize_with = "crate::path_serde::display")]
     pub path: PathBuf,

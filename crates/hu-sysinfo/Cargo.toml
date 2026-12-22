@@ -9,12 +9,17 @@ repository.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[features]
+# Generates the TypeScript types the app uses.
+bindings = ["dep:ts-rs"]
+
 [dependencies]
 hu-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 time.workspace = true
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
