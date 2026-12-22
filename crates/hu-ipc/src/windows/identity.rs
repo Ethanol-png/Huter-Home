@@ -73,11 +73,11 @@ impl Token {
         // This "fails" by design; the second call reports real failures.
         let _ = unsafe { GetTokenInformation(token, class, None, 0, &mut size) };
         let mut buffer = vec![0_u64; (size as usize).div_ceil(8).max(1)];
-        let bytes = (buffer.len() * 8) as u32;
-        // SAFETY: the buffer is `bytes` long.
+        // SAFETY: the buffer is at least `size` bytes long. Windows wants to hear
+        // exactly that size, even where there is more room.
         unsafe {
             let start = buffer.as_mut_ptr().cast::<c_void>();
-            GetTokenInformation(token, class, Some(start), bytes, &mut size)?;
+            GetTokenInformation(token, class, Some(start), size, &mut size)?;
         }
         Ok(buffer)
     }
