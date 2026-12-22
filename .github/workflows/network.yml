@@ -1,0 +1,67 @@
+# Tries the network features on small networks made inside the runner, and
+# looks at the runner's own network on Windows. No real device is involved.
+name: Network
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'crates/hu-netscan/**'
+      - 'crates/hu-netspeed/**'
+      - 'tests/network/**'
+      - '.github/workflows/network.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: network-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  home:
+    name: A home with 22 devices
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo build -p hu-netscan --example look_around --locked
+      - run: sudo tests/network/devices.sh target/debug/examples/look_around
+
+  speed:
+    name: Speed test against M-Lab's tool and iperf3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the tools to compare with
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends iperf3 jq "linux-modules-extra-$(uname -r)"
+          go install github.com/m-lab/ndt-server@v0.26.1
+          go install github.com/m-lab/ndt7-client-go/cmd/ndt7-client@v0.10.1
+      - run: cargo build -p hu-netspeed --example speed --release --locked
+      - run: |
+          tools=$(go env GOPATH)/bin
+          sudo tests/network/speed.sh target/release/examples/speed "$tools/ndt-server" "$tools/ndt7-client"
+
+  windows:
+    name: Looks around on real Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo run -p hu-netscan --example look_around --locked

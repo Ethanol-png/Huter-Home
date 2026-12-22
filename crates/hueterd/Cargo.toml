@@ -10,6 +10,7 @@ authors.workspace = true
 publish.workspace = true
 
 [dependencies]
+hu-firewall = { path = "../hu-firewall" }
 hu-fix.workspace = true
 hu-settings.workspace = true
 

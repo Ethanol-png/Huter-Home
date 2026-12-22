@@ -2427,6 +2427,7 @@ dependencies = [
 name = "hueterd"
 version = "0.1.0"
 dependencies = [
+ "hu-firewall",
  "hu-fix",
  "hu-ipc",
  "hu-settings",

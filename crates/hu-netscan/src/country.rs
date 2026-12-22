@@ -77,7 +77,7 @@ static COUNTRIES: LazyLock<Countries> = LazyLock::new(|| {
 
 impl Table {
     /// A count, then for each block the distance from the last start (LEB128)
-    /// and two letters, `??` for nobody.
+    /// and two letters, `??` for nobody. The list itself says `ZZ` for nobody too.
     fn read(bytes: &mut &[u8]) -> Option<Self> {
         let count = usize::try_from(number(bytes)?).ok()?;
         let mut table = Self::default();
@@ -87,7 +87,8 @@ impl Table {
             let (code, rest) = bytes.split_at_checked(2)?;
             *bytes = rest;
             table.starts.push(start);
-            table.owners.push(Country::new(std::str::from_utf8(code).ok()?));
+            let owner = Country::new(std::str::from_utf8(code).ok()?);
+            table.owners.push(owner.filter(|owner| owner.as_str() != "ZZ"));
         }
         Some(table)
     }
