@@ -1,3 +1,5 @@
 [env]
-# Where `cargo test -p hu-core --features bindings` writes the TypeScript types.
+# Where `cargo test --features bindings` writes the TypeScript types.
 TS_RS_EXPORT_DIR = { value = "web/desktop-ui/src/lib/bindings", relative = true }
+# Sizes stay far below the 9 million GB where a JavaScript number gets inexact.
+TS_RS_LARGE_INT = "number"

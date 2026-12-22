@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { FindingCard } from '@huter/design-system';
-
   import { dashboard } from '../lib/dashboard.svelte';
+  import FindingItem from '../lib/FindingItem.svelte';
   import { toFix } from '../lib/findings';
   import ScreenHeader from '../shell/ScreenHeader.svelte';
 
@@ -13,13 +12,7 @@
 <ScreenHeader title="Things to fix" intro="The most important first. Nothing here has been changed." />
 <div>
   {#each list as finding (finding.id)}
-    <FindingCard
-      status={finding.status}
-      title={finding.words.title}
-      means={finding.words.means}
-      willDo={finding.words.will_do}
-      evidence={finding.evidence}
-    />
+    <FindingItem {finding} />
   {:else}
     <p>Nothing to fix right now.</p>
   {/each}

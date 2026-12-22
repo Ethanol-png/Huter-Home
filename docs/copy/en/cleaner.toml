@@ -1,0 +1,193 @@
+# Words for the Clean screen: its checks (crates/hu-sysinfo) and what the
+# cleaner offers to remove (crates/hu-cleaner).
+
+["clean.drive-health.good"]
+title = "Your drives are healthy"
+label = "Drive health"
+short = "Good"
+means = "None of the drives reports a problem. A drive can still fail without warning, so keep a backup."
+
+["clean.drive-health.watch"]
+title = "{drive} shows early signs of wear"
+label = "Drive health"
+short = "Watch {drive}"
+means = "It still works, but it reports a warning. This is a good time to check your backup."
+will_do = "Back up what matters on this drive. Hüter can't repair a worn drive."
+
+["clean.drive-health.replace"]
+title = "{drive} may fail soon"
+label = "Drive health"
+short = "Replace {drive}"
+means = "The drive reports that something in it is failing. It may work for months or stop today."
+will_do = "Back up your files from this drive now, then replace it. Hüter can't repair a failing drive."
+
+["clean.drive-health.unknown"]
+title = "Hüter couldn't read your drives' health"
+label = "Drive health"
+short = "Couldn't check"
+means = "Some drives don't share it, and drives in a USB case often can't."
+
+["clean.free-space.good"]
+title = "Your drives have room"
+label = "Free space"
+short = "{drive} has {free} free"
+means = "The fullest drive, {drive}, still has {free} free. That is enough for Windows updates."
+
+["clean.free-space.low"]
+title = "Drive {drive} is getting full"
+label = "Free space"
+short = "{free} left on {drive}"
+means = "Windows needs about 20 GB of room for its bigger updates, and drives get slower when they are nearly full."
+will_do = "Look for junk, big files and duplicates under Clean and speed up. You see everything before it goes."
+
+["clean.free-space.none"]
+title = "Drive {drive} is almost full"
+label = "Free space"
+short = "Only {free} left on {drive}"
+means = "Updates will fail and apps may stop saving your work."
+will_do = "Look for junk, big files and duplicates under Clean and speed up. You see everything before it goes."
+
+["clean.free-space.unknown"]
+title = "Hüter couldn't measure free space"
+label = "Free space"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say how full your drives are."
+
+["clean.startup.count"]
+title = "Nothing holds up the start of Windows"
+label = "Startup items"
+short = "Apps starting with Windows: {count}"
+means = "Windows recorded no app that slows the start noticeably. Having some startup apps is normal."
+
+["clean.startup.slow"]
+title = "{app} slows down the start of Windows"
+label = "Startup items"
+short = "{app}: {seconds} s slower"
+means = "Windows measured that it took {seconds} seconds longer than usual at a recent start. Apps starting with Windows: {count}."
+will_do = "Open the startup list, where you can switch it off. The app itself stays, and you can switch it back on."
+
+["clean.startup.unknown"]
+title = "Hüter couldn't read what starts with Windows"
+label = "Startup items"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say which apps slow down the start."
+
+["clean.speed.never"]
+title = "No speed test yet"
+label = "PC speed"
+short = "Not tested yet"
+means = "The first test sets the mark that later ones are compared with. Results stay on this PC."
+
+["clean.speed.first"]
+title = "Your first speed test is saved"
+label = "PC speed"
+short = "Tested once"
+means = "Run it again in a few weeks to see whether this PC is getting slower."
+
+["clean.speed.good"]
+title = "This PC is as fast as before"
+label = "PC speed"
+short = "As fast as before"
+means = "The last test was close to this PC's earlier results."
+
+["clean.speed.slower"]
+title = "{part} is slower than it used to be"
+label = "PC speed"
+short = "{part}: {loss}% slower"
+means = "Compared with the usual result on this PC. Common reasons are a full drive, a new startup app, heat or other programs running during the test."
+will_do = "Close other programs and test again. If it stays slow, look at free space, drive health and startup items."
+
+["clean.speed.unknown"]
+title = "Hüter couldn't read the earlier speed tests"
+label = "PC speed"
+short = "Couldn't check"
+means = "The file with the results is damaged or can't be opened."
+
+# What the cleaner offers. `title` names the group, `means` says what happens
+# if it goes.
+
+["clean.rule.user-temp"]
+title = "Temporary files"
+means = "Files that apps left behind and haven't touched for a week."
+
+["clean.rule.windows-temp"]
+title = "Windows' temporary files"
+means = "Files that Windows and installers left behind and haven't touched for a week."
+
+["clean.rule.app-crash-dumps"]
+title = "App crash records"
+means = "Snapshots of apps that crashed. They only help if someone is looking into a crash for you."
+
+["clean.rule.error-reports"]
+title = "Error reports"
+means = "Reports about apps that crashed or froze, already dealt with by Windows."
+
+["clean.rule.error-reports-shared"]
+title = "Error reports of the whole PC"
+means = "Reports about services that crashed, already dealt with by Windows."
+
+["clean.rule.windows-crash-dumps"]
+title = "Blue screen records"
+means = "Small snapshots from times Windows itself crashed. Keep them if you are looking into blue screens."
+
+["clean.rule.windows-memory-dump"]
+title = "Full memory record"
+means = "One big snapshot from the last time Windows crashed. Keep it if you are looking into blue screens."
+
+["clean.rule.windows-servicing-logs"]
+title = "Old update logs"
+means = "Windows' own notes about updates, older than a month."
+
+["clean.rule.thumbnails"]
+title = "Picture previews"
+means = "Small previews of your pictures and videos. The originals stay. Folders open more slowly until Windows has made them again."
+
+["clean.rule.graphics-cache"]
+title = "Graphics cache"
+means = "Prepared graphics of games and apps. They are made again, so games can stutter the first time you play."
+
+["clean.rule.browser-cache"]
+title = "Saved website files"
+means = "Pictures and pages kept so that websites open faster. You stay signed in. Sites load more slowly the first time."
+
+["clean.rule.browser-code-cache"]
+title = "Prepared website code"
+means = "Kept so that websites start faster. You stay signed in. Sites load more slowly the first time."
+
+["clean.rule.browser-history"]
+title = "Browsing history"
+means = "The list of sites you visited, and the suggestions made from it. Bookmarks and passwords stay."
+
+["clean.rule.browser-open-tabs"]
+title = "Open tabs"
+means = "What the browser needs to reopen your last tabs. Without it, the browser starts with an empty window."
+
+["clean.rule.browser-cookies"]
+title = "Cookies"
+means = "Signs you out of every website in this browser. Saved passwords stay."
+
+["clean.rule.browser-crash-reports"]
+title = "Browser crash records"
+means = "Reports from times the browser crashed. Nothing you use depends on them."
+
+# Lines in the undo history.
+
+["clean.done.junk"]
+title = "Cleaned up junk"
+means = "Files moved out of the way: {files}."
+
+["clean.done.duplicates"]
+title = "Removed duplicate files"
+means = "Copies moved out of the way: {files}. One of each stayed where it was."
+
+["clean.done.large-files"]
+title = "Removed big files"
+means = "Files moved out of the way: {files}."
+
+["clean.done.startup-off"]
+title = "{app} no longer starts with Windows"
+means = "The app itself is still there and works as before."
+
+["clean.done.startup-on"]
+title = "{app} starts with Windows again"
+means = "Windows opens it each time you sign in."

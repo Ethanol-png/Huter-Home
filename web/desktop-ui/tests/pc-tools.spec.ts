@@ -1,0 +1,136 @@
+import { expect, test } from '@playwright/test';
+
+test('only harmless junk is ticked, and nothing goes without a click', async ({ page }) => {
+  await page.goto('/#/clean');
+  await page.getByRole('button', { name: 'Look for junk' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Temporary files, Windows and apps' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Cookies, Chrome' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Browsing history, Chrome' })).not.toBeChecked();
+  await expect(page.getByRole('main')).toContainText('Signs you out of every website');
+  await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('1,207 files, 2.7 GB');
+});
+
+test('an open browser is left alone', async ({ page }) => {
+  await page.goto('/#/clean');
+  await page.getByRole('button', { name: 'Look for junk' }).click();
+  await expect(page.getByRole('region', { name: 'Edge' })).toContainText('Edge is open. Close it, then look again.');
+  await expect(page.getByRole('checkbox', { name: 'Saved website files, Edge' })).toBeDisabled();
+});
+
+test('a single file can be kept', async ({ page }) => {
+  await page.goto('/#/clean');
+  await page.getByRole('button', { name: 'Look for junk' }).click();
+  await page.getByText('See 3 files').click();
+  await page.getByRole('checkbox', { name: 'file-2.tmp' }).uncheck();
+  const group = page.getByRole('checkbox', { name: 'App crash records, Windows and apps' });
+  await expect(group).toHaveJSProperty('indeterminate', true);
+  await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('1,206 files');
+  await group.check();
+  await expect(page.getByRole('checkbox', { name: 'file-2.tmp' })).toBeChecked();
+  await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('1,207 files');
+});
+
+test('moved files can be put back at once', async ({ page }) => {
+  await page.goto('/#/clean');
+  await page.getByRole('button', { name: 'Look for junk' }).click();
+  await page.getByRole('button', { name: 'Move them away' }).click();
+  await expect(page.getByRole('heading', { name: '2.7 GB moved out of the way' })).toBeVisible();
+  await page.getByText('1 file left alone').click();
+  await expect(page.getByRole('main')).toContainText('open.log');
+  await page.getByRole('button', { name: 'Put them back' }).click();
+  await expect(page.getByRole('heading', { name: '1,207 files put back.' })).toBeVisible();
+});
+
+test('deleting for good takes a second click', async ({ page }) => {
+  await page.goto('/#/undo');
+  const cleaned = page.getByRole('article').filter({ hasText: 'Cleaned up junk' });
+  await cleaned.getByRole('button', { name: 'Free the space now' }).click();
+  await expect(cleaned).toContainText("It can't be undone.");
+  await cleaned.getByRole('button', { name: 'Keep them' }).click();
+  await expect(cleaned).toBeVisible();
+  await cleaned.getByRole('button', { name: 'Free the space now' }).click();
+  await cleaned.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.getByRole('status')).toHaveText('2.1 GB of space is free now.');
+  await expect(cleaned).toHaveCount(0);
+});
+
+test('the recycle bin is never emptied by one click', async ({ page }) => {
+  await page.goto('/#/clean');
+  await page.getByRole('button', { name: 'Look for junk' }).click();
+  const bin = page.getByRole('region', { name: 'Recycle bin' });
+  await bin.getByRole('button', { name: 'Empty the recycle bin' }).click();
+  await expect(bin).toContainText('for good');
+  await bin.getByRole('button', { name: 'Empty it for good' }).click();
+  await expect(bin).toHaveCount(0);
+});
+
+test('one copy of a duplicate always stays', async ({ page }) => {
+  await page.goto('/#/clean/duplicates');
+  await page.getByRole('button', { name: 'Find duplicates' }).click();
+  const copies = page.getByRole('region', { name: 'IMG_2204.HEIC' }).getByRole('checkbox');
+  await expect(copies).toHaveCount(3);
+  await copies.nth(0).check();
+  await copies.nth(2).check();
+  await expect(copies.nth(1)).toBeDisabled();
+  await expect(page.getByRole('region', { name: 'IMG_2204.HEIC' })).toContainText('Stays');
+  await copies.nth(0).uncheck();
+  await expect(copies.nth(1)).toBeEnabled();
+});
+
+test("files of Windows can't be picked", async ({ page }) => {
+  await page.goto('/#/clean/big-files');
+  await page.getByRole('button', { name: 'Find big files' }).click();
+  await expect(page.getByRole('checkbox', { name: 'C:\\Windows\\MEMORY.DMP' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Move them away' })).toBeDisabled();
+});
+
+test('a search can be stopped', async ({ page }) => {
+  await page.goto('/#/clean/map');
+  await page.getByRole('button', { name: 'Measure folders' }).click();
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.getByRole('main')).toContainText('C:\\');
+  await expect(page.getByRole('button', { name: 'Stop' })).toHaveCount(0);
+});
+
+test('a search goes on while another screen is open', async ({ page }) => {
+  await page.goto('/#/clean/map');
+  await page.getByRole('button', { name: 'Measure folders' }).click();
+  await page.getByRole('link', { name: 'Speed test' }).click();
+  await page.getByRole('link', { name: 'Disk map' }).click();
+  await expect(page.getByText('Program Files')).toBeVisible();
+});
+
+test('a startup item can be switched off and on', async ({ page }) => {
+  await page.goto('/#/clean/startup');
+  const teams = page.getByRole('switch', { name: 'Teams starts with Windows' });
+  await expect(teams).toBeChecked();
+  await teams.click();
+  await expect(teams).not.toBeChecked();
+  await teams.click();
+  await expect(teams).toBeChecked();
+  await expect(page.getByRole('switch', { name: /SecurityHealth/ })).toHaveCount(0);
+});
+
+test('the speed test says what it skipped', async ({ page }) => {
+  await page.goto('/#/clean/speed');
+  await page.getByRole('button', { name: 'Test again' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Leave the PC alone' })).toBeVisible();
+  await expect(page.getByRole('table')).toContainText('As usual');
+  await expect(page.getByRole('main')).toContainText("Drive E: wasn't tested");
+});
+
+test('a check that failed gets its own place on the Protect screen', async ({ page }) => {
+  await page.goto('/#/protect');
+  await expect(page.getByRole('region', { name: 'Worth changing' }).getByRole('article')).toHaveCount(2);
+  const order = page.getByRole('region', { name: 'In order' });
+  await order.getByText('Real-time antivirus').click();
+  await expect(order).toContainText('This is made-up text');
+});
+
+test('a changed setting can be put back', async ({ page }) => {
+  await page.goto('/#/undo');
+  const change = page.getByRole('article').filter({ hasText: 'Notes no longer starts' });
+  await change.getByRole('button', { name: 'Undo' }).click();
+  await expect(change).toContainText('Undone.');
+  await expect(page.getByRole('status')).toHaveText('The setting is back to what it was.');
+});

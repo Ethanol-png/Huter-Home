@@ -116,9 +116,7 @@ if [ -z "${PACKAGES:-}" ]; then
 	router/build-packages.sh "$PACKAGES" "$work/key.pem" > /dev/null
 	openssl ec -in "$work/key.pem" -pubout -out "$PACKAGES/hueter.pem" 2> /dev/null
 fi
-from=()
-[ -z "${OPENWRT_MIRROR:-}" ] || from=(--from "$(realpath "$OPENWRT_MIRROR")")
-real=$work/mirror/$FOLDER
+real=$work/openwrt/$FOLDER
 mkdir -p "$real" "$work/share"
 for file in "$IMAGE" sha256sums sha256sums.asc profiles.json; do fetch "$file" "$real"; done
 (cd "$real" && sha256sum -c --quiet --ignore-missing sha256sums)
@@ -245,6 +243,17 @@ if [ "$PART" != firmware ]; then
 fi
 
 if [ "$PART" != settings ]; then
+	if [ -z "${OPENWRT_MIRROR:-}" ]; then
+		section "The first firmware, from OpenWrt's server"
+		first() { "$TOOL" firmware first --version $VERSION --to "$work/first" "$@"; }
+		check "a router is found by its label, and its image is checked" first "TP-Link Archer AX23 v1"
+		is "the image is saved" "$(find "$work/first" -name '*archer-ax23-v1*factory*' | wc -l)" 1
+		refuse "a label without the hardware version is not enough" "hardware version" \
+			first "TP-Link Archer AX23"
+		refuse "a router OpenWrt doesn't know gets nothing" "no router called" \
+			first "TP-Link Archer AX23 v99"
+	fi
+
 	section "Firmware"
 	root=$(session root "$PASSWORD")
 	head -c 300000 /dev/urandom | gzip > "$work/wrong.bin"
@@ -253,15 +262,18 @@ if [ "$PART" != settings ]; then
 	is "the router refuses a file that is no firmware" \
 		"$(rpc "$root" system validate_firmware_image '{"path":"/tmp/firmware.bin"}' | jq '.result[1].valid')" false
 
+	# The lab has no way out, so the tool reads the files that were fetched above.
 	update() { tool firmware update --version $VERSION "$@" <<< "$PASSWORD"$'\n'FLASH; }
-	printf X | dd of="$real/$IMAGE" bs=1 seek=5000 conv=notrunc status=none
+	cp -r "$work/openwrt" "$work/mirror"
+	fake=$work/mirror/$FOLDER
+	printf X | dd of="$fake/$IMAGE" bs=1 seek=5000 conv=notrunc status=none
 	refuse "an image with one changed byte is refused" "damaged or was changed" update --from "$work/mirror"
-	sum=$(sha256sum "$real/$IMAGE" | cut -d ' ' -f 1)
-	sed -i "s/^[0-9a-f]* \*$IMAGE\$/$sum *$IMAGE/" "$real/sha256sums"
+	sum=$(sha256sum "$fake/$IMAGE" | cut -d ' ' -f 1)
+	sed -i "s/^[0-9a-f]* \*$IMAGE\$/$sum *$IMAGE/" "$fake/sha256sums"
 	refuse "a changed list is refused" "signature" update --from "$work/mirror"
 
-	check "OpenWrt's own image passes every check" update "${from[@]}" --only-check
-	check "and is installed" update "${from[@]}"
+	check "OpenWrt's own image passes every check" update --from "$work/openwrt" --only-check
+	check "and is installed" update --from "$work/openwrt"
 	is "a backup is on this PC" \
 		"$(find "$HUETER_CONFIG_DIR/backups" -name '*.tar.gz' -size +1k | wc -l)" 1
 	is "the agent put itself back, with the settings from before" \

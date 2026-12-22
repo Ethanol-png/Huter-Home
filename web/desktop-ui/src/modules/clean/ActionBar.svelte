@@ -1,0 +1,64 @@
+<script lang="ts">
+  import { Button } from '@huter/design-system';
+
+  import { files, size } from '../../lib/pc/words';
+  import { job } from './job.svelte';
+
+  interface Props {
+    count: number;
+    bytes: number;
+    onmove: () => void;
+    onagain: () => void;
+  }
+
+  let { count, bytes, onmove, onagain }: Props = $props();
+</script>
+
+<!-- Always in sight, with exactly what the click will do. -->
+<div class="bar" role="group" aria-label="Your choice">
+  <p>
+    <strong>{count === 0 ? 'Nothing ticked' : `${files(count)}, ${size(bytes)}`}</strong>
+    <span>You can put them back for 7 days.</span>
+  </p>
+  <Button onclick={onagain} disabled={job.label !== null}>Look again</Button>
+  <Button kind="primary" onclick={onmove} disabled={count === 0 || job.label !== null}>Move them away</Button>
+</div>
+
+<style>
+  .bar {
+    position: sticky;
+    /* Down to the edge of the window, so that nothing shows below it. */
+    bottom: -24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hu-space-3);
+    margin-top: var(--hu-space-4);
+    padding: var(--hu-space-4);
+    border: 1px solid var(--hu-border-strong);
+    border-radius: var(--hu-radius-card);
+    background: var(--hu-panel);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 25%);
+  }
+
+  @media (max-width: 760px) {
+    .bar {
+      bottom: -16px;
+    }
+  }
+
+  p {
+    flex: 1 1 220px;
+  }
+
+  strong {
+    display: block;
+    font: 700 1.125rem / 1.3 var(--hu-font-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    color: var(--hu-text-2);
+    font-size: var(--hu-size-14);
+  }
+</style>

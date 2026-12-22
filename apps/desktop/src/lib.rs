@@ -6,7 +6,15 @@
 
 mod answer;
 pub mod checks;
+pub mod folders;
+pub mod jobs;
 pub mod modules;
+
+use hu_cleaner::duplicates::Duplicates;
+use hu_cleaner::junk::Preview;
+use hu_cleaner::large::LargeFiles;
+
+use modules::clean::Shown;
 
 macro_rules! commands {
     ($($module:ident :: $name:ident),* $(,)?) => {
@@ -23,6 +31,10 @@ include!("commands.rs");
 pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     builder
         .manage(checks::Checks::all())
+        .manage(jobs::Jobs::default())
+        .manage(Shown::<Preview>::default())
+        .manage(Shown::<LargeFiles>::default())
+        .manage(Shown::<Duplicates>::default())
         .manage(modules::drive::Drives::default())
         .manage(modules::router::Routers::default())
         .invoke_handler(command_handler())
