@@ -74,6 +74,11 @@
     {"name": "VPN device with the router's address", "bundle": {"vpn": {"address": "10.90.0.1/24", "port": 51820, "peers": [{"name": "Phone", "public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "preshared_key": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=", "address": "10.90.0.1"}]}}, "expect": [{"at": "vpn.peers.0.address", "code": "vpn-address"}]},
     {"name": "two devices with one address", "bundle": {"vpn": {"address": "10.90.0.1/24", "port": 51820, "peers": [{"name": "Phone", "public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "preshared_key": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=", "address": "10.90.0.2"}, {"name": "Phone", "public_key": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=", "preshared_key": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=", "address": "10.90.0.2"}]}}, "expect": [{"at": "vpn.peers.1.address", "code": "vpn-address"}]},
     {"name": "unknown way to use SSH", "bundle": {"security": {"ssh": "maybe"}}, "expect": [{"at": "security.ssh", "code": "ssh"}]},
-    {"name": "SSH with keys, but there is no key", "bundle": {"security": {"ssh": "keys-only"}}, "expect": [{"at": "security.ssh", "code": "needs-ssh-key"}], "router_only": true}
+    {"name": "SSH with keys, but there is no key", "bundle": {"security": {"ssh": "keys-only"}}, "expect": [{"at": "security.ssh", "code": "needs-ssh-key"}], "router_only": true},
+    {"name": "a misspelt guest rule", "bundle": {"networks": {"guest": {"address": "192.168.50.1/24", "internt": false}}}, "expect": [{"at": "networks.guest.internt", "code": "unknown"}]},
+    {"name": "no internet, written as text", "bundle": {"networks": {"guest": {"address": "192.168.50.1/24", "internet": "no"}}}, "expect": [{"at": "networks.guest.internet", "code": "type"}]},
+    {"name": "unknown Wi-Fi setting", "bundle": {"wifi": {"main": {"name": "Home", "password": "a long password", "hidden": true}}}, "expect": [{"at": "wifi.main.hidden", "code": "unknown"}]},
+    {"name": "unknown forward setting", "bundle": {"firewall": {"forwards": [{"name": "Game", "proto": "tcp", "port": 27015, "to": "192.168.1.20", "to_port": 27015, "from": "any"}]}}, "expect": [{"at": "firewall.forwards.0.from", "code": "unknown"}]},
+    {"name": "unknown VPN setting", "bundle": {"vpn": {"address": "10.90.0.1/24", "port": 51820, "peers": [], "dns": "x"}}, "expect": [{"at": "vpn.dns", "code": "unknown"}]}
   ]
 }

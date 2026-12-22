@@ -68,6 +68,13 @@ function is_wg_key(v) {
 	return is_string(v) && !!match(v, /^[A-Za-z0-9+\/]{42}[AEIMQUYcgkosw048]=$/);
 }
 
+// A typo must not silently switch off a rule.
+function only(object, at, allowed, fail) {
+	for (let key in object)
+		if (!(key in allowed))
+			fail(`${at}.${key}`, 'unknown');
+}
+
 function check_wifi(wifi, fail) {
 	if ('country' in wifi && !(is_string(wifi.country) && match(wifi.country, /^[A-Z][A-Z]$/)))
 		fail('wifi.country', 'country');
@@ -93,19 +100,16 @@ function check_wifi(wifi, fail) {
 			fail(`wifi.${zone}.password`, 'wifi-password');
 		if (!((w.security ?? 'wpa2-wpa3') in [ 'wpa2', 'wpa2-wpa3', 'wpa3' ]))
 			fail(`wifi.${zone}.security`, 'wifi-security');
+		only(w, `wifi.${zone}`, [ 'name', 'password', 'security' ], fail);
 	}
-	for (let key in wifi)
-		if (!(key in [ 'country', 'main', 'guest', 'smart' ]))
-			fail(`wifi.${key}`, 'unknown');
+	only(wifi, 'wifi', [ 'country', 'main', 'guest', 'smart' ], fail);
 }
 
 function check_networks(networks, facts, fail) {
 	const seen = [];
 	const ports = {};
 
-	for (let key in networks)
-		if (!(key in [ 'lan', 'guest', 'smart' ]))
-			fail(`networks.${key}`, 'unknown');
+	only(networks, 'networks', [ 'lan', 'guest', 'smart' ], fail);
 
 	// Always in this order, so the home network is never the one to blame when
 	// two overlap.
@@ -117,6 +121,9 @@ function check_networks(networks, facts, fail) {
 			fail(`networks.${zone}`, 'type');
 			continue;
 		}
+		only(net, `networks.${zone}`, [ 'address', 'ports', 'internet' ], fail);
+		if ('internet' in net && type(net.internet) != 'bool')
+			fail(`networks.${zone}.internet`, 'type');
 		const cidr = parse_cidr(net.address);
 		if (!cidr || cidr.bits < 16 || cidr.bits > 28 || !is_private(cidr) ||
 		    cidr.addr == cidr.first || cidr.addr == cidr.last) {
@@ -163,18 +170,14 @@ function check_dns(dns, fail) {
 			if (!is_domain(name))
 				fail('dns.block', 'domain');
 	}
-	for (let key in dns)
-		if (!(key in [ 'provider', 'encrypted', 'force', 'safe_search', 'block' ]))
-			fail(`dns.${key}`, 'unknown');
+	only(dns, 'dns', [ 'provider', 'encrypted', 'force', 'safe_search', 'block' ], fail);
 }
 
 function check_firewall(firewall, nets, facts, fail) {
 	const taken = {};
 	const lan = nets.lan ?? facts.lan;
 
-	for (let key in firewall)
-		if (key != 'forwards')
-			fail(`firewall.${key}`, 'unknown');
+	only(firewall, 'firewall', [ 'forwards' ], fail);
 
 	if (firewall.forwards != null && type(firewall.forwards) != 'array') {
 		fail('firewall.forwards', 'type');
@@ -186,6 +189,7 @@ function check_firewall(firewall, nets, facts, fail) {
 			fail(at, 'type');
 			continue;
 		}
+		only(f, at, [ 'name', 'proto', 'port', 'to', 'to_port' ], fail);
 		if (!clean_text(f.name, 1, 40))
 			fail(`${at}.name`, 'text');
 		if (!(f.proto in [ 'tcp', 'udp', 'tcpudp' ]))
@@ -228,6 +232,8 @@ function check_vpn(vpn, nets, facts, fail) {
 	if (!facts.capabilities.wireguard)
 		fail('vpn', 'needs-wireguard');
 
+	only(vpn, 'vpn', [ 'address', 'port', 'peers' ], fail);
+
 	const used = { [cidr.addr]: true };
 	const keys = {};
 	if (type(vpn.peers) != 'array') {
@@ -240,6 +246,7 @@ function check_vpn(vpn, nets, facts, fail) {
 			fail(at, 'type');
 			continue;
 		}
+		only(p, at, [ 'name', 'public_key', 'preshared_key', 'address' ], fail);
 		if (!clean_text(p.name, 1, 40))
 			fail(`${at}.name`, 'text');
 		if (!is_wg_key(p.public_key) || keys[p.public_key])
@@ -263,9 +270,7 @@ function check_security(security, facts, fail) {
 		fail('security.ssh', 'ssh');
 	else if (security.ssh == 'keys-only' && !facts.ssh_keys)
 		fail('security.ssh', 'needs-ssh-key');
-	for (let key in security)
-		if (!(key in [ 'https_only', 'ssh', 'upnp', 'close_open_doors' ]))
-			fail(`security.${key}`, 'unknown');
+	only(security, 'security', [ 'https_only', 'ssh', 'upnp', 'close_open_doors' ], fail);
 }
 
 // Returns a list of { at, code }. An empty list means the bundle is safe to
@@ -298,9 +303,7 @@ function validate(bundle, facts) {
 			fail('router.hostname', 'hostname');
 		if ('timezone' in bundle.router && !facts.timezones?.[bundle.router.timezone])
 			fail('router.timezone', 'timezone');
-		for (let key in bundle.router)
-			if (!(key in [ 'hostname', 'timezone' ]))
-				fail(`router.${key}`, 'unknown');
+		only(bundle.router, 'router', [ 'hostname', 'timezone' ], fail);
 	}
 
 	const nets = { lan: bundle.networks?.lan?.address ?? facts.lan };

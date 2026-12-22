@@ -46,8 +46,10 @@ start_router() {
 	# runs from slow memory the second time. So QEMU ends when the router
 	# restarts (-no-reboot), and starts again. A power cut ends it with an error,
 	# which also ends the loop.
+	local accel="-cpu max"
+	[ -w /dev/kvm ] && accel="-accel kvm -cpu host"
 	cat > "$LAB/router.sh" <<-EOF
-		while qemu-system-x86_64 -M q35 -cpu max -m 256 -smp 2 -display none -no-reboot \
+		while qemu-system-x86_64 -M q35 $accel -m 256 -smp 2 -display none -no-reboot \
 			-drive "file=$LAB/disk.qcow2,if=virtio,format=qcow2" \
 			-netdev tap,id=lan,ifname=hu-lan,script=no,downscript=no \
 			-device virtio-net-pci,netdev=lan,mac=52:54:00:aa:00:01 \
@@ -100,6 +102,7 @@ up)
 	done
 	mkdir -p "$LAB/www"
 	echo "hello from the internet" > "$LAB/www/index.html"
+	truncate -s 50M "$LAB/www/big"
 	(cd "$LAB/www" && setsid ip netns exec hu-internet python3 -m http.server 80 \
 		> /dev/null 2>&1 < /dev/null & echo $! > "$LAB/www.pid")
 	start_router
