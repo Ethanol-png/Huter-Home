@@ -85,6 +85,8 @@ commands! {
     scan::quarantine_items,
     scan::quarantine_restore,
     scan::quarantine_delete,
+    secrets::secrets_find,
+    secrets::secrets_show,
     speed::speed_results,
     speed::speed_test,
     speed::speed_forget,
