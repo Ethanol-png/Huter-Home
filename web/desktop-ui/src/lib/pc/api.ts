@@ -10,9 +10,9 @@ import type { DeepFound } from '../bindings/deep/DeepFound';
 import type { DeepProgress } from '../bindings/deep/DeepProgress';
 import type { DeepReport } from '../bindings/deep/DeepReport';
 import type { DeepUndone } from '../bindings/deep/DeepUndone';
-import type { Change } from '../bindings/pc/Change';
 import type { Devices } from '../bindings/pc/Devices';
 import type { DriveCard } from '../bindings/pc/DriveCard';
+import type { History } from '../bindings/pc/History';
 import type { DuplicateChoice } from '../bindings/pc/DuplicateChoice';
 import type { Duplicates } from '../bindings/pc/Duplicates';
 import type { InstalledApp } from '../bindings/pc/InstalledApp';
@@ -90,8 +90,9 @@ export interface PcApi {
   speedTest(onPart: (part: SpeedPart) => void): Promise<SpeedView>;
   speedForget(): Promise<SpeedView>;
 
-  changes(): Promise<Change[]>;
-  changeUndo(id: string): Promise<Change[]>;
+  changes(): Promise<History>;
+  /** `anyway` also replaces a newer choice. */
+  changeUndo(id: string, anyway?: boolean): Promise<History>;
   heldFiles(batch: string): Promise<string[]>;
   heldRestore(batch: string, keepBoth: boolean): Promise<MovedView>;
   heldDelete(batch: string): Promise<number>;
@@ -150,7 +151,7 @@ const app: PcApi = {
   speedForget: () => invoke('speed_forget'),
 
   changes: () => invoke('changes', { language }),
-  changeUndo: (id) => invoke('change_undo', { id, language }),
+  changeUndo: (id, anyway = false) => invoke('change_undo', { id, anyway, language }),
   heldFiles: (batch) => invoke('held_files', { batch }),
   heldRestore: (batch, keepBoth) => invoke('held_restore', { batch, keepBoth }),
   heldDelete: (batch) => invoke('held_delete', { batch }),

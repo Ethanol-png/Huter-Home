@@ -9,4 +9,4 @@ export type Change = { id: string, words: PlainWords,
 /**
  * Set for files that wait in the holding area.
  */
-held: Held | null, at: string, can_undo: boolean, };
+held: Held | null, at: string, can_undo: boolean, undone: boolean, };

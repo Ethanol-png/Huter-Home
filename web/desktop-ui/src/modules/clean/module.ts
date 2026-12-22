@@ -11,6 +11,6 @@ export default {
     { label: 'Removing apps and what they leave behind', ready: true },
     { label: 'Drive health, battery and drivers', ready: true },
     { label: 'Startup items and speed test', ready: true },
-    { label: 'App updates in one click', ready: false },
+    { label: 'App updates in one click', ready: true },
   ],
 } satisfies ModuleInfo;

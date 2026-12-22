@@ -1,5 +1,5 @@
-# Installs Hüter silently, starts it, removes it, and checks that Microsoft
-# Defender is exactly as it was. Meant for a throwaway machine such as a CI
+# Installs Hüter silently, checks its service, starts it, removes it, and checks
+# that Microsoft Defender is exactly as it was. Meant for a throwaway machine such as a CI
 # runner.
 param([Parameter(Mandatory)] [string] $Setup)
 
@@ -40,7 +40,7 @@ function Get-SettledDefenderState {
 }
 
 function Get-UninstallEntry {
-  Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
+  Get-ChildItem 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
     Get-ItemProperty |
     Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'Hueter Home' }
 }
@@ -57,6 +57,8 @@ if (-not $entry) { throw 'The app is not in the list of installed apps' }
 $folder = $entry.InstallLocation.Trim('"')
 $exe = Join-Path $folder 'huter-home.exe'
 if (-not (Test-Path (Join-Path $folder 'huter-unlock.exe'))) { throw 'The app for USB drives is missing' }
+
+& "$PSScriptRoot/service.ps1"
 
 $app = Start-Process $exe -PassThru
 $deadline = (Get-Date).AddSeconds(60)
@@ -90,6 +92,7 @@ while ((Test-Path $exe) -or (Get-UninstallEntry)) {
   if ((Get-Date) -gt $deadline) { throw 'The uninstaller left the app behind' }
   Start-Sleep -Milliseconds 500
 }
+if (Get-Service hueterd -ErrorAction SilentlyContinue) { throw 'The uninstaller left the service behind' }
 Write-Host 'Removed.'
 
 $after = Get-DefenderState

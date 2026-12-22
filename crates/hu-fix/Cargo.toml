@@ -1,0 +1,24 @@
+[package]
+name = "hu-fix"
+description = "Changes Hüter can make: each reads the old state, writes it down, changes it, checks it, and can put it back"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+hu-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+[dev-dependencies]
+proptest = "1.12.0"
+tempfile = "3"
+
+[lints]
+workspace = true

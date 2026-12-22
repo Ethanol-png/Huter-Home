@@ -49,12 +49,17 @@ versions that several crates share.
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo test -p hu-core -p hu-cleaner -p hu-router -p hu-sysinfo -p hu-apps -p hu-deepclean -p hu-scan -p hu-quarantine -p hu-watch -p hu-secrets -p huter-desktop --features bindings   # rewrites the TypeScript types
+sh tests/types.sh                           # rewrites the TypeScript types
 cargo deny --workspace check
 pnpm install
 pnpm check && pnpm test && pnpm build
 pnpm --filter @huter/desktop-ui e2e         # set HU_CHROMIUM to use your own Chromium
 ```
+
+CI runs the macOS tests on an Intel Mac (`macos-15-intel`) for now, because on
+22 December 2026 GitHub had no Apple silicon machine to give. Apple silicon is
+untested until such a run is back beside the Intel one, and no Mac release is
+published before it passes.
 
 After changing a shared type, also run
 `UPDATE_SCHEMAS=1 cargo test -p hu-core --features bindings` and commit the

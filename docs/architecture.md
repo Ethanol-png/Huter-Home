@@ -4,6 +4,9 @@
 apps/desktop            the app: runs as the signed-in user, no administrator rights
   └─ web/desktop-ui     its screens; can only call commands listed in capabilities/
 crates/hu-core          shared types, the health score, plain-words text
+crates/hueterd          the service that makes changes to the whole PC
+crates/hu-ipc           the line between the app and that service
+crates/hu-fix           makes changes that can be taken back, and the undo history
 crates/hu-update        checks signed releases and rule bundles
 crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
@@ -39,12 +42,19 @@ The score is the weighted average of the areas that were checked. One urgent
 finding caps it at 49. "Your home is protected" appears only when every
 Protection check has an answer and nothing is urgent.
 
-## How a change will be made
+## How a change is made
 
-This isn't built yet. `hu-core` already has the types. A privileged service will
-accept a fixed list of named actions over a named pipe, write an `UndoRecord`
-first, make the change, and check that it worked. There will be no way to ask it
-to run a command.
+1. A crate implements `hu_fix::Action`: read the state, change it, put it back.
+   The app puts the offer of a fix on each finding that has one
+   (`apps/desktop/src/fixes.rs`).
+2. When the person clicks, the screen names the action and its parameters. The
+   app makes the person's own changes itself and asks the service for the rest.
+3. `hu_fix::Engine` writes an `UndoRecord`, makes the change, and reads the state
+   again. If the change didn't work it is put back, and the screen says so.
+
+There is no way to ask for anything that isn't in the engine's list of actions.
+Each action reads its parameters strictly, and none runs a command that it is
+given. [The service](adr/0004-service.md) says who may ask for what.
 
 ## Encrypted drives
 
@@ -104,8 +114,15 @@ Each one is added to this table with its reason before it ships.
 
 | Where to | What is sent | Why | When |
 | --- | --- | --- | --- |
+| `api.pwnedpasswords.com` | The first 5 of the 40 characters of the password's SHA-1 hash | To see whether a password is in a known leak | When the person clicks "Check for leaks" |
+| Microsoft's app list, by way of Windows' package manager (winget) | A request for the list. The comparison with the installed apps happens on the PC | To find newer versions of apps | When the checkup runs or the App updates screen opens, at most every 30 minutes |
+| The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update" |
+| Microsoft, by way of Defender | What Defender itself sends for an update | To get new virus definitions | When the person clicks the fix for old definitions |
 | `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
 | The router at home | The login and the settings | To show and change its settings, and its line on the overview | When the person opens or uses the router screen or the overview |
 | A FRITZ!Box at home | The user name and password the person typed, over an encrypted connection | To read its status | When the person asks for it |
 | `www.spamhaus.org` (asked by the router, not the PC) | A plain download, so Spamhaus sees the router's internet address | The DROP list of networks run by criminals, to block them. Credit: The Spamhaus Project, [terms](https://www.spamhaus.org/drop/terms/) | Once a day, only while the person has turned the blocking on |
 | Everybody at home (`239.255.255.250`) | "Which router offers UPnP?" | To list ports that devices have opened | When the person asks for it |
+
+Safe DNS is a Windows setting. Once the person picks a provider, Windows sends
+this PC's address look-ups there, for every app. Hüter itself sends nothing to it.

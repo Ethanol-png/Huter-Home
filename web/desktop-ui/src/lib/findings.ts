@@ -5,6 +5,10 @@ import type { ModuleId } from './modules';
 
 export const needsAction = (f: FindingView) => f.status === 'attention' || f.status === 'urgent';
 
+/** The same rule as `Fix::preselected` in `hu-core`: low risk, and only switching on. */
+export const preselected = (f: FindingView) =>
+  f.fix !== null && f.fix.risk === 'low' && ['updates', 'cleanup', 'settings'].includes(f.fix.group);
+
 export const toFix = (findings: readonly FindingView[], module?: ModuleId) =>
   findings.filter((f) => needsAction(f) && (module === undefined || f.module === module));
 

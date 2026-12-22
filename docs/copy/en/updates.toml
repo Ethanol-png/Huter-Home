@@ -1,0 +1,33 @@
+# Words for app updates in crates/hu-app-updates.
+
+["updates.apps.none"]
+title = "Your apps are up to date"
+label = "App updates"
+short = "None waiting"
+means = "Windows' package manager found no newer version of the apps it knows."
+
+["updates.apps.one"]
+title = "{app} has an update"
+label = "App updates"
+short = "1 waiting"
+means = "Updates often close holes that attackers already use."
+will_do = "Hüter asks Windows' package manager to download the new version from its maker and install it."
+button = "Update"
+
+["updates.apps.some"]
+title = "{count} apps have updates"
+label = "App updates"
+short = "{count} waiting"
+means = "Updates often close holes that attackers already use."
+will_do = "Hüter asks Windows' package manager to download the new versions from their makers and install them. You choose which."
+button = "Choose updates"
+
+["updates.apps.unknown"]
+title = "Hüter couldn't look for app updates"
+label = "App updates"
+short = "Couldn't check"
+means = "Windows' package manager didn't answer. It may be missing, or this PC may be offline."
+
+["updates.done"]
+title = "Updated {app}"
+means = "The new version replaced the old one. This can't be undone, but the app's maker may offer older versions."
