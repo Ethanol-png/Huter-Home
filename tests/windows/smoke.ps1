@@ -1,5 +1,5 @@
-# Installs Hüter silently, starts it, removes it, and checks that Microsoft
-# Defender is exactly as it was. Meant for a throwaway machine such as a CI
+# Installs Hüter silently, checks its service, starts it, removes it, and checks
+# that Microsoft Defender is exactly as it was. Meant for a throwaway machine such as a CI
 # runner.
 param([Parameter(Mandatory)] [string] $Setup)
 
@@ -40,7 +40,7 @@ function Get-SettledDefenderState {
 }
 
 function Get-UninstallEntry {
-  Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
+  Get-ChildItem 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
     Get-ItemProperty |
     Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'Hueter Home' }
 }
@@ -58,6 +58,8 @@ $folder = $entry.InstallLocation.Trim('"')
 $exe = Join-Path $folder 'huter-home.exe'
 if (-not (Test-Path (Join-Path $folder 'huter-unlock.exe'))) { throw 'The app for USB drives is missing' }
 
+& "$PSScriptRoot/service.ps1"
+
 $app = Start-Process $exe -PassThru
 $deadline = (Get-Date).AddSeconds(60)
 do {
@@ -72,6 +74,11 @@ if ($app.HasExited) { throw "The app closed by itself with $($app.ExitCode)" }
 if (-not $app.Responding) { throw 'The window is not responding' }
 Write-Host "Started: $($app.MainWindowTitle)"
 
+# Defender would have taken them away by now if it mistook them for malware.
+foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\hashes.txt.z') {
+  if (-not (Test-Path (Join-Path $folder $part))) { throw "$part is missing" }
+}
+
 $during = Get-DefenderState
 if ($during -ne $before) { throw "Defender changed while the app ran: $during" }
 
@@ -85,6 +92,7 @@ while ((Test-Path $exe) -or (Get-UninstallEntry)) {
   if ((Get-Date) -gt $deadline) { throw 'The uninstaller left the app behind' }
   Start-Sleep -Milliseconds 500
 }
+if (Get-Service hueterd -ErrorAction SilentlyContinue) { throw 'The uninstaller left the service behind' }
 Write-Host 'Removed.'
 
 $after = Get-DefenderState

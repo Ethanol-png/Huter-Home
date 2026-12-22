@@ -1,0 +1,47 @@
+["fix.problem.bad-request"]
+title = "Hüter can't do that"
+means = "The change wasn't one that this version knows. Nothing was changed. Details: {detail}"
+
+["fix.problem.not-allowed"]
+title = "This account can't change that"
+means = "The setting affects everyone who uses this PC, so only someone signed in to it can ask for the change. Nothing was changed."
+
+["fix.problem.not-approved"]
+title = "Nothing was changed"
+means = "Windows asked for an administrator's permission and didn't get it."
+
+["fix.problem.no-service"]
+title = "The Hüter service isn't running"
+means = "Changes to the whole PC go through a small service that comes with Hüter. It isn't answering, so nothing was changed. Installing Hüter again puts it back."
+
+["fix.problem.unsupported"]
+title = "This PC doesn't have that setting"
+means = "This version of Windows works without it or doesn't offer it. Nothing was changed."
+
+["fix.problem.managed"]
+title = "Someone else looks after this setting"
+means = "A school, employer or policy decides it for this PC. Hüter leaves it as it is."
+
+["fix.problem.did-not-stick"]
+title = "Windows kept the old setting"
+means = "Windows accepted the change, but the setting stayed as it was. Another program or a policy may be putting it back."
+
+["fix.problem.changed-since"]
+title = "This was changed again since then"
+means = "Someone or something changed the setting after Hüter did. Undoing now would replace that newer choice as well."
+
+["fix.problem.too-late"]
+title = "This can't be undone any more"
+means = "It was already undone, or the time for it has passed."
+
+["fix.problem.half-done"]
+title = "Only part of this worked"
+means = "Some of it was changed and couldn't be put back. It is in the undo history, where you can try again. Details: {detail}"
+
+["fix.problem.failed"]
+title = "That didn't work"
+means = "Nothing was changed. The reason given was: {detail}"
+
+["fix.no-way-back"]
+title = "This can't be undone"
+means = "Windows has no way back for this change. Hüter said so before it was made."

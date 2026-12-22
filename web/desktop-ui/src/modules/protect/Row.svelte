@@ -1,21 +1,10 @@
 <script lang="ts">
-  import { Button, StatusIcon } from '@huter/design-system';
+  import { StatusIcon } from '@huter/design-system';
 
   import type { FindingView } from '../../lib/bindings/FindingView';
-  import { pc } from '../../lib/pc/api';
+  import FixButton from '../../lib/FixButton.svelte';
 
   let { finding }: { finding: FindingView } = $props();
-
-  let error = $state<string | null>(null);
-
-  async function open() {
-    error = null;
-    try {
-      await (await pc()).openSettings(finding.id);
-    } catch (reason) {
-      error = String(reason);
-    }
-  }
 </script>
 
 <li>
@@ -36,8 +25,7 @@
           {/each}
         </dl>
       {/if}
-      {#if finding.words.button}<Button onclick={open}>{finding.words.button}</Button>{/if}
-      {#if error}<p role="alert">{error}</p>{/if}
+      {#if finding.fix || finding.words.button}<FixButton {finding} />{/if}
     </div>
   </details>
 </li>

@@ -1,0 +1,236 @@
+# Programs that let someone else see or control this PC.
+#
+# `programs` are the file names of what runs. Only names that no other common
+# program uses may be listed. An installed app matches if its name starts with
+# one of `apps`.
+#
+# Put together by hand. LOLRMM (https://lolrmm.io, Apache-2.0) was used to
+# check file names of remote-control tools.
+
+# Honest tools for helping from afar. Scammers on the phone ask for them too.
+[[remote]]
+name = "AnyDesk"
+programs = ["anydesk.exe"]
+apps = ["AnyDesk"]
+
+[[remote]]
+name = "TeamViewer"
+programs = ["teamviewer.exe", "teamviewer_service.exe", "teamviewer_desktop.exe"]
+apps = ["TeamViewer"]
+
+[[remote]]
+name = "RustDesk"
+programs = ["rustdesk.exe"]
+apps = ["RustDesk"]
+
+[[remote]]
+name = "HopToDesk"
+programs = ["hoptodesk.exe"]
+apps = ["HopToDesk"]
+
+[[remote]]
+name = "UltraViewer"
+programs = ["ultraviewer.exe", "ultraviewer_desktop.exe", "ultraviewer_service.exe"]
+apps = ["UltraViewer"]
+
+[[remote]]
+name = "Supremo"
+programs = ["supremo.exe", "supremoservice.exe", "supremosystem.exe"]
+apps = ["Supremo"]
+
+[[remote]]
+name = "AeroAdmin"
+programs = ["aeroadmin.exe"]
+apps = ["AeroAdmin"]
+
+[[remote]]
+name = "AnyViewer"
+programs = ["anyviewer.exe"]
+apps = ["AnyViewer"]
+
+[[remote]]
+name = "Alpemix"
+programs = ["alpemix.exe", "alpemixservice.exe"]
+apps = ["Alpemix"]
+
+[[remote]]
+name = "DWService"
+programs = ["dwagent.exe", "dwagsvc.exe", "dwaglnc.exe"]
+apps = ["DWAgent"]
+
+[[remote]]
+name = "GetScreen"
+programs = ["getscreen.exe"]
+apps = ["Getscreen"]
+
+[[remote]]
+name = "ToDesk"
+programs = ["todesk.exe", "todesk_service.exe"]
+apps = ["ToDesk"]
+
+[[remote]]
+name = "Iperius Remote"
+programs = ["iperiusremote.exe"]
+apps = ["Iperius Remote"]
+
+[[remote]]
+name = "ShowMyPC"
+programs = ["showmypc.exe"]
+apps = ["ShowMyPC"]
+
+[[remote]]
+name = "Zoho Assist"
+programs = ["za_connect.exe", "za_access.exe", "zohours.exe", "zohoursservice.exe"]
+apps = ["Zoho Assist"]
+
+[[remote]]
+name = "LogMeIn"
+programs = ["logmein.exe", "logmeinsystray.exe", "lmiguardiansvc.exe", "lmi_rescue.exe", "lmi_rescue_srv.exe"]
+apps = ["LogMeIn"]
+
+[[remote]]
+name = "GoToAssist"
+programs = ["gotoassist.exe", "g2ax_comm_customer.exe", "gotoresolveunattended.exe", "gotoresolveremotecontrol.exe"]
+apps = ["GoToAssist", "GoTo Resolve"]
+
+[[remote]]
+name = "GoToMyPC"
+programs = ["g2svc.exe", "g2host.exe", "g2tray.exe"]
+apps = ["GoToMyPC"]
+
+[[remote]]
+name = "ScreenConnect"
+programs = ["screenconnect.clientservice.exe", "screenconnect.windowsclient.exe", "connectwisecontrol.client.exe"]
+apps = ["ScreenConnect", "ConnectWise Control"]
+
+[[remote]]
+name = "Splashtop"
+programs = ["strwinclt.exe", "splashtopsos.exe"]
+apps = ["Splashtop"]
+
+[[remote]]
+name = "RemotePC"
+programs = ["remotepc.exe", "remotepchost.exe", "remotepcservice.exe"]
+apps = ["RemotePC"]
+
+[[remote]]
+name = "Remote Utilities"
+programs = ["rutserv.exe", "rutview.exe", "rfusclient.exe"]
+apps = ["Remote Utilities", "Remote Manipulator System"]
+
+[[remote]]
+name = "Radmin"
+programs = ["rserver3.exe"]
+apps = ["Radmin Server"]
+
+[[remote]]
+name = "LiteManager"
+programs = ["romserver.exe", "romfusclient.exe"]
+apps = ["LiteManager"]
+
+[[remote]]
+name = "Chrome Remote Desktop"
+programs = ["remoting_host.exe"]
+apps = ["Chrome Remote Desktop"]
+
+[[remote]]
+name = "VNC server"
+programs = ["winvnc.exe", "winvnc4.exe", "tvnserver.exe", "vncserver.exe"]
+apps = ["TightVNC", "UltraVNC", "RealVNC Server", "VNC Server"]
+
+[[remote]]
+name = "Atera"
+programs = ["ateraagent.exe"]
+apps = ["AteraAgent"]
+
+[[remote]]
+name = "NinjaOne"
+programs = ["ninjarmmagent.exe"]
+apps = ["NinjaRMMAgent"]
+
+[[remote]]
+name = "MeshCentral"
+programs = ["meshagent.exe"]
+apps = ["Mesh Agent"]
+
+[[remote]]
+name = "SimpleHelp"
+programs = ["simplehelpcustomer.exe", "simplegatewayservice.exe"]
+apps = ["SimpleHelp"]
+
+[[remote]]
+name = "Syncro"
+programs = ["syncro.service.exe", "syncrolive.agent.exe"]
+apps = ["Syncro"]
+
+[[remote]]
+name = "Action1"
+programs = ["action1_agent.exe", "action1_remote.exe"]
+apps = ["Action1 Agent"]
+
+[[remote]]
+name = "FleetDeck"
+programs = ["fleetdeck_agent.exe", "fleetdeck_agent_svc.exe"]
+apps = ["FleetDeck"]
+
+[[remote]]
+name = "NetSupport Manager"
+programs = ["pcictlui.exe", "remcmdstub.exe"]
+apps = ["NetSupport Manager"]
+
+# Made to watch a person without them noticing. Only the names of installed
+# apps and of programs that are theirs alone.
+[[spying]]
+name = "Hoverwatch"
+programs = ["hoverwatch.exe"]
+apps = ["Hoverwatch"]
+
+[[spying]]
+name = "Refog"
+programs = ["refog.exe"]
+apps = ["REFOG"]
+
+[[spying]]
+name = "Spyrix"
+programs = ["spyrix.exe"]
+apps = ["Spyrix"]
+
+[[spying]]
+name = "FlexiSPY"
+programs = ["flexispy.exe"]
+apps = ["FlexiSPY"]
+
+[[spying]]
+name = "Ardamax Keylogger"
+programs = []
+apps = ["Ardamax Keylogger"]
+
+[[spying]]
+name = "KidLogger"
+programs = ["kidlogger.exe"]
+apps = ["KidLogger"]
+
+[[spying]]
+name = "SpyAgent"
+programs = []
+apps = ["Spytech SpyAgent", "SpyAnywhere"]
+
+[[spying]]
+name = "Actual Keylogger"
+programs = []
+apps = ["Actual Keylogger"]
+
+[[spying]]
+name = "Elite Keylogger"
+programs = []
+apps = ["Elite Keylogger"]
+
+[[spying]]
+name = "Teramind"
+programs = ["tmagentsvc.exe"]
+apps = ["Teramind"]
+
+[[spying]]
+name = "Net Monitor for Employees"
+programs = ["nmep_ctrlagent.exe", "nmep_ctrlagentsvc.exe"]
+apps = ["Net Monitor for Employees"]

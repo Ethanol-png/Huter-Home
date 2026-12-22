@@ -47,10 +47,24 @@ jobs:
         run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      # These change the machine they run on and put it back. A plain
+      # `cargo test` leaves them out, so that nobody's own PC is changed.
+      - name: Fix, check and undo on real Windows
+        if: runner.os == 'Windows'
+        run: cargo test --workspace --locked --no-fail-fast --test this_pc -- --ignored --test-threads=1 --nocapture
+      - name: Say what Defender was doing
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Get-Service WinDefend | Format-List Name, Status
+          Get-MpComputerStatus | Format-List AMRunningMode, AMProductVersion, AntivirusSignatureLastUpdated
+          Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 30 |
+            Format-List TimeCreated, Id, Message
       - name: Generated types and schemas are current
         if: runner.os == 'Linux'
         run: |
-          cargo test -p hu-core -p hu-cleaner -p hu-router -p hu-sysinfo -p hu-apps -p hu-deepclean -p huter-desktop --features bindings --locked
+          sh tests/types.sh --locked
           git diff --exit-code
 
   msrv:
@@ -115,8 +129,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The small app that Hüter can put on an encrypted USB drive.
       - run: cargo build --release --locked -p drive-unlock
+      - name: Build the scanner and its threat data
+        run: |
+          cargo build --release --locked -p hu-rules -p hu-scan-worker
+          ./target/release/hu-rules fetch
+          ./target/release/hu-rules build 0.1.0 target/bundle
       - name: Build
-        run: pnpm tauri build --bundles nsis --config apps/desktop/unlock-app.windows.json
+        run: pnpm tauri build --bundles nsis --config apps/desktop/unlock-app.windows.json --config apps/desktop/tauri.scanner.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-unsigned
