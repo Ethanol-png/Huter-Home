@@ -152,6 +152,23 @@ test('the speed test says what it skipped', async ({ page }) => {
   await expect(page.getByRole('main')).toContainText("Drive E: wasn't tested");
 });
 
+test('a drive that hides its health is never called good', async ({ page }) => {
+  await page.goto('/#/clean/this-pc');
+  const card = (name: string) => page.getByRole('article').filter({ has: page.getByRole('heading', { name }) });
+  await expect(card('Fast Disk Pro')).toContainText('Rated life used 4%');
+  await expect(card('Old Reliable')).toContainText('Windows found damage in the file system.');
+  await expect(card('USB Stick')).toContainText("This drive doesn't share its health data");
+  await expect(card('USB Stick').getByRole('img', { name: 'Good' })).toHaveCount(0);
+});
+
+test('the serial number stays hidden until asked for', async ({ page }) => {
+  await page.goto('/#/clean/this-pc');
+  await expect(page.getByRole('main')).toContainText('Windows 11 Home');
+  await expect(page.getByRole('main')).not.toContainText('SAMPLE-0001');
+  await page.getByRole('button', { name: 'Show the serial number' }).click();
+  await expect(page.getByRole('main')).toContainText('SAMPLE-0001');
+});
+
 test('a check that failed gets its own place on the Protect screen', async ({ page }) => {
   await page.goto('/#/protect');
   await expect(page.getByRole('region', { name: 'Worth changing' }).getByRole('article')).toHaveCount(2);

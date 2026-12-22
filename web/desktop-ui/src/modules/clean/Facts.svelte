@@ -5,18 +5,20 @@
   }
 
   let { facts }: Props = $props();
+
+  const known = $derived(facts.filter(([, value]) => value));
 </script>
 
-<dl>
-  {#each facts as [name, value] (name)}
-    {#if value}
+{#if known.length > 0}
+  <dl>
+    {#each known as [name, value] (name)}
       <div>
         <dt>{name}</dt>
         <dd>{value}</dd>
       </div>
-    {/if}
-  {/each}
-</dl>
+    {/each}
+  </dl>
+{/if}
 
 <style>
   dl {

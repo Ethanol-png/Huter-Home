@@ -23,7 +23,7 @@
     'not-shared': {
       status: 'unknown',
       title: "This drive doesn't share its health data",
-      means: 'Drives in a USB case often hide it, so Hüter can’t say how it is.',
+      means: "Drives in a USB case often hide it, so Hüter can't say how it is.",
     },
     watch: { status: 'attention', title: 'Watch it', means: 'It works, but shows signs of wear. Check that your backup is up to date.' },
     'replace-soon': {
@@ -97,6 +97,7 @@
 <style>
   article {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--hu-space-4);
     padding: var(--hu-space-5);
     border: 1px solid var(--hu-border);

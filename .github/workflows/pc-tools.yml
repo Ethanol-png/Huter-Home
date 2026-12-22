@@ -48,6 +48,16 @@ jobs:
         run: ./target/release/examples/this_pc
       - name: Drives and startup items
         run: ./target/release/examples/drives_and_startup
+      - name: What "This PC" shows
+        run: ./target/release/examples/pc_report
+      # The runner's own user is an administrator, and Hüter's users mostly aren't.
+      - name: What it shows without administrator rights
+        shell: cmd
+        run: |
+          runas /trustlevel:0x20000 "cmd /c target\release\examples\pc_report.exe > report.txt 2>&1 & echo exit code %%^errorlevel%% > done.txt"
+          for /l %%i in (1,1,60) do if not exist done.txt ping -n 2 127.0.0.1 > nul
+          type report.txt
+          findstr /c:"Quiet mode" report.txt
       - name: Sign-ins survive a clean
         run: ./target/release/examples/real_browsers --yes
       - name: An app goes with everything it left behind
