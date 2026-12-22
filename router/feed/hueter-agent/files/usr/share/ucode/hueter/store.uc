@@ -20,6 +20,7 @@ const ROLLING = `${ROOT}/rolling-back.json`;
 const BUNDLE = `${ROOT}/bundle.json`;
 const LAST = `${ROOT}/last-change.json`;
 const KEEP_BACKUPS = 10;
+const SETTLE_SECONDS = 5;
 
 const CONFIGS = [ 'network', 'wireless', 'firewall', 'dhcp', 'system', 'dropbear', 'uhttpd', 'upnpd', 'https-dns-proxy' ];
 
@@ -135,7 +136,7 @@ function start_pending(backup_id, seconds, bundle) {
 		boot: boot_id(),
 		deadline: uptime() + seconds,
 		seconds,
-		reloaded: false,
+		in_use_since: null,
 		bundle
 	};
 	write_json(PENDING, change);
@@ -155,18 +156,23 @@ function seconds_left(change) {
 }
 
 // rename() decides who wins when "keep" and the timer happen at the same time.
+//
+// "Keep" only counts once the new settings have been in use for a moment. An
+// answer that arrives before that proves nothing about them.
 function keep(id) {
 	const change = pending();
 	if (!change || change.id != id)
-		return false;
+		return 'gone';
+	if (change.in_use_since == null || uptime() - change.in_use_since < SETTLE_SECONDS)
+		return 'too-early';
 	if (!rename(PENDING, `${ROOT}/kept.json`))
-		return false;
+		return 'gone';
 	if (change.bundle)
 		write_json(BUNDLE, change.bundle);
 	write_json(LAST, { id, result: 'kept', at: time() });
 	unlink(`${ROOT}/kept.json`);
 	system('sync');
-	return true;
+	return 'kept';
 }
 
 function roll_back(why) {

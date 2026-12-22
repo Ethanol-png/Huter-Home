@@ -1,0 +1,271 @@
+//! Setting up a router that just got standard OpenWrt.
+//!
+//! A fresh OpenWrt router has no password. Claiming it gives it one, installs
+//! the Hüter agent, and makes a separate login for this PC, so the main
+//! password doesn't have to be stored anywhere.
+
+use std::time::{Duration, Instant};
+
+use serde::Deserialize;
+use serde_json::{Value, json};
+use sha_crypt::{PasswordHasher, ShaCrypt};
+use zeroize::Zeroizing;
+
+use crate::agent::{Agent, AgentError, Info};
+use crate::client::{Address, Client, ClientError, Login};
+use crate::device::RouterIdentity;
+use crate::tls::Fingerprint;
+
+const MIN_PASSWORD: usize = 12;
+const KEY_PATH: &str = "/etc/apk/keys/hueter.pem";
+const PACKAGE_PATH: &str = "/tmp/upload.apk";
+
+#[derive(Debug, thiserror::Error)]
+pub enum ClaimError {
+    #[error(transparent)]
+    Client(#[from] ClientError),
+    #[error(transparent)]
+    Agent(#[from] AgentError),
+    #[error("a router password needs at least {MIN_PASSWORD} characters")]
+    ShortPassword,
+    #[error("this router has no password yet; choose one")]
+    NeedsPassword,
+    #[error("OpenWrt {0} is too old for the Hüter agent; update the router first")]
+    TooOld(String),
+    #[error("the router would not take the new password")]
+    PasswordNotSet,
+    #[error("the Hüter package could not be installed: {0}")]
+    Install(String),
+    #[error("the router would not add a login for this PC")]
+    PairingRefused,
+}
+
+/// The Hüter packages for the router, with the key they are signed with.
+#[derive(Debug, Clone)]
+pub struct AgentPackages {
+    /// Public key in PEM form. The router checks every package against it.
+    pub key: String,
+    pub agent: Vec<u8>,
+    pub web_page: Option<Vec<u8>>,
+}
+
+/// What this PC keeps to reach the router again. The secret belongs in the
+/// system's own password store.
+#[derive(Clone)]
+pub struct Pairing {
+    pub address: Address,
+    pub fingerprint: Fingerprint,
+    pub login: Login,
+}
+
+impl Pairing {
+    pub fn connect(&self) -> Result<(Agent, Info), AgentError> {
+        Agent::connect(Client::new(self.address, self.login.clone(), Some(self.fingerprint))?)
+    }
+}
+
+impl std::fmt::Debug for Pairing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Pairing")
+            .field("address", &self.address)
+            .field("fingerprint", &self.fingerprint)
+            .field("username", &self.login.username)
+            .finish()
+    }
+}
+
+/// Asks a router that runs OpenWrt, with or without the agent, what it is.
+pub fn identify(client: &Client) -> Result<RouterIdentity, ClientError> {
+    #[derive(Deserialize)]
+    struct Board {
+        board_name: String,
+        model: String,
+        #[serde(default)]
+        rootfs_type: String,
+        release: BoardRelease,
+    }
+    #[derive(Deserialize)]
+    struct BoardRelease {
+        target: String,
+        version: String,
+        revision: String,
+    }
+    let board: Board = client.call("system", "board", json!({}))?;
+    // Only PCs have this folder. Not being allowed to look also means "no".
+    let efi = client.call::<Value>("file", "stat", json!({ "path": "/sys/firmware/efi" })).is_ok();
+    Ok(RouterIdentity {
+        board: board.board_name,
+        model: board.model,
+        target: board.release.target,
+        version: board.release.version,
+        revision: board.release.revision,
+        filesystem: board.rootfs_type,
+        efi,
+    })
+}
+
+/// How to get in, and what to do about the main password.
+#[derive(Debug, Clone, Default)]
+pub struct Owner {
+    /// The main password now. Empty on a fresh router.
+    pub password: Zeroizing<String>,
+    /// The password to set. Needed when there is none yet.
+    pub new_password: Option<Zeroizing<String>>,
+}
+
+/// Claims the router. `label` is this PC's name, shown in the list of apps
+/// that may manage the router.
+pub fn claim(
+    address: Address,
+    known: Option<Fingerprint>,
+    owner: &Owner,
+    packages: &AgentPackages,
+    label: &str,
+) -> Result<(Pairing, Info), ClaimError> {
+    match &owner.new_password {
+        Some(new) if new.chars().count() < MIN_PASSWORD => return Err(ClaimError::ShortPassword),
+        None if owner.password.is_empty() => return Err(ClaimError::NeedsPassword),
+        _ => {}
+    }
+
+    let mut root = Client::new(address, Login::new("root", &**owner.password), known)?;
+    root.log_in()?;
+    let identity = identify(&root)?;
+    // Older versions use another package format.
+    if !at_least(&identity.version, (25, 12)) {
+        return Err(ClaimError::TooOld(identity.version));
+    }
+
+    // First of all the password. Until it is set, everybody at home is owner.
+    if let Some(new) = &owner.new_password {
+        set_password(&root, new)?;
+        root = root.with_login(Login::new("root", &***new))?;
+        root.log_in()?;
+    }
+
+    install(&root, packages)?;
+    let pairing = pair(&root, label)?;
+    let (_, info) = pairing.connect()?;
+    Ok((pairing, info))
+}
+
+fn set_password(root: &Client, new: &str) -> Result<(), ClaimError> {
+    #[derive(Deserialize)]
+    struct Reply {
+        result: bool,
+    }
+    let args = json!({ "username": "root", "password": new });
+    let reply: Reply = root.call("luci", "setPassword", args)?;
+    if reply.result { Ok(()) } else { Err(ClaimError::PasswordNotSet) }
+}
+
+/// Installs or updates Hüter's packages with a session of the owner.
+pub fn install(root: &Client, packages: &AgentPackages) -> Result<(), ClaimError> {
+    let args = json!({ "path": KEY_PATH, "data": packages.key, "mode": 0o644 });
+    root.call::<Value>("file", "write", args)?;
+
+    let all =
+        [("hueter-agent", Some(&packages.agent)), ("hueter-webui", packages.web_page.as_ref())];
+    for (name, package) in all.into_iter().filter_map(|(n, p)| p.map(|p| (n, p))) {
+        let size = package.len() as u64;
+        root.upload(std::io::Cursor::new(package.clone()), size, PACKAGE_PATH)?;
+        let done = root
+            .exec("/usr/libexec/package-manager-call", &["install", PACKAGE_PATH])
+            .map_err(|e| ClaimError::Install(e.to_string()))?;
+        let answer: Value = serde_json::from_str(&done.stdout).unwrap_or_default();
+        if done.code != 0 || answer["code"].as_i64() != Some(0) {
+            let why = answer["stderr"].as_str().unwrap_or(&done.stderr).trim().to_owned();
+            return Err(ClaimError::Install(why));
+        }
+        if name == "hueter-agent" {
+            wait_for_agent(root)?;
+        }
+        // A copy that survives firmware updates.
+        root.call::<Value>("hueter", "keep_package", json!({ "name": name }))?;
+    }
+    Ok(())
+}
+
+/// The router loads the new agent a few seconds after it is installed.
+fn wait_for_agent(root: &Client) -> Result<(), ClaimError> {
+    let give_up = Instant::now() + Duration::from_secs(40);
+    loop {
+        std::thread::sleep(Duration::from_secs(1));
+        match root.call::<Info>("hueter", "info", json!({})) {
+            Ok(_) => return Ok(()),
+            Err(e) if Instant::now() > give_up => return Err(e.into()),
+            Err(_) => {}
+        }
+    }
+}
+
+/// Makes a login for this PC that can use the agent and nothing else.
+pub fn pair(root: &Client, label: &str) -> Result<Pairing, ClaimError> {
+    #[derive(Deserialize)]
+    struct Reply {
+        #[serde(default)]
+        paired: bool,
+    }
+    let id: [u8; 4] = rand::random();
+    let username = format!("hueter-{:08x}", u32::from_be_bytes(id));
+    let mut secret = Zeroizing::new([0u8; 32]);
+    rand::fill(&mut *secret);
+    let password = {
+        use base64::Engine;
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(*secret)
+    };
+    // The secret is random and long, so the hash doesn't need to be slow. The
+    // router's small processor computes it at every login.
+    let params = sha_crypt::Params::new(1000).map_err(|_| ClaimError::PairingRefused)?;
+    let hash = ShaCrypt::new(sha_crypt::Algorithm::Sha512Crypt, params)
+        .hash_password(password.as_bytes())
+        .map_err(|_| ClaimError::PairingRefused)?
+        .to_string();
+
+    let label: String = label.chars().filter(|c| !c.is_control()).take(20).collect();
+    let args = json!({ "username": username, "password_hash": hash, "label": label });
+    let reply: Reply = root.call("hueter", "pair", args)?;
+    let fingerprint = root.fingerprint().ok_or(ClaimError::PairingRefused)?;
+    if !reply.paired {
+        return Err(ClaimError::PairingRefused);
+    }
+    Ok(Pairing { address: root.address(), fingerprint, login: Login::new(username, password) })
+}
+
+/// Compares `25.12.7` with `(25, 12)`. Snapshots are always new enough.
+fn at_least(version: &str, wanted: (u32, u32)) -> bool {
+    if version == "SNAPSHOT" {
+        return true;
+    }
+    let mut parts = version.split(['.', '-']).map(|p| p.parse::<u32>().ok());
+    match (parts.next().flatten(), parts.next().flatten()) {
+        (Some(year), Some(month)) => (year, month) >= wanted,
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knows_which_versions_can_run_the_agent() {
+        for v in ["25.12.0", "25.12.7", "26.06.1", "25.12-SNAPSHOT", "SNAPSHOT"] {
+            assert!(at_least(v, (25, 12)), "{v}");
+        }
+        for v in ["24.10.8", "19.07.10", "", "vendor-1.2"] {
+            assert!(!at_least(v, (25, 12)), "{v}");
+        }
+    }
+
+    #[test]
+    fn a_weak_or_missing_password_stops_before_anything_is_sent() {
+        let address = Address::new("192.168.255.254".parse().unwrap()).unwrap();
+        let packages = AgentPackages { key: String::new(), agent: vec![], web_page: None };
+        let none = claim(address, None, &Owner::default(), &packages, "PC");
+        assert!(matches!(none, Err(ClaimError::NeedsPassword)));
+        let short = Owner { new_password: Some("short".to_owned().into()), ..Default::default() };
+        let short = claim(address, None, &short, &packages, "PC");
+        assert!(matches!(short, Err(ClaimError::ShortPassword)));
+    }
+}

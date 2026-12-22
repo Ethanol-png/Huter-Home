@@ -1,0 +1,38 @@
+[package]
+name = "hu-router"
+description = "Talks to OpenWrt routers: settings with a way back, verified firmware updates, home VPN"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+hu-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+base64 = "0.23.1"
+crc32fast = "1.5.6"
+flate2 = "1.1.11"
+md-5 = "0.11.0"
+pgp = { version = "0.23.0", default-features = false }
+qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
+rand = "0.10.5"
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "multipart", "rustls"] }
+roxmltree = "0.21.3"
+rustls = { version = "0.23.49", default-features = false, features = ["std", "tls12", "aws_lc_rs"] }
+sha-crypt = { version = "0.6.0", features = ["getrandom"] }
+sha2 = "0.11.3"
+x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
+zeroize = { version = "1.9.2", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[lints]
+workspace = true

@@ -23,9 +23,9 @@ function watch_change() {
 			reload();
 		return;
 	}
-	if (!change.reloaded) {
+	if (change.in_use_since == null) {
 		reload();
-		change.reloaded = true;
+		change.in_use_since = store.uptime();
 		store.update_pending(change);
 	}
 	else if (store.seconds_left(change) == 0 && store.roll_back('no-answer')) {

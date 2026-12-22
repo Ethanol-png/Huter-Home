@@ -8,7 +8,7 @@
 
 import { cursor } from 'uci';
 import { connect } from 'ubus';
-import { access, readfile, stat, popen, mkdir, rename, unlink } from 'fs';
+import { access, popen, mkdir, unlink } from 'fs';
 import * as store from 'hueter.store';
 import * as changes from 'hueter.change';
 import * as devices from 'hueter.devices';
@@ -32,6 +32,19 @@ function logins() {
 	return found;
 }
 
+// Where the internet reaches this router, for the home VPN.
+function internet_side() {
+	const wan = connect().call('network.interface.wan', 'status');
+	return { up: !!wan?.up, address: wan?.['ipv4-address']?.[0]?.address };
+}
+
+function vpn_public_key() {
+	const p = popen('uci -q get network.hueter_vpn.private_key | wg pubkey 2>/dev/null', 'r');
+	const key = trim(p?.read('all') ?? '');
+	p?.close();
+	return length(key) ? key : null;
+}
+
 const methods = {
 	// Who is this router, and what can it do?
 	info: {
@@ -42,12 +55,15 @@ const methods = {
 				api: API,
 				board: {
 					name: board.board_name, model: board.model, hostname: board.hostname,
+					filesystem: board.rootfs_type, efi: !!access('/sys/firmware/efi'),
 					target: board.release?.target, version: board.release?.version, revision: board.release?.revision
 				},
 				capabilities: { ...facts.capabilities, wifi: length(facts.radios) > 0 },
 				radios: facts.radios,
 				ports: facts.ports,
 				lan: facts.lan,
+				internet: internet_side(),
+				vpn_public_key: facts.capabilities.wireguard ? vpn_public_key() : null,
 				pending: describe_pending(),
 				last_change: store.last_change()
 			};
@@ -81,7 +97,7 @@ const methods = {
 	keep: {
 		args: { id: 1 },
 		call: function(request) {
-			return { kept: store.keep(request.args.id) };
+			return { result: store.keep(request.args.id) };
 		}
 	},
 
