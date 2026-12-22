@@ -2,7 +2,7 @@
   import { Button } from '@huter/design-system';
 
   import { date, size } from '../../lib/pc/words';
-  import { unused } from './unused.svelte';
+  import { unused } from './unused-folders.svelte';
 
   const day = (seconds: number) => date(new Date(seconds * 1000).toISOString().slice(0, 10));
 </script>
