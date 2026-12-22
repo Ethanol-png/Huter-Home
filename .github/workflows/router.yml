@@ -70,7 +70,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qemu-system-x86 qemu-utils dnsmasq-base bind9-dnsutils busybox-static jq socat
+            qemu-system-x86 qemu-utils dnsmasq-base bind9-dnsutils busybox-static jq socat wireguard-tools
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo build -p hueter-router --locked
       - name: Build the router's web page
