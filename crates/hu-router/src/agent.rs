@@ -274,6 +274,11 @@ pub enum Kept {
     Gone,
 }
 
+/// Whether the change with this number is the one the router kept last.
+fn was_kept(last: Option<&LastChange>, id: u32) -> bool {
+    last.is_some_and(|c| c.id == Some(id) && c.result == "kept")
+}
+
 /// Answers are either the thing itself or `{"error": "...", "errors": [...]}`.
 #[derive(Deserialize)]
 #[serde(untagged)]
@@ -408,7 +413,15 @@ impl Agent {
                 match agent.keep(started.id) {
                     Ok(Kept::Kept) => return Ok(agent.client.address()),
                     Ok(Kept::TooEarly) => break,
-                    Ok(Kept::Gone) => return Err(AgentError::WentBack),
+                    // "Gone" also means that an earlier "keep" arrived and
+                    // only its answer got lost on the way.
+                    Ok(Kept::Gone) => match agent.info() {
+                        Ok(info) if was_kept(info.last_change.as_ref(), started.id) => {
+                            return Ok(agent.client.address());
+                        }
+                        Ok(_) => return Err(AgentError::WentBack),
+                        Err(_) => break,
+                    },
                     Err(AgentError::Client(e)) if e.is_no_answer() => {}
                     // The web server restarts in the middle of some changes.
                     Err(AgentError::Client(
