@@ -87,6 +87,9 @@
 
 <Card title="Router software">
   <p>Your router runs OpenWrt {here.version}. Hüter installs only files that OpenWrt has signed, for this exact model.</p>
+  {#if here.vpn.devices.length}
+    <p>An update removes the VPN software. Afterwards, install it again under Away from home.</p>
+  {/if}
   {#if error}<Note status="attention">{error}</Note>{/if}
   {#if done}<Note status="good">{done}</Note>{/if}
   {#if step}

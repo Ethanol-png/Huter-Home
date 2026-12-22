@@ -34,6 +34,10 @@ pub enum AgentError {
     NoBackup,
     #[error("the change cut the connection, so the router went back to the old settings")]
     WentBack,
+    #[error(
+        "the router couldn't install WireGuard; it needs a working internet connection and some free space"
+    )]
+    VpnInstall,
     #[error("the router said {0:?}")]
     Other(String),
 }
@@ -52,6 +56,9 @@ pub struct Info {
     pub internet: Internet,
     #[serde(default)]
     pub vpn_public_key: Option<String>,
+    /// `running` or `failed` while, or after, WireGuard was being installed.
+    #[serde(default)]
+    pub vpn_install: Option<String>,
     #[serde(default)]
     pub pending: Option<Pending>,
     #[serde(default)]
@@ -351,6 +358,26 @@ impl Agent {
 
     pub fn info(&self) -> Result<Info, AgentError> {
         Ok(self.client.call("hueter", "info", json!({}))?)
+    }
+
+    /// Has the router install WireGuard, and waits until it is back. `owner`
+    /// is logged in with the main password, because this PC's own login may
+    /// not install anything.
+    pub fn add_vpn(&self, owner: &Client) -> Result<(), AgentError> {
+        owner.call::<Value>("hueter", "add_vpn", json!({}))?;
+        let until = Instant::now() + Duration::from_secs(600);
+        while Instant::now() < until {
+            std::thread::sleep(Duration::from_secs(3));
+            // The router restarts its networks at the end, so it may not
+            // answer for a while.
+            let Ok(info) = self.info() else { continue };
+            match info.vpn_install.as_deref() {
+                Some("failed") => break,
+                None if info.capabilities.wireguard && info.internet.up => return Ok(()),
+                _ => {}
+            }
+        }
+        Err(AgentError::VpnInstall)
     }
 
     /// The settings that were kept last. `None` when Hüter has not set

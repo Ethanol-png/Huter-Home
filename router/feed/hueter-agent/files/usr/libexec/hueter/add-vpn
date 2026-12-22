@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Installs WireGuard, which OpenWrt doesn't come with, from the router's own
+# package server. apk checks the signatures. Started by the agent when the
+# person asks for it; what it says is kept for a look afterwards.
+
+STATE=/tmp/hueter-add-vpn
+exec > "$STATE.log" 2>&1
+
+if apk update && apk add kmod-wireguard wireguard-tools; then
+	# The network service only learns about WireGuard when it starts again.
+	/etc/init.d/network restart
+	rm -f "$STATE"
+else
+	echo failed > "$STATE"
+fi

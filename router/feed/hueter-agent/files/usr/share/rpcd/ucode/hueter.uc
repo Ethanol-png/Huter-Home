@@ -8,7 +8,7 @@
 
 import { cursor } from 'uci';
 import { connect } from 'ubus';
-import { access, popen, mkdir, unlink } from 'fs';
+import { access, popen, mkdir, unlink, readfile, writefile, stat } from 'fs';
 import * as store from 'hueter.store';
 import * as changes from 'hueter.change';
 import * as devices from 'hueter.devices';
@@ -18,6 +18,9 @@ import { collect } from 'hueter.facts';
 
 const API = 1;
 const PACKAGES = [ 'hueter-agent', 'hueter-webui' ];
+const ADD_VPN = '/tmp/hueter-add-vpn';
+// Longer than this and the installation is not coming back.
+const ADD_VPN_SECONDS = 600;
 
 function describe_pending() {
 	const change = store.pending();
@@ -31,6 +34,14 @@ function logins() {
 			push(found, { username: l.username, label: l.hueter_label ?? '' });
 	});
 	return found;
+}
+
+// 'running', 'failed' or null when nothing is being installed.
+function vpn_install() {
+	const state = trim(readfile(ADD_VPN) ?? '');
+	if (!length(state))
+		return null;
+	return state == 'running' && time() - stat(ADD_VPN).mtime < ADD_VPN_SECONDS ? 'running' : 'failed';
 }
 
 // Where the internet reaches this router, for the home VPN.
@@ -65,10 +76,25 @@ const methods = {
 				lan: facts.lan,
 				internet: internet_side(),
 				vpn_public_key: facts.capabilities.wireguard ? vpn_public_key() : null,
+				vpn_install: vpn_install(),
 				pending: describe_pending(),
 				last_change: store.last_change(),
 				blocklist: blocklist.status()
 			};
+		}
+	},
+
+	// Fetches and installs WireGuard. A fixed list of packages, never a name
+	// from outside.
+	add_vpn: {
+		call: function() {
+			if (collect(null).capabilities.wireguard)
+				return { installed: true };
+			if (vpn_install() != 'running') {
+				writefile(ADD_VPN, 'running\n');
+				system('/bin/sh /usr/libexec/hueter/add-vpn </dev/null >/dev/null 2>&1 &');
+			}
+			return { started: true };
 		}
 	},
 

@@ -7,6 +7,7 @@ use hu_router::bundle::{self, Bundle};
 use hu_router::vpn::{DeviceProfile, RouterSide, Through, VpnError, add_device};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime};
+use zeroize::Zeroizing;
 
 use super::{Router, Routers, lock, overview};
 use crate::answer::{Answer, Problem, work};
@@ -143,6 +144,23 @@ pub struct Added {
     /// Contains the device's private key. The screen shows it once.
     qr_svg: String,
     router: Router,
+}
+
+/// Has the router install WireGuard, which restarts its networks. It needs the
+/// main password, because this PC's own login may not install anything.
+#[tauri::command]
+pub async fn router_vpn_setup<R: Runtime>(app: AppHandle<R>, password: String) -> Answer<Router> {
+    let password = Zeroizing::new(password);
+    work(move || {
+        let routers = app.state::<Routers>();
+        routers.change(|| {
+            let owner = routers.pairing()?.owner(&password)?;
+            let (agent, _) = routers.connect()?;
+            Ok(agent.add_vpn(&owner)?)
+        })?;
+        overview(&app)
+    })
+    .await
 }
 
 /// Adds a phone or PC to the home VPN and returns a QR code for it. `host` is

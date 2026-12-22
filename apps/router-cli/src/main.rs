@@ -90,6 +90,8 @@ enum Command {
         #[arg(long, value_delimiter = ',', default_value = "sun,mon,tue,wed,thu,fri,sat")]
         days: Vec<String>,
     },
+    /// Install WireGuard on the router, which the home VPN needs.
+    AddVpn,
     /// Add a phone or laptop to the home VPN.
     AddPhone {
         name: String,
@@ -195,6 +197,19 @@ fn main() -> Result<()> {
             let change = DeviceChange { mac, name, known, paused, bedtime };
             let before = connect()?.0.set_device(&change)?;
             println!("Done. Before: {}", one_line(&before));
+            Ok(())
+        }
+        Command::AddVpn => {
+            let (agent, info) = connect()?;
+            if info.capabilities.wireguard {
+                println!("The router has WireGuard already.");
+                return Ok(());
+            }
+            say.go_ahead(
+                "The router installs WireGuard from OpenWrt, and its network stops for a moment. Go ahead?",
+            )?;
+            agent.add_vpn(&owner_session()?)?;
+            println!("The router can run the home VPN now.");
             Ok(())
         }
         Command::AddPhone { name, host, home_only, qr } => {

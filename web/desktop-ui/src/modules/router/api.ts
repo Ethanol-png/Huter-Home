@@ -30,6 +30,7 @@ export interface RouterApi {
   devices(): Promise<HomeDevice[]>;
   deviceChange(change: DeviceChange): Promise<HomeDevice[]>;
 
+  vpnSetup(password: string): Promise<Router>;
   vpnAdd(name: string, host: string, everything: boolean): Promise<VpnAdded>;
   vpnSave(save: boolean): Promise<boolean>;
   vpnRemove(address: string): Promise<Router>;
@@ -58,6 +59,7 @@ const app: RouterApi = {
   forget: () => invoke('router_forget'),
   devices: () => invoke('router_devices'),
   deviceChange: (change) => invoke('router_device_change', { change }),
+  vpnSetup: (password) => invoke('router_vpn_setup', { password }),
   vpnAdd: (name, host, everything) => invoke('router_vpn_add', { name, host, everything }),
   vpnSave: (save) => invoke('router_vpn_save', { save }),
   vpnRemove: (address) => invoke('router_vpn_remove', { address }),

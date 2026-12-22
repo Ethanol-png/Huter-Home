@@ -53,7 +53,7 @@ Hüter puts standard [OpenWrt](https://openwrt.org) on supported routers and add
 | Clean & speed up | Deep Clean, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | App updates | Driver updates through Windows |
 | Passwords & accounts | | Leak check, strength meter, two-step sign-in guide | Finder for files with secrets in them |
 | Network | | Devices at home, open ports, speed test, app firewall, travel mode, safe DNS | Network map, new-device alerts |
-| Router | OpenWrt with a light Hüter layer, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, undo, open ports on other routers | Home VPN | |
+| Router | OpenWrt with a light Hüter layer, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, home VPN, undo, open ports on other routers | | |
 | Family | Pause any device, bedtime schedules, safe search, all through the router | | Categories of sites by family member |
 | Drive & backups | Encrypted USB drives, four encryption types, an opener for other PCs, encrypted backups, file shredder | | Security key unlock, drive letter |
 

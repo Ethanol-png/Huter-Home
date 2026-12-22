@@ -81,6 +81,18 @@ test('the VPN code is shown once', async ({ page }) => {
   await expect(page.getByText('Laptop', { exact: true })).toBeVisible();
 });
 
+test('a router without WireGuard can be given it, with the main password', async ({ page }) => {
+  await page.goto('/?router=bare#/router/away');
+  await expect(page.getByLabel('Name of the device')).toHaveCount(0);
+  await noProblems(page);
+  await page.getByLabel("The router's main password", { exact: true }).fill('wrong');
+  await page.getByRole('button', { name: 'Install WireGuard' }).click();
+  await expect(page.getByRole('alert')).toContainText('refused that password');
+  await page.getByLabel("The router's main password", { exact: true }).fill('sample password');
+  await page.getByRole('button', { name: 'Install WireGuard' }).click();
+  await expect(page.getByLabel('Name of the device')).toBeVisible();
+});
+
 test('an update needs the main password and the name on the label', async ({ page }) => {
   await page.goto('/#/router/updates');
   await noProblems(page);
