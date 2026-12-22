@@ -101,9 +101,10 @@ impl References {
     }
 }
 
-/// Lower case with Windows' separators, so that two spellings compare equal.
+/// Lower case with Windows' separators and no long-path prefix, so that two
+/// spellings compare equal.
 fn plain(text: &str) -> String {
-    text.to_lowercase().replace('/', "\\")
+    text.to_lowercase().replace('/', "\\").replace(r"\\?\", "")
 }
 
 /// Fills in the variables that stand for well-known folders.
@@ -517,6 +518,24 @@ mod tests {
         assert_eq!(names(&search), ["old thing"]);
         assert_eq!((search.folders[0].programs, search.folders[0].bytes), (5, 40));
         assert!(search.not_checked.is_empty(), "{:?}", search.not_checked);
+    }
+
+    #[test]
+    fn a_folder_is_recognised_however_windows_writes_it() {
+        let written = [
+            r"\\?\C:\Tools\Kit",
+            r#""C:\Tools\Kit\""#,
+            r"C:\Windows;C:\TOOLS\kit;",
+            "C:/Tools/Kit/run.exe -x",
+        ];
+        for text in written {
+            let mut found = References::default();
+            found.add(text, &Locations::default());
+            assert!(found.points_into(Path::new(r"C:\Tools\Kit")), "{text}");
+        }
+        let mut found = References::default();
+        found.add(r"C:\Tools\Kit Two\run.exe", &Locations::default());
+        assert!(!found.points_into(Path::new(r"C:\Tools\Kit")));
     }
 
     #[test]
