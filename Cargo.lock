@@ -3128,6 +3128,8 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "gethostname",
+ "hu-backup",
  "hu-crypto",
  "hu-vault",
  "rpassword",

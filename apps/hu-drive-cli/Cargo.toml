@@ -15,6 +15,8 @@ path = "src/main.rs"
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+gethostname = "1.1"
+hu-backup = { path = "../../crates/hu-backup" }
 hu-crypto = { path = "../../crates/hu-crypto" }
 hu-vault = { path = "../../crates/hu-vault" }
 rpassword = "7"
