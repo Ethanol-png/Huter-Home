@@ -44,6 +44,7 @@ hu-checkup = { path = "../../crates/hu-checkup" }
 hu-cleaner = { path = "../../crates/hu-cleaner" }
 hu-core.workspace = true
 hu-deepclean = { path = "../../crates/hu-deepclean" }
+hu-hijack = { path = "../../crates/hu-hijack" }
 hu-quarantine = { path = "../../crates/hu-quarantine" }
 hu-router = { path = "../../crates/hu-router" }
 hu-scan = { path = "../../crates/hu-scan" }

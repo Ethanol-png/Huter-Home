@@ -4,6 +4,7 @@ use hu_backup::record::LastBackupCheck;
 use hu_checkup::Browsers;
 use hu_cleaner::Locations;
 use hu_core::{Check, Finding, run_checks};
+use hu_hijack::HijackCheck;
 use hu_sysinfo::battery::BatteryCheck;
 use hu_sysinfo::devices::DevicesCheck;
 use hu_sysinfo::drives::{DriveHealthCheck, FreeSpaceCheck};
@@ -31,6 +32,10 @@ impl Checks {
             });
         let mut checks = hu_checkup::checks(&probe, browsers);
         checks.push(Box::new(crate::modules::scan::LastScanCheck));
+        let hosts = Locations::of_this_pc()
+            .windows
+            .map(|windows| windows.join("System32").join("drivers").join("etc").join("hosts"));
+        checks.push(Box::new(HijackCheck { probe: Arc::clone(&probe), hosts }));
         checks.push(Box::new(DriveHealthCheck(Arc::clone(&probe))));
         checks.push(Box::new(FreeSpaceCheck(Arc::clone(&probe))));
         checks.push(Box::new(DevicesCheck(Arc::clone(&probe))));
