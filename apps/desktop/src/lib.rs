@@ -5,7 +5,15 @@
 //! in `capabilities/`.
 
 pub mod checks;
+pub mod folders;
+pub mod jobs;
 pub mod modules;
+
+use hu_cleaner::duplicates::Duplicates;
+use hu_cleaner::junk::Preview;
+use hu_cleaner::large::LargeFiles;
+
+use modules::clean::Shown;
 
 macro_rules! commands {
     ($($module:ident :: $name:ident),* $(,)?) => {
@@ -31,6 +39,10 @@ pub fn configure_with<R: tauri::Runtime>(
 ) -> tauri::Builder<R> {
     builder
         .manage(checks::Checks::all())
+        .manage(jobs::Jobs::default())
+        .manage(Shown::<Preview>::default())
+        .manage(Shown::<LargeFiles>::default())
+        .manage(Shown::<Duplicates>::default())
         .manage(modules::drive::Drives::default())
         .manage(modules::backup::Backups::new(backup_record))
         .manage(modules::shred::Shredder::default())

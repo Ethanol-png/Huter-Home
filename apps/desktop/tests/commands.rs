@@ -60,3 +60,61 @@ fn another_window_may_not_call_the_app() {
     let error = call("other", "dashboard", json!({ "language": "en" })).unwrap_err();
     assert!(error.to_string().contains("not allowed"), "{error}");
 }
+
+/// Every command of the Protect, Clean and Undo screens, with harmless input.
+/// A misspelled argument or a missing permission shows up here on any system.
+#[test]
+fn the_pc_commands_can_be_called_and_change_nothing_by_themselves() {
+    let progress = "__CHANNEL__:7";
+    let look = [
+        ("junk_find", json!({ "language": "en", "progress": progress })),
+        ("places", json!({})),
+        ("startup_items", json!({})),
+        ("speed_results", json!({})),
+        ("changes", json!({ "language": "en" })),
+    ];
+    for (command, body) in look {
+        let answer = call("main", command, body);
+        if cfg!(windows) {
+            assert!(answer.is_ok(), "{command}: {answer:?}");
+        } else {
+            let message = answer.unwrap_err().to_string();
+            assert!(message.contains("Windows"), "{command}: {message}");
+        }
+    }
+    call("main", "job_stop", json!({})).unwrap();
+
+    // Without a preview there is nothing that could be named, and made-up names
+    // lead nowhere.
+    let batch = "00000000deadbeef";
+    let refused = [
+        ("junk_files", json!({ "group": "user-temp", "from": 0 }), "first"),
+        ("junk_clean", json!({ "choices": [], "progress": progress }), "first"),
+        ("large_files_find", json!({ "place": "no such place", "progress": progress }), ""),
+        ("large_files_remove", json!({ "chosen": [0], "progress": progress }), "first"),
+        ("duplicates_find", json!({ "place": "../..", "progress": progress }), ""),
+        (
+            "duplicates_remove",
+            json!({ "choices": [{ "set": 0, "copies": [0] }], "progress": progress }),
+            "first",
+        ),
+        ("disk_map", json!({ "place": "/", "progress": progress }), ""),
+        (
+            "startup_switch",
+            json!({ "source": "user-run", "name": "no such app", "enabled": false }),
+            "",
+        ),
+        ("change_undo", json!({ "id": "1", "language": "en" }), ""),
+        ("held_files", json!({ "batch": batch }), ""),
+        ("held_restore", json!({ "batch": batch, "keepBoth": false }), ""),
+        ("held_delete", json!({ "batch": batch }), ""),
+        ("held_delete", json!({ "batch": "../../Documents" }), "sixteen"),
+        ("open_settings", json!({ "check": "https://example.com" }), "no settings page"),
+    ];
+    for (command, body, reason) in refused {
+        let message = call("main", command, body).unwrap_err().to_string();
+        assert!(message.contains(reason), "{command}: {message}");
+        assert!(!message.contains("not allowed"), "{command} has no permission: {message}");
+        assert!(!message.contains("missing required key"), "{command}: {message}");
+    }
+}

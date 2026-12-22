@@ -2,6 +2,12 @@
 //! the work belongs in the module's own crate.
 
 pub mod backup;
+pub mod clean;
 pub mod drive;
+pub mod files;
 pub mod overview;
+pub mod protect;
 pub mod shred;
+pub mod speed;
+pub mod startup;
+pub mod undo;

@@ -1,0 +1,54 @@
+name: PC tools on Windows
+
+# What unit tests can't show: the checks on a real Windows, sign-ins in real
+# browsers after a clean, and how closely the speed test repeats.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - crates/hu-checkup/**
+      - crates/hu-cleaner/**
+      - crates/hu-sysinfo/**
+      - .github/workflows/pc-tools.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pc-tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  windows:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows Server, os: windows-latest }
+          - { name: Windows 11 (ARM), os: windows-11-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Build
+        run: cargo build --release --locked --examples -p hu-checkup -p hu-cleaner -p hu-sysinfo
+      - name: What the checks say
+        run: ./target/release/examples/this_pc
+      - name: Drives and startup items
+        run: ./target/release/examples/drives_and_startup
+      - name: Sign-ins survive a clean
+        run: ./target/release/examples/real_browsers --yes
+      # Shared runners are noisy, so this only shows how far apart two runs are.
+      - name: Speed test, twice
+        run: ./target/release/examples/speed

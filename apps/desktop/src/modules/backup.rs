@@ -27,11 +27,9 @@ use hu_vault::{
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, ipc::Channel};
 
-use super::drive::{Answer, LOCK_AFTER, NewDrive, Problem, Unlock, lock, now, work};
+use crate::folders::IDENTIFIER;
 
-/// Must match `identifier` in `tauri.conf.json`: the uninstaller offers to
-/// delete the folder with this name.
-const IDENTIFIER: &str = "io.github.ethanol-png.huter-home";
+use super::drive::{Answer, LOCK_AFTER, NewDrive, Problem, Unlock, lock, now, work};
 
 /// Where this PC keeps its note about backups: folders, place and last date.
 pub fn record_file() -> Option<PathBuf> {
