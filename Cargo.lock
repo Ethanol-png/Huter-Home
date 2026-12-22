@@ -2352,6 +2352,7 @@ dependencies = [
  "hu-checkup",
  "hu-cleaner",
  "hu-core",
+ "hu-deepclean",
  "hu-sysinfo",
  "hu-vault",
  "open",

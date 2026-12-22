@@ -39,8 +39,6 @@ pub struct Item {
     pub fix: Fix,
     /// Which words to show.
     pub text: TextRef,
-    /// A name that isn't words, such as a start-up item's.
-    pub subject: Option<String>,
     pub browser: Option<hu_cleaner::browsers::Profile>,
     /// Files, apps or whatever is counted.
     pub count: u64,
@@ -63,7 +61,6 @@ impl Item {
             step,
             fix,
             text: text.into(),
-            subject: None,
             browser: None,
             count: 0,
             bytes: 0,

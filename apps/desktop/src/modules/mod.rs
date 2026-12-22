@@ -3,6 +3,7 @@
 
 pub mod apps;
 pub mod clean;
+pub mod deep;
 pub mod drive;
 pub mod files;
 pub mod overview;

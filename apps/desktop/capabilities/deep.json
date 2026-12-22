@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "deep",
+  "description": "Deep Clean: scans, does what the person ticked, keeps a way back and brings it all back on request.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-deep-find",
+    "allow-deep-files",
+    "allow-deep-apply",
+    "allow-deep-pause",
+    "allow-deep-skip",
+    "allow-deep-stop",
+    "allow-deep-keep-going",
+    "allow-deep-save",
+    "allow-deep-forget-saved",
+    "allow-deep-report",
+    "allow-deep-undo-all"
+  ]
+}

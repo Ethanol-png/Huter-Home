@@ -1,0 +1,320 @@
+//! Deep Clean: one scan, one review, one click, and a way back. The work is in
+//! `hu-deepclean`; this puts the steps together and keeps what has to be kept.
+
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::SystemTime;
+
+use hu_cleaner::holding::IfTaken;
+use hu_cleaner::junk::Line;
+use hu_cleaner::{BatchId, rules};
+use hu_core::{Catalog, Finding, Overview, PlainWords};
+use hu_deepclean::steps::{Emptying, Health, Junk, Startups, ThisBin};
+use hu_deepclean::{Choice, Engine, History, Item, Progress, Review, Row, Saved, Step, Switches};
+use hu_sysinfo::list_file::ListFile;
+use hu_sysinfo::startup::list_this_pc;
+use serde::{Deserialize, Serialize};
+use tauri::State;
+use tauri::ipc::Channel;
+use time::OffsetDateTime;
+
+use crate::checks::Checks;
+use crate::folders::{self, Cleaner};
+use crate::jobs::{Jobs, background, send};
+
+/// A review this old no longer says what is on the PC.
+const STALE: time::Duration = time::Duration::hours(24);
+
+#[derive(Clone, Default)]
+pub struct Deep(Arc<Shared>);
+
+#[derive(Default)]
+struct Shared {
+    /// The last scan, until it is applied.
+    scan: Mutex<Option<Scan>>,
+    switches: Switches,
+}
+
+struct Scan {
+    engine: Engine,
+    review: Review,
+    /// What the health step saw last.
+    findings: Arc<Mutex<Vec<Finding>>>,
+}
+
+impl Deep {
+    fn scan(&self) -> std::sync::MutexGuard<'_, Option<Scan>> {
+        self.0.scan.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "deep/"))]
+pub struct DeepItemView {
+    #[serde(flatten)]
+    pub item: Item,
+    pub words: PlainWords,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "deep/"))]
+pub struct DeepFound {
+    pub items: Vec<DeepItemView>,
+    /// The scan was stopped or a part of it failed.
+    pub incomplete: bool,
+    /// Set if ticks the person saved then have been put back.
+    #[serde(with = "time::serde::rfc3339::option")]
+    #[cfg_attr(feature = "bindings", ts(type = "string | null"))]
+    pub saved_at: Option<OffsetDateTime>,
+}
+
+/// What a Deep Clean did. The last one is kept.
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "deep/"))]
+pub struct DeepReport {
+    #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(feature = "bindings", ts(type = "string"))]
+    pub at: OffsetDateTime,
+    pub rows: Vec<Row>,
+    pub count: u64,
+    pub bytes: u64,
+    pub left_alone: u64,
+    pub stopped: bool,
+    /// The health score before and after, if it could be worked out.
+    pub score_before: Option<u8>,
+    pub score_after: Option<u8>,
+    /// The way back.
+    pub batches: Vec<BatchId>,
+    pub changes: Vec<String>,
+}
+
+#[derive(Default, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "deep/"))]
+pub struct DeepUndone {
+    pub files: u64,
+    /// Files and settings that couldn't be put back.
+    pub left: u64,
+    pub settings: u64,
+}
+
+fn saved_file() -> Option<ListFile<Saved>> {
+    Some(ListFile::new(folders::data()?.join("deep-saved.json"), 1))
+}
+
+fn report_file() -> Option<ListFile<DeepReport>> {
+    Some(ListFile::new(folders::data()?.join("deep-report.json"), 1))
+}
+
+fn engine(checks: Checks, findings: Arc<Mutex<Vec<Finding>>>) -> Result<Engine, String> {
+    let Cleaner { locations, guard, holding } = Cleaner::of_this_pc()?;
+    let [junk, browser_data] =
+        Junk::split(rules::all(&locations), Arc::new(guard), Arc::new(holding), SystemTime::now);
+    let startups = Startups::new(
+        Box::new(|| {
+            list_this_pc().map_err(|error| format!("Hüter can't read what starts: {error}"))
+        }),
+        Box::new(|source, name| super::startup::switch(source, name, false)),
+    );
+    let health = Health::new(Box::new(move || {
+        let found = checks.run();
+        findings.lock().unwrap_or_else(PoisonError::into_inner).clone_from(&found);
+        Ok(found)
+    }));
+    let steps: Vec<Box<dyn Step>> = vec![
+        Box::new(startups),
+        Box::new(junk),
+        Box::new(browser_data),
+        Box::new(Emptying::new(ThisBin)),
+        Box::new(health),
+    ];
+    let history = folders::data().map(|data| History::new(data.join("deep-times.json")));
+    Ok(Engine::new(steps, history))
+}
+
+fn score(findings: &Mutex<Vec<Finding>>) -> Option<u8> {
+    Overview::from_findings(&findings.lock().unwrap_or_else(PoisonError::into_inner)).score
+}
+
+/// Scans. Changes nothing.
+#[tauri::command]
+pub async fn deep_find(
+    language: String,
+    progress: Channel<Progress>,
+    deep: State<'_, Deep>,
+    jobs: State<'_, Jobs>,
+    checks: State<'_, Checks>,
+) -> Result<DeepFound, String> {
+    let deep = deep.inner().clone();
+    let checks = checks.inner().clone();
+    jobs.run(move |_| {
+        let catalog = Catalog::load(&language).map_err(|e| e.to_string())?;
+        *deep.scan() = None;
+        let findings = Arc::default();
+        let mut engine = engine(checks, Arc::clone(&findings))?;
+        let saved = saved_file().and_then(|file| file.read().ok()?.pop());
+        let review = engine.find(&deep.0.switches, saved.as_ref(), &|now| {
+            send(&progress, now.clone());
+        });
+        let found = DeepFound {
+            items: review
+                .items
+                .iter()
+                .map(|item| DeepItemView { words: catalog.words(&item.text), item: item.clone() })
+                .collect(),
+            incomplete: review.incomplete,
+            saved_at: saved.map(|saved| saved.at),
+        };
+        *deep.scan() = Some(Scan { engine, review, findings });
+        Ok(found)
+    })
+    .await
+}
+
+const PAGE: usize = 100;
+
+/// One page of an item's files, biggest first.
+#[tauri::command]
+pub async fn deep_files(
+    key: String,
+    from: usize,
+    deep: State<'_, Deep>,
+) -> Result<Vec<Line>, String> {
+    let scan = deep.scan();
+    let scan = scan.as_ref().ok_or("Scan first.")?;
+    Ok(scan.engine.files(&key, from, PAGE))
+}
+
+/// Does what the person ticked, and nothing else.
+#[tauri::command]
+pub async fn deep_apply(
+    choices: Vec<Choice>,
+    progress: Channel<Progress>,
+    deep: State<'_, Deep>,
+    jobs: State<'_, Jobs>,
+) -> Result<DeepReport, String> {
+    let deep = deep.inner().clone();
+    jobs.run(move |_| {
+        // Taken, so that one scan can't be applied twice.
+        let mut scan = deep.scan().take().ok_or("Scan first.")?;
+        if OffsetDateTime::now_utc() - scan.review.at > STALE {
+            return Err("This scan is more than a day old. Scan again.".to_owned());
+        }
+        let score_before = score(&scan.findings);
+        scan.findings.lock().unwrap_or_else(PoisonError::into_inner).clear();
+        let done = scan.engine.apply(&scan.review, &choices, &deep.0.switches, &|now| {
+            send(&progress, now.clone());
+        });
+        let report = DeepReport {
+            at: OffsetDateTime::now_utc(),
+            rows: done.rows,
+            count: done.count,
+            bytes: done.bytes,
+            left_alone: done.left_alone,
+            stopped: done.stopped,
+            score_before,
+            // Empty, so `None`, if the checks didn't run again.
+            score_after: score(&scan.findings),
+            batches: done.batches,
+            changes: done.changes,
+        };
+        // The files and settings have their own lines in the undo history, so
+        // not keeping the report loses no way back.
+        let _ = report_file().map(|file| file.write(std::slice::from_ref(&report)));
+        let _ = saved_file().map(|file| file.clear());
+        Ok(report)
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn deep_pause(paused: bool, deep: State<'_, Deep>) {
+    deep.0.switches.pause(paused);
+}
+
+#[tauri::command]
+pub fn deep_skip(deep: State<'_, Deep>) {
+    deep.0.switches.skip();
+}
+
+#[tauri::command]
+pub fn deep_stop(deep: State<'_, Deep>) {
+    deep.0.switches.stop();
+}
+
+/// Whether to go on while a game or a film fills the screen.
+#[tauri::command]
+pub fn deep_keep_going(keep_going: bool, deep: State<'_, Deep>) {
+    deep.0.switches.keep_going_during_games(keep_going);
+}
+
+/// Keeps the ticks for later.
+#[tauri::command]
+pub async fn deep_save(choices: Vec<Choice>, deep: State<'_, Deep>) -> Result<(), String> {
+    let deep = deep.inner().clone();
+    background(move || {
+        let saved = deep.scan().as_ref().ok_or("Scan first.")?.engine.save(&choices);
+        saved_file()
+            .ok_or("This only works on Windows so far.")?
+            .write(&[saved])
+            .map_err(|error| format!("Hüter couldn't keep your choices: {error}"))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn deep_forget_saved() -> Result<(), String> {
+    background(|| match saved_file() {
+        Some(file) => file.clear().map_err(|error| format!("They're still there: {error}")),
+        None => Ok(()),
+    })
+    .await
+}
+
+/// The last Deep Clean on this PC, if any.
+#[tauri::command]
+pub async fn deep_report() -> Result<Option<DeepReport>, String> {
+    background(|| match report_file() {
+        Some(file) => file
+            .read()
+            .map(|mut reports| reports.pop())
+            .map_err(|error| format!("Hüter can't read the last report: {error}")),
+        None => Ok(None),
+    })
+    .await
+}
+
+/// Puts back every file and setting of the last Deep Clean that still can be.
+#[tauri::command]
+pub async fn deep_undo_all(jobs: State<'_, Jobs>) -> Result<DeepUndone, String> {
+    jobs.run(|_| {
+        let file = report_file().ok_or("This only works on Windows so far.")?;
+        let report = file
+            .read()
+            .map_err(|error| format!("Hüter can't read the last report: {error}"))?
+            .pop()
+            .ok_or("There is no Deep Clean to undo.")?;
+        let holding = Cleaner::of_this_pc()?.holding;
+        let mut undone = DeepUndone::default();
+        for batch in report.batches {
+            match holding.restore(batch, None, IfTaken::Skip) {
+                Ok(restored) => {
+                    undone.files += restored.files;
+                    undone.left += restored.skipped.len() as u64;
+                }
+                // Already brought back, or deleted for good.
+                Err(_) => undone.left += 1,
+            }
+        }
+        for change in report.changes {
+            match super::undo::undo_change(&change) {
+                Ok(()) => undone.settings += 1,
+                Err(_) => undone.left += 1,
+            }
+        }
+        Ok(undone)
+    })
+    .await
+}

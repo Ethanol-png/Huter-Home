@@ -45,9 +45,9 @@ impl Step for Startups {
                     Risk::Medium,
                     UndoSupport::Full,
                 );
-                let mut item =
-                    Item::new(key, StepId::Startup, fix, TextRef::new("deep.startup-slow"));
-                item.subject = Some(readable_name(&found.name).to_owned());
+                let text =
+                    TextRef::new("deep.startup-slow").with("app", readable_name(&found.name));
+                let mut item = Item::new(key, StepId::Startup, fix, text);
                 item.count = 1;
                 item
             })

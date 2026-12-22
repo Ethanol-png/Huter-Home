@@ -1,6 +1,6 @@
 //! What the progress screen shows.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::StepId;
 
@@ -15,7 +15,7 @@ pub enum Paused {
     Busy,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "kebab-case")]
 #[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[cfg_attr(feature = "bindings", ts(export, export_to = "deep/", rename = "DeepState"))]
@@ -30,7 +30,7 @@ pub enum State {
     },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[cfg_attr(feature = "bindings", ts(export, export_to = "deep/", rename = "DeepRow"))]
 pub struct Row {
