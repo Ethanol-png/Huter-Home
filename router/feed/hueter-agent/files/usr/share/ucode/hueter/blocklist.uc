@@ -18,7 +18,7 @@ import { exception, parse_drop, without } from 'hueter.nets';
 const SOURCE = 'https://www.spamhaus.org/drop';
 const KEPT = '/etc/hueter/blocklist';	// flash: survives a restart
 const STATE = `${KEPT}/state.json`;
-const WORK = '/tmp/hueter-blocklist';	// memory
+const WORK = '/var/run/hueter-blocklist';	// memory; only root can write there
 const DAY = 86400, RETRY = 3600, MOST_BYTES = 4 * 1024 * 1024;
 
 let loaded = null;
