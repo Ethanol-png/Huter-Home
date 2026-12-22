@@ -69,6 +69,7 @@ fn the_pc_commands_can_be_called_and_change_nothing_by_themselves() {
     let look = [
         ("junk_find", json!({ "language": "en", "progress": progress })),
         ("places", json!({})),
+        ("apps_installed", json!({})),
         ("startup_items", json!({})),
         ("speed_results", json!({})),
         ("changes", json!({ "language": "en" })),
@@ -104,6 +105,10 @@ fn the_pc_commands_can_be_called_and_change_nothing_by_themselves() {
             json!({ "source": "user-run", "name": "no such app", "enabled": false }),
             "",
         ),
+        ("app_uninstall", json!({ "id": "user/no such app" }), ""),
+        ("app_is_installed", json!({}), "first"),
+        ("app_leftovers", json!({ "progress": progress }), "first"),
+        ("app_leftovers_remove", json!({ "chosen": [0], "progress": progress }), "first"),
         ("change_undo", json!({ "id": "1", "language": "en" }), ""),
         ("held_files", json!({ "batch": batch }), ""),
         ("held_restore", json!({ "batch": batch, "keepBoth": false }), ""),

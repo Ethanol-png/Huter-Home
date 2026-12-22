@@ -184,6 +184,14 @@ means = "Copies moved out of the way: {files}. One of each stayed where it was."
 title = "Removed big files"
 means = "Files moved out of the way: {files}."
 
+["clean.done.leftovers"]
+title = "Cleared up after a removed app"
+means = "Files moved out of the way: {files}."
+
+["clean.done.app-key"]
+title = "Removed the settings {app} left behind"
+means = "The registry key {key} is gone. Undo writes it back as it was."
+
 ["clean.done.startup-off"]
 title = "{app} no longer starts with Windows"
 means = "The app itself is still there and works as before."
