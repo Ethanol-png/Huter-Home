@@ -1,0 +1,308 @@
+// A made-up PC for looking at the screens in a browser. The app never loads
+// this file. Nothing here touches a real file.
+import type { PlainWords } from '../bindings/PlainWords';
+import type { Change } from '../bindings/pc/Change';
+import type { DuplicateSet } from '../bindings/pc/DuplicateSet';
+import type { JunkFound } from '../bindings/pc/JunkFound';
+import type { JunkGroupView } from '../bindings/pc/JunkGroupView';
+import type { LargeFile } from '../bindings/pc/LargeFile';
+import type { MapFolder } from '../bindings/pc/MapFolder';
+import type { MovedView } from '../bindings/pc/MovedView';
+import type { SpeedRun } from '../bindings/pc/SpeedRun';
+import type { SpeedView } from '../bindings/pc/SpeedView';
+import type { Startup } from '../bindings/pc/Startup';
+import type { PcApi, Report } from './api';
+
+const MB = 1024 ** 2;
+const GB = 1024 ** 3;
+const HOME = 'C:\\Users\\sam';
+
+let stopped = false;
+
+/** Takes a moment, so that the progress can be seen. */
+async function work(report: Report, files: number, bytes: number, known: boolean) {
+  stopped = false;
+  const steps = 8;
+  for (let step = 1; step <= steps && !stopped; step += 1) {
+    await new Promise((done) => setTimeout(done, 60));
+    report({
+      files: Math.round((files * step) / steps),
+      bytes: Math.round((bytes * step) / steps),
+      total_files: known ? files : null,
+      total_bytes: known ? bytes : null,
+    });
+  }
+}
+
+const words = (title: string, means: string): PlainWords => ({
+  title,
+  means,
+  label: null,
+  short: null,
+  will_do: null,
+  button: null,
+});
+
+function group(
+  rule: string,
+  title: string,
+  means: string,
+  folder: string,
+  items: number,
+  bytes: number,
+  more: Partial<JunkGroupView> = {},
+): JunkGroupView {
+  const browser = more.browser;
+  return {
+    key: browser ? `${rule}:${browser.browser}:${browser.name}` : rule,
+    rule,
+    words: words(title, means),
+    folder,
+    items,
+    bytes,
+    browser: null,
+    pre_ticked: false,
+    needs_admin: false,
+    caution: null,
+    blocked: null,
+    unreadable_folders: 0,
+    ...more,
+  };
+}
+
+const chrome = { browser: 'chrome', name: 'Default' } as const;
+const edge = { browser: 'edge', name: 'Default' } as const;
+const CHROME = `${HOME}\\AppData\\Local\\Google\\Chrome\\User Data\\Default`;
+const EDGE = `${HOME}\\AppData\\Local\\Microsoft\\Edge\\User Data\\Default`;
+
+const junk: JunkFound = {
+  groups: [
+    group('user-temp', 'Temporary files', "Files that apps left behind and haven't touched for a week.", `${HOME}\\AppData\\Local\\Temp`, 1204, 2.3 * GB, { pre_ticked: true }),
+    group('app-crash-dumps', 'App crash records', 'Snapshots of apps that crashed. They only help if someone is looking into a crash for you.', `${HOME}\\AppData\\Local\\CrashDumps`, 3, 412 * MB, { pre_ticked: true, caution: 'helps-diagnose-crashes' }),
+    group('thumbnails', 'Picture previews', 'Small previews of your pictures and videos. The originals stay. Folders open more slowly until Windows has made them again.', `${HOME}\\AppData\\Local\\Microsoft\\Windows\\Explorer`, 14, 96 * MB, { caution: 'slower-at-first' }),
+    group('browser-cache', 'Saved website files', 'Pictures and pages kept so that websites open faster. You stay signed in. Sites load more slowly the first time.', `${CHROME}\\Cache`, 2310, 860 * MB, { browser: chrome, caution: 'slower-at-first' }),
+    group('browser-cookies', 'Cookies', 'Signs you out of every website in this browser. Saved passwords stay.', `${CHROME}\\Network`, 1, 4 * MB, { browser: chrome, caution: 'signs-you-out' }),
+    group('browser-history', 'Browsing history', 'The list of sites you visited, and the suggestions made from it. Bookmarks and passwords stay.', CHROME, 1, 9 * MB, { browser: chrome, caution: 'loses-browsing-record' }),
+    group('browser-cache', 'Saved website files', 'Pictures and pages kept so that websites open faster. You stay signed in. Sites load more slowly the first time.', `${EDGE}\\Cache`, 640, 210 * MB, { browser: edge, caution: 'slower-at-first', blocked: { why: 'browser-running' } }),
+  ],
+  recycle_bin: { items: 37, bytes: 1.4 * GB },
+};
+
+const large: LargeFile[] = [
+  [`${HOME}\\Videos\\Holiday 2024\\GX010042.MP4`, 11.8 * GB, true],
+  [`${HOME}\\Downloads\\ubuntu-26.04-desktop-amd64.iso`, 6.1 * GB, true],
+  ['C:\\Windows\\MEMORY.DMP', 3.9 * GB, false],
+  [`${HOME}\\Documents\\Backup of old laptop.zip`, 2.7 * GB, true],
+  [`${HOME}\\Pictures\\Photos 2019.zip`, 1.2 * GB, true],
+].map(([path, bytes, can_be_picked]) => ({
+  path: path as string,
+  bytes: bytes as number,
+  bytes_on_disk: bytes as number,
+  can_be_picked: can_be_picked as boolean,
+}));
+
+const copies = (bytes_each: number, ...paths: string[]): DuplicateSet => ({
+  bytes_each,
+  copies: paths.map((path, index) => ({ path, modified: 1_760_000_000 + index * 86_400, likely_original: index === 0 })),
+});
+
+const duplicates: DuplicateSet[] = [
+  copies(1.2 * GB, `${HOME}\\Pictures\\Photos 2019.zip`, `${HOME}\\Downloads\\Photos 2019.zip`),
+  copies(48 * MB, `${HOME}\\Pictures\\2023\\IMG_2204.HEIC`, `${HOME}\\Desktop\\IMG_2204.HEIC`, `${HOME}\\Desktop\\new folder\\IMG_2204 (1).HEIC`),
+];
+
+const folder = (name: string, bytes: number, folders: MapFolder[] = []): MapFolder => ({
+  name,
+  bytes,
+  files: Math.round(bytes / (3 * MB)),
+  folders,
+  unreadable_folders: 0,
+});
+
+const map: MapFolder[] = [
+  {
+    ...folder('C:\\', 214 * GB, [
+      folder('Users', 121 * GB, [folder('sam', 118 * GB, [folder('Videos', 61 * GB), folder('Pictures', 24 * GB), folder('AppData', 19 * GB)])]),
+      folder('Program Files', 48 * GB, [folder('Games', 31 * GB), folder('Office', 6 * GB)]),
+      folder('Windows', 37 * GB, [folder('WinSxS', 12 * GB), folder('System32', 9 * GB)]),
+    ]),
+    unreadable_folders: 3,
+  },
+];
+
+let startup: Startup = {
+  last_start_ms: 41_000,
+  not_measured: null,
+  items: [
+    { source: 'user-run', name: 'Teams', command: `"${HOME}\\AppData\\Local\\Teams\\Teams.exe" --background`, enabled: true, needs_admin: false, slowed_by_ms: 8200 },
+    { source: 'user-run', name: 'Spotify', command: `${HOME}\\AppData\\Roaming\\Spotify\\Spotify.exe --autostart`, enabled: true, needs_admin: false, slowed_by_ms: 3100 },
+    { source: 'user-folder', name: 'Notes.lnk', command: `${HOME}\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Notes.lnk`, enabled: false, needs_admin: false, slowed_by_ms: null },
+    { source: 'pc-run', name: 'SecurityHealth', command: 'C:\\Windows\\System32\\SecurityHealthSystray.exe', enabled: true, needs_admin: true, slowed_by_ms: null },
+  ],
+};
+
+const run = (at: string, factor: number): SpeedRun => ({
+  at,
+  cpu: { one_core: 82_600 * factor, all_cores: 610_000 * factor, lost_when_hot: 6 },
+  memory: { read_gb_per_s: 24.1 * factor, delay_ns: 84 / factor },
+  disks: [{ volume: 'C:', read_mb_per_s: 3400 * factor, write_mb_per_s: 2100 * factor, random_reads_per_s: 14_200 * factor, random_writes_per_s: 38_000 * factor }],
+});
+
+let speed: SpeedView = {
+  runs: [run('2026-10-02T09:12:00Z', 1.02), run('2026-11-14T18:40:00Z', 0.99), run('2026-12-20T20:05:00Z', 1)],
+  slower: [],
+  not_tested: [],
+};
+
+let changes: Change[] = [
+  {
+    id: '0000694a1c300000',
+    words: words('Cleaned up junk', 'Files moved out of the way: 1,198.'),
+    held: { batch: '0000694a1c300000', files: 1198, bytes: 2.1 * GB, until: '2026-12-27T20:10:00Z' },
+    at: '2026-12-20T20:10:00Z',
+    can_undo: true,
+  },
+  {
+    id: 'a1',
+    words: words('Notes no longer starts with Windows', 'The app itself is still there and works as before.'),
+    held: null,
+    at: '2026-12-18T08:30:00Z',
+    can_undo: true,
+  },
+];
+
+function hold(title: string, files: number, bytes: number): MovedView {
+  const batch = (0x694b_0000 + changes.length).toString(16).padStart(16, '0');
+  const now = Date.now();
+  changes = [
+    {
+      id: batch,
+      words: words(title, `Files moved out of the way: ${files}.`),
+      held: { batch, files, bytes, until: new Date(now + 7 * 86_400_000).toISOString() },
+      at: new Date(now).toISOString(),
+      can_undo: true,
+    },
+    ...changes,
+  ];
+  return { batch, files, bytes, stopped: false, left_alone: 0, examples: [] };
+}
+
+export const samplePc: PcApi = {
+  openSettings: async () => {
+    throw 'The sample can’t open Windows settings.';
+  },
+  stop: async () => {
+    stopped = true;
+  },
+
+  junkFind: async (report) => {
+    await work(report, 4173, 3.9 * GB, false);
+    return junk;
+  },
+  junkFiles: async (key, from) => {
+    const found = junk.groups.find((g) => g.key === key);
+    if (!found) return [];
+    const count = Math.min(100, found.items - from);
+    return Array.from({ length: count }, (_, i) => ({
+      id: junk.groups.indexOf(found) * 10_000 + from + i,
+      paths: [`${found.folder}\\file-${from + i + 1}.tmp`],
+      bytes: found.bytes / found.items,
+    }));
+  },
+  junkClean: async (choices, report) => {
+    let files = 0;
+    let bytes = 0;
+    for (const choice of choices) {
+      const found = junk.groups.find((g) => g.key === choice.group);
+      if (!found) continue;
+      const count = choice.ticked ? found.items - choice.differing.length : choice.differing.length;
+      files += count;
+      bytes += (found.bytes / found.items) * count;
+    }
+    await work(report, files, bytes, true);
+    const moved = hold('Cleaned up junk', files, bytes);
+    return {
+      ...moved,
+      left_alone: 1,
+      examples: [{ path: `${HOME}\\AppData\\Local\\Temp\\open.log`, reason: { why: 'in-use' } }],
+    };
+  },
+  recycleBinEmpty: async () => {
+    junk.recycle_bin = { items: 0, bytes: 0 };
+  },
+
+  places: async () => [
+    { id: 'own', folders: ['Desktop', 'Documents', 'Downloads', 'Pictures'].map((name) => `${HOME}\\${name}`) },
+    { id: 'C:', folders: ['C:\\'] },
+    { id: 'D:', folders: ['D:\\'] },
+  ],
+  largeFilesFind: async (_, report) => {
+    await work(report, 88_412, 90 * GB, false);
+    return { files: large, unreadable_folders: 0 };
+  },
+  largeFilesRemove: async (chosen, report) => {
+    const bytes = chosen.reduce((sum, index) => sum + (large[index]?.bytes ?? 0), 0);
+    await work(report, chosen.length, bytes, true);
+    return hold('Removed big files', chosen.length, bytes);
+  },
+  duplicatesFind: async (_, report) => {
+    await work(report, 902, 14 * GB, true);
+    return { sets: duplicates, unreadable_folders: 0, stopped: false };
+  },
+  duplicatesRemove: async (choices, report) => {
+    const files = choices.reduce((sum, choice) => sum + choice.copies.length, 0);
+    const bytes = choices.reduce((sum, choice) => sum + (duplicates[choice.set]?.bytes_each ?? 0) * choice.copies.length, 0);
+    await work(report, files, bytes, true);
+    return hold('Removed duplicate files', files, bytes);
+  },
+  diskMap: async (_, report) => {
+    await work(report, 311_204, 214 * GB, false);
+    return map;
+  },
+
+  startupItems: async () => startup,
+  startupSwitch: async (source, name, enabled) => {
+    startup = {
+      ...startup,
+      items: startup.items.map((item) => (item.source === source && item.name === name ? { ...item, enabled } : item)),
+    };
+    return startup;
+  },
+
+  speedResults: async () => speed,
+  speedTest: async (onPart) => {
+    stopped = false;
+    for (const part of [{ part: 'processor' }, { part: 'memory' }, { part: 'drive', volume: 'C:' }] as const) {
+      onPart(part);
+      await new Promise((done) => setTimeout(done, 250));
+      if (stopped) throw 'The test was stopped, so there is no result.';
+    }
+    speed = {
+      runs: [...speed.runs, run(new Date().toISOString(), 0.97)],
+      slower: [],
+      not_tested: [{ volume: 'E:', reason: "Hüter can't confirm that the drive is healthy" }],
+    };
+    return speed;
+  },
+  speedForget: async () => {
+    speed = { runs: [], slower: [], not_tested: [] };
+    return speed;
+  },
+
+  changes: async () => changes,
+  changeUndo: async (id) => {
+    changes = changes.map((change) => (change.id === id ? { ...change, can_undo: false } : change));
+    return changes;
+  },
+  heldFiles: async () => [`${HOME}\\AppData\\Local\\Temp\\setup\\one.tmp`, `${HOME}\\AppData\\Local\\Temp\\two.tmp`],
+  heldRestore: async (batch) => {
+    const held = changes.find((change) => change.id === batch)?.held;
+    changes = changes.filter((change) => change.id !== batch);
+    return { batch, files: held?.files ?? 0, bytes: held?.bytes ?? 0, stopped: false, left_alone: 0, examples: [] };
+  },
+  heldDelete: async (batch) => {
+    const held = changes.find((change) => change.id === batch)?.held;
+    changes = changes.filter((change) => change.id !== batch);
+    return held?.bytes ?? 0;
+  },
+};

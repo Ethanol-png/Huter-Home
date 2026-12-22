@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { FindingCard, Pill, StatusIcon } from '@huter/design-system';
+  import { Pill, StatusIcon } from '@huter/design-system';
 
   import { dashboard } from '../lib/dashboard.svelte';
+  import FindingItem from '../lib/FindingItem.svelte';
   import type { ModuleEntry } from '../lib/modules';
   import ScreenHeader from '../shell/ScreenHeader.svelte';
 
@@ -28,13 +29,7 @@
 {:else}
   <div class="page">
     {#each findings as finding (finding.id)}
-      <FindingCard
-        status={finding.status}
-        title={finding.words.title}
-        means={finding.words.means}
-        willDo={finding.words.will_do}
-        evidence={finding.evidence}
-      />
+      <FindingItem {finding} />
     {/each}
     <section>
       <h2>What belongs here</h2>

@@ -8,12 +8,14 @@
     title: string;
     means: string;
     willDo?: string | null;
+    /** The person does it, not Hüter. Changes the heading above `willDo`. */
+    byPerson?: boolean;
     evidence?: readonly { label: string; value: string }[];
     /** Buttons. */
-    actions?: Snippet;
+    actions?: Snippet | undefined;
   }
 
-  let { status, title, means, willDo, evidence = [], actions }: Props = $props();
+  let { status, title, means, willDo, byPerson = false, evidence = [], actions }: Props = $props();
 </script>
 
 <article>
@@ -23,7 +25,7 @@
     <h3>What this means</h3>
     <p>{means}</p>
     {#if willDo}
-      <h3>What we'll do</h3>
+      <h3>{byPerson ? 'What you can do' : "What we'll do"}</h3>
       <p>{willDo}</p>
     {/if}
     {#if evidence.length > 0}

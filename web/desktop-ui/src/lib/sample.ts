@@ -41,6 +41,9 @@ const good: FindingView[] = [
   finding('web', 'protect', 'protection', 'good', 'Web and scam filter', 'On for every device'),
   finding('scan', 'scan', 'protection', 'good', 'Last scan', 'Today 7:30 am, 0 threats'),
   finding('backup', 'drive', 'backups', 'good', 'Backup', 'Yesterday, encrypted'),
+  finding('clean.free-space', 'clean', 'device', 'good', 'Free space', 'C: has 212 GB free'),
+  finding('clean.drive-health', 'clean', 'device', 'good', 'Drive health', 'Good'),
+  finding('clean.speed', 'clean', 'device', 'good', 'PC speed', 'As fast as before'),
 ];
 
 const small: FindingView[] = [
@@ -48,6 +51,7 @@ const small: FindingView[] = [
   finding('apps', 'protect', 'updates', 'attention', 'App updates', '4 apps out of date', 'Update the 4 apps.'),
 ];
 
+const startup = finding('clean.startup', 'clean', 'device', 'info', 'Startup items', 'Teams: 8 s slower');
 const urgent = finding('defender-off', 'protect', 'protection', 'urgent', 'Real-time antivirus', 'Off', 'Turn Microsoft Defender back on.');
 const unknown = finding('firewall', 'network', 'network', 'unknown', 'Firewall', "Couldn't be read");
 
@@ -75,6 +79,6 @@ export function sampleDashboard(name: string): Dashboard {
     case 'urgent':
       return dashboard(49, 'needs-you', [urgent, ...good.slice(1), ...small]);
     default:
-      return dashboard(92, 'protected', [...good.slice(0, 3), ...small, ...good.slice(3)]);
+      return dashboard(92, 'protected', [...good.slice(0, 3), ...small, ...good.slice(3), startup]);
   }
 }
