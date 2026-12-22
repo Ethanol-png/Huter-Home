@@ -49,7 +49,7 @@ versions that several crates share.
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo test -p hu-core -p hu-cleaner -p hu-sysinfo -p hu-apps -p huter-desktop --features bindings   # rewrites the TypeScript types
+cargo test -p hu-core -p hu-cleaner -p hu-router -p hu-sysinfo -p hu-apps -p huter-desktop --features bindings   # rewrites the TypeScript types
 cargo deny --workspace check
 pnpm install
 pnpm check && pnpm test && pnpm build
