@@ -1,0 +1,33 @@
+[package]
+name = "hu-app-updates"
+description = "Finds newer versions of the installed apps and installs them, through Windows' own package manager"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Generates the TypeScript types the app uses.
+bindings = ["dep:ts-rs"]
+
+[dependencies]
+hu-core.workspace = true
+hu-fix.workspace = true
+serde.workspace = true
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com"] }
+windows-collections = "0.3"
+windows-core = "0.62"
+windows-future = "0.3"
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile = "3"
+
+[lints]
+workspace = true

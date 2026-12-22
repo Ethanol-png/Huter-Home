@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets'];
+const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
@@ -15,6 +15,8 @@ const RESULTS = [
   { path: 'scan', button: 'Start the scan', shows: 'invoice.pdf.exe' },
   { path: 'scan/secrets', button: 'Find secret files', shows: 'wallet backup.txt' },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
+  { path: 'clean/updates', button: null, shows: 'Notes' },
+  { path: 'protect', button: null, shows: 'Safe DNS' },
 ];
 
 async function expectNoProblems(tab: Page) {
@@ -63,7 +65,7 @@ test('the large text of a narrow window does not cut off a Deep Clean review', a
   expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-for (const path of ['', 'protect', 'undo', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets']) {
+for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

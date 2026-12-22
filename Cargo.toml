@@ -18,8 +18,16 @@ publish = false
 # Shared versions. A crate that needs something else lists it in its own
 # Cargo.toml, so that parallel work doesn't collide here.
 [workspace.dependencies]
+hu-app-updates = { path = "crates/hu-app-updates" }
+hu-breach = { path = "crates/hu-breach" }
 hu-core = { path = "crates/hu-core" }
+hu-defender = { path = "crates/hu-defender" }
+hu-dns = { path = "crates/hu-dns" }
+hu-fix = { path = "crates/hu-fix" }
+hu-ipc = { path = "crates/hu-ipc" }
+hu-settings = { path = "crates/hu-settings" }
 hu-update = { path = "crates/hu-update" }
+hueterd = { path = "crates/hueterd" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 thiserror = "2.0.21"

@@ -1,0 +1,164 @@
+//! Which change fixes which finding, and who makes it.
+//!
+//! The checks only read and know nothing of changes. This is where the two meet.
+
+use std::sync::{Arc, OnceLock};
+
+use hu_app_updates::{Recent, UpdateApp};
+use hu_core::{Finding, UndoRecord};
+use hu_fix::{Actions, Applied, Engine, Journal, Problem, Reach, Tell};
+use hu_ipc::Client;
+use serde_json::{Value, json};
+
+use crate::folders;
+
+/// A finding's text, the action that puts it right, and the action's one
+/// parameter, if it has one.
+type Row = (&'static str, &'static str, Option<(&'static str, &'static str)>);
+
+const SETTING: &str = "windows.safe-setting";
+const MY_SETTING: &str = "user.safe-setting";
+const DEFENDER: &str = "defender.turn-on";
+
+const FIXES: &[Row] = &[
+    ("checkup.advertising-id.on", MY_SETTING, Some(("setting", "advertising-id-off"))),
+    ("checkup.antivirus.off", DEFENDER, Some(("protection", "real-time"))),
+    ("checkup.antivirus.paused", DEFENDER, Some(("protection", "real-time"))),
+    ("checkup.autoplay.on", MY_SETTING, Some(("setting", "auto-play-off"))),
+    ("checkup.clipboard-sync.on", MY_SETTING, Some(("setting", "clipboard-sync-off"))),
+    ("checkup.cloud-protection.off", DEFENDER, Some(("protection", "cloud"))),
+    ("checkup.diagnostic-data.not-set", SETTING, Some(("setting", "less-diagnostic-data"))),
+    ("checkup.diagnostic-data.optional", SETTING, Some(("setting", "less-diagnostic-data"))),
+    ("checkup.driver-blocklist.off", SETTING, Some(("setting", "driver-blocklist"))),
+    ("checkup.firewall.off", "firewall.turn-on", None),
+    ("checkup.network-protection.off", DEFENDER, Some(("protection", "network-protection"))),
+    ("checkup.ransomware-shield.off", DEFENDER, Some(("protection", "ransomware-shield"))),
+    ("checkup.remote-desktop.on", SETTING, Some(("setting", "remote-desktop-off"))),
+    ("checkup.remote-desktop.weak", SETTING, Some(("setting", "remote-desktop-sign-in"))),
+    ("checkup.smartscreen.off", SETTING, Some(("setting", "smart-screen"))),
+    ("checkup.smb1.on", "windows.old-sharing-off", None),
+    ("checkup.uac.off", SETTING, Some(("setting", "permission-prompts"))),
+    ("checkup.uac.silent", SETTING, Some(("setting", "strong-prompts"))),
+    ("checkup.uac.weak", SETTING, Some(("setting", "strong-prompts"))),
+    ("checkup.unwanted-apps.off", DEFENDER, Some(("protection", "unwanted-apps"))),
+    ("checkup.virus-definitions.never", "defender.update-definitions", None),
+    ("checkup.virus-definitions.old", "defender.update-definitions", None),
+    ("checkup.windows-update.off", "windows-update.turn-on", None),
+    ("checkup.windows-update.paused", SETTING, Some(("setting", "resume-updates"))),
+];
+
+/// Findings that tell the person what to do, because Hüter can't or shouldn't.
+/// A test makes sure that every finding with advice is here or in [`FIXES`].
+pub const NEEDS_YOU: &[&str] = &[
+    "checkup.antivirus.other-old", // Another maker's antivirus.
+    "checkup.antivirus.unknown",
+    "checkup.app-permissions.count",
+    "checkup.drive-encryption.off", // The recovery key has to be saved first.
+    "checkup.drive-encryption.suspended",
+    "checkup.drive-encryption.waiting",
+    "checkup.exploit-protection.off", // It may be off for one old app.
+    "checkup.memory-integrity.not-running",
+    "checkup.memory-integrity.off", // Windows checks the drivers first.
+    "checkup.safe-browsing.off",    // Browsers guard this setting themselves.
+    "checkup.secure-boot-certificates.old",
+    "checkup.secure-boot.off",       // Only the PC's firmware can.
+    "checkup.tamper-protection.off", // Windows lets no app do it.
+    "checkup.windows-update.never",
+    "checkup.windows-update.old",
+    "checkup.windows-update.restart",
+    "checkup.windows-version.ended",
+    "checkup.windows-version.ending",
+    "checkup.windows-version.windows-10",
+];
+
+/// The action for a finding's text, with its parameters.
+pub fn fix_for(text: &str) -> Option<(&'static str, Value)> {
+    let (_, action, parameter) = FIXES.iter().find(|(id, ..)| *id == text)?;
+    Some((action, parameter.map_or(Value::Null, |(name, value)| json!({ name: value }))))
+}
+
+/// Everything the app can change, on its own or through the service.
+fn everything() -> &'static Actions {
+    static ACTIONS: OnceLock<Actions> = OnceLock::new();
+    ACTIONS.get_or_init(|| hueterd::actions().and(own_actions()))
+}
+
+/// Newer versions of the installed apps. One list for every screen.
+pub fn app_updates() -> Arc<Recent> {
+    static RECENT: OnceLock<Arc<Recent>> = OnceLock::new();
+    Arc::clone(RECENT.get_or_init(|| Arc::new(Recent::new(hu_app_updates::this_pc()))))
+}
+
+/// What the app does itself: the person's own settings and apps.
+fn own_actions() -> Actions {
+    hu_settings::actions(&hu_settings::this_pc()).with(UpdateApp(app_updates())).only(Reach::User)
+}
+
+/// Puts the offer of a fix on each finding that has one.
+pub fn attach(findings: Vec<Finding>) -> Vec<Finding> {
+    findings
+        .into_iter()
+        .map(|finding| {
+            let offer = fix_for(&finding.text.id)
+                .and_then(|(action, params)| everything().offer(action, &params).ok());
+            match offer {
+                Some(fix) => finding.with_fix(fix),
+                None => finding,
+            }
+        })
+        .collect()
+}
+
+/// The engine for the person's own settings. Their undo history is in the app's
+/// folder, and the service has its own.
+fn own() -> Result<&'static Engine, Problem> {
+    static ENGINE: OnceLock<Result<Engine, Problem>> = OnceLock::new();
+    ENGINE
+        .get_or_init(|| {
+            let folder = folders::data().ok_or(Problem::Unsupported)?;
+            let journal = Journal::open(folder.join("undo")).map_err(Problem::failed)?;
+            let engine = Engine::new(own_actions(), journal);
+            // A change that can't be sorted out now is still in the history.
+            let _ = engine.recover();
+            Ok(engine)
+        })
+        .as_ref()
+        .map_err(Clone::clone)
+}
+
+/// Makes a change, here or in the service. `None` means there was nothing to do.
+pub fn apply(
+    action: &str,
+    params: &Value,
+    finding: &str,
+    tell: Tell<'_>,
+) -> Result<Option<UndoRecord>, Problem> {
+    let is_own = own_actions().names().any(|name| name == action);
+    if !is_own {
+        return Client.apply_telling(action, params.clone(), finding, tell);
+    }
+    Ok(match own()?.apply_telling(action, params, finding, tell)? {
+        Applied::Changed(record) => Some(*record),
+        Applied::AlreadyDone => None,
+    })
+}
+
+/// The changes made here and by the service. The second part is a problem that
+/// kept some of them from being read.
+pub fn history() -> (Vec<UndoRecord>, Option<Problem>) {
+    let mut problem = None;
+    let mut all = Vec::new();
+    for list in [own().and_then(Engine::history), Client.history()] {
+        match list {
+            Ok(list) => all.extend(list),
+            Err(error) => problem = Some(error),
+        }
+    }
+    (all, problem)
+}
+
+/// Puts a change back. `anyway` also replaces a newer choice.
+pub fn undo(change: &str, anyway: bool) -> Result<UndoRecord, Problem> {
+    let own = own()?;
+    if own.entry(change).is_ok() { own.undo(change, anyway) } else { Client.undo(change, anyway) }
+}

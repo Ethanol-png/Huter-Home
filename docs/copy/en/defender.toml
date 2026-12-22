@@ -1,0 +1,164 @@
+# Words for the Microsoft Defender screen in crates/hu-defender.
+#
+# `defender.protection.*` and `defender.rule.*` describe a protection.
+# `defender.done.*` is what the undo history says after switching it on.
+
+["defender.protection.real-time"]
+title = "Watch files as they open"
+means = "Defender checks every file you open, save or download."
+
+["defender.protection.cloud"]
+title = "Ask about new files"
+means = "When Defender sees a file it doesn't know, it asks Microsoft. This finds new malware within minutes. Microsoft may get a copy of a suspicious program."
+
+["defender.protection.unwanted-apps"]
+title = "Block unwanted apps"
+means = "Stops adware and installers that bring other apps along."
+
+["defender.protection.network-protection"]
+title = "Block bad sites in every app"
+means = "Your browser warns about dangerous sites. This does the same for all other apps."
+
+["defender.protection.ransomware-shield"]
+title = "Ransomware shield"
+means = "Only apps that Defender trusts may change files in Documents, Pictures and your other personal folders. If an app you know can't save there, you can let it through."
+
+["defender.rule.unsafe-drivers"]
+title = "Keep unsafe drivers out"
+means = "No app can save a driver that attackers are known to use."
+
+["defender.rule.password-theft"]
+title = "Protect saved passwords"
+means = "No app can read passwords from the part of Windows that signs you in."
+
+["defender.rule.hidden-restart"]
+title = "No hiding in Windows events"
+means = "Stops a trick that malware uses to start again after every restart."
+
+["defender.rule.email-programs"]
+title = "No programs from email"
+means = "Programs and scripts that arrive by email don't start."
+
+["defender.rule.script-downloads"]
+title = "No programs from scripts"
+means = "Scripts can't start a program that they downloaded."
+
+["defender.rule.hidden-scripts"]
+title = "No disguised scripts"
+means = "Scripts that hide what they do don't run."
+
+["defender.rule.macros-in-windows"]
+title = "Keep macros inside documents"
+means = "Macros in Office documents can't reach into Windows."
+
+["defender.rule.office-starts-programs"]
+title = "Office starts no other programs"
+means = "Documents can't use Word, Excel or PowerPoint to start something else. Some add-ins need this."
+
+["defender.rule.office-saves-programs"]
+title = "Office saves no programs"
+means = "Documents can't use Office to put a program on this PC."
+
+["defender.rule.office-injects-code"]
+title = "Office stays in its own window"
+means = "Documents can't use Office to change other running programs."
+
+["defender.rule.mail-starts-programs"]
+title = "Outlook starts no other programs"
+means = "A message can't use Outlook to start something else."
+
+["defender.rule.pdf-starts-programs"]
+title = "PDFs start no programs"
+means = "A PDF can't use Adobe Reader to start something else."
+
+["defender.rule.usb-programs"]
+title = "No unknown programs from USB"
+means = "Programs on a USB stick only start if someone vouches for them with a signature, or if they are well known."
+
+["defender.rule.looks-like-ransomware"]
+title = "Stop what looks like ransomware"
+means = "Programs that look like ransomware don't run until they are known to be safe. This can hold up a new or rare app for a while."
+
+["defender.done.real-time"]
+title = "Turned the antivirus on"
+means = "Defender checks files as you open them. Hüter doesn't offer to turn this off again."
+
+["defender.done.cloud"]
+title = "Let Defender ask about new files"
+means = "Defender asks Microsoft about files it has never seen."
+
+["defender.done.unwanted-apps"]
+title = "Turned on blocking of unwanted apps"
+means = "Defender stops adware and installers that bring other apps along."
+
+["defender.done.network-protection"]
+title = "Turned on blocking of bad sites in every app"
+means = "Defender blocks known dangerous sites, not only in the browser."
+
+["defender.done.ransomware-shield"]
+title = "Turned the ransomware shield on"
+means = "Only apps that Defender trusts can change files in your personal folders."
+
+["defender.done.allow-app"]
+title = "Let {app} through the ransomware shield"
+means = "The app can save in your personal folders. Defender still scans it."
+
+["defender.done.definitions"]
+title = "Updated the list of known malware"
+means = "Defender got the newest list from Microsoft."
+
+["defender.done.rule.unsafe-drivers"]
+title = "Turned on: Keep unsafe drivers out"
+means = "No app can save a driver that attackers are known to use."
+
+["defender.done.rule.password-theft"]
+title = "Turned on: Protect saved passwords"
+means = "No app can read passwords from the part of Windows that signs you in."
+
+["defender.done.rule.hidden-restart"]
+title = "Turned on: No hiding in Windows events"
+means = "Stops a trick that malware uses to start again after every restart."
+
+["defender.done.rule.email-programs"]
+title = "Turned on: No programs from email"
+means = "Programs and scripts that arrive by email don't start."
+
+["defender.done.rule.script-downloads"]
+title = "Turned on: No programs from scripts"
+means = "Scripts can't start a program that they downloaded."
+
+["defender.done.rule.hidden-scripts"]
+title = "Turned on: No disguised scripts"
+means = "Scripts that hide what they do don't run."
+
+["defender.done.rule.macros-in-windows"]
+title = "Turned on: Keep macros inside documents"
+means = "Macros in Office documents can't reach into Windows."
+
+["defender.done.rule.office-starts-programs"]
+title = "Turned on: Office starts no other programs"
+means = "Documents can't use Word, Excel or PowerPoint to start something else. Some add-ins need this."
+
+["defender.done.rule.office-saves-programs"]
+title = "Turned on: Office saves no programs"
+means = "Documents can't use Office to put a program on this PC."
+
+["defender.done.rule.office-injects-code"]
+title = "Turned on: Office stays in its own window"
+means = "Documents can't use Office to change other running programs."
+
+["defender.done.rule.mail-starts-programs"]
+title = "Turned on: Outlook starts no other programs"
+means = "A message can't use Outlook to start something else."
+
+["defender.done.rule.pdf-starts-programs"]
+title = "Turned on: PDFs start no programs"
+means = "A PDF can't use Adobe Reader to start something else."
+
+["defender.done.rule.usb-programs"]
+title = "Turned on: No unknown programs from USB"
+means = "Programs on a USB stick only start if someone vouches for them with a signature, or if they are well known."
+
+["defender.done.rule.looks-like-ransomware"]
+title = "Turned on: Stop what looks like ransomware"
+means = "Programs that look like ransomware don't run until they are known to be safe. This can hold up a new or rare app for a while."

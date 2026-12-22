@@ -1,0 +1,34 @@
+[package]
+name = "huter-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+hu-fix = { path = "../crates/hu-fix" }
+hu-ipc = { path = "../crates/hu-ipc" }
+libfuzzer-sys = "0.4"
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["io-util", "rt", "test-util", "time"] }
+
+# Its own workspace, so that the app's build and tests never see it.
+[workspace]
+
+[[bin]]
+name = "request"
+path = "fuzz_targets/request.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "reply"
+path = "fuzz_targets/reply.rs"
+test = false
+doc = false
+bench = false

@@ -14,6 +14,7 @@
   import Speed from './Speed.svelte';
   import Startup from './Startup.svelte';
   import ThisPc from './ThisPc.svelte';
+  import Updates from './Updates.svelte';
 
   const PARTS = [
     { id: '', title: 'Deep Clean', screen: DeepClean },
@@ -25,6 +26,7 @@
     { id: 'startup', title: 'Startup items', screen: Startup },
     { id: 'speed', title: 'Speed test', screen: Speed },
     { id: 'this-pc', title: 'This PC', screen: ThisPc },
+    { id: 'updates', title: 'App updates', screen: Updates },
   ] as const;
 
   const GOES_TO: Record<string, string | undefined> = {
@@ -34,6 +36,7 @@
     'clean.drive-health': 'this-pc',
     'clean.battery': 'this-pc',
     'clean.devices': 'this-pc',
+    'updates.apps': 'updates',
   };
 
   const part = $derived(PARTS.find((p) => p.id === route.part) ?? PARTS[0]);
