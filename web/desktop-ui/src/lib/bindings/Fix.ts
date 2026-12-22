@@ -3,6 +3,7 @@ import type { ActionGroup } from "./ActionGroup";
 import type { Needs } from "./Needs";
 import type { Risk } from "./Risk";
 import type { UndoSupport } from "./UndoSupport";
+import type { JsonValue } from "./serde_json/JsonValue";
 
 /**
  * A change Hüter offers to make. It is only a description: nothing happens
@@ -10,9 +11,14 @@ import type { UndoSupport } from "./UndoSupport";
  */
 export type Fix = { 
 /**
- * Stable name of the action, such as `fix.firewall.turn-on`.
+ * Stable name of the action, such as `firewall.turn-on`.
  */
-id: string, group: ActionGroup, risk: Risk, undo: UndoSupport, needs: Needs, 
+id: string, 
+/**
+ * What the action needs to know, such as which app. Only the action itself
+ * understands it.
+ */
+params: JsonValue, group: ActionGroup, risk: Risk, undo: UndoSupport, needs: Needs, 
 /**
  * Bytes to download or free, when known.
  */
