@@ -60,5 +60,15 @@ fn an_old_app_is_updated() {
         .unwrap();
     assert!(matches!(applied, Applied::Changed(_)));
     assert!(this_pc().updates().unwrap().iter().all(|update| update.id != APP));
-    winget(&["uninstall", "--exact", "--id", APP, "--silent", "--disable-interactivity"]);
+    winget(&[
+        "uninstall",
+        "--exact",
+        "--id",
+        APP,
+        "--source",
+        "winget",
+        "--silent",
+        "--accept-source-agreements",
+        "--disable-interactivity",
+    ]);
 }

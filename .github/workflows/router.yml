@@ -1,0 +1,67 @@
+name: Router
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/router.yml
+      - apps/router-cli/**
+      - crates/hu-router/**
+      - router/**
+      - tests/router/**
+      - Cargo.lock
+  pull_request:
+    paths:
+      - .github/workflows/router.yml
+      - apps/router-cli/**
+      - crates/hu-router/**
+      - router/**
+      - tests/router/**
+      - Cargo.lock
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: router-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  settings:
+    name: Settings check on the router's side
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run it with OpenWrt's own ucode
+        run: |
+          docker run --rm -v "$PWD/router/bundle2uci:/usr/share/ucode/hueter:ro" \
+            openwrt/rootfs:x86-64-25.12.7 ucode /usr/share/ucode/hueter/tests/run.uc
+
+  virtual-router:
+    name: Virtual router (${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [settings, firmware]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install QEMU and the network tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-x86 qemu-utils dnsmasq-base bind9-dnsutils busybox-static jq
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo build -p hueter-router --locked
+      - run: sudo tests/router/test.sh ${{ matrix.part }}

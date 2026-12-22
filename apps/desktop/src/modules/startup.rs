@@ -34,29 +34,20 @@ pub async fn startup_switch(
             ("fix.startup.switch-off", "clean.done.startup-off")
         };
         let fix = Fix::new(fix, ActionGroup::StartupAndApps, Risk::Low, UndoSupport::Full);
-        // The record comes first, so that a crash in between leaves a way back.
+        let record = UndoRecord::new(
+            folders::new_change_id(),
+            &fix,
+            "clean.startup",
+            TextRef::new(text).with("app", readable_name(&name)),
+            serde_json::to_value(&before).map_err(|error| error.to_string())?,
+            json!({ "enabled": enabled }),
+        );
         changes
-            .list
-            .add(UndoRecord::new(
-                new_id(),
-                &fix,
-                "clean.startup",
-                TextRef::new(text).with("app", readable_name(&name)),
-                serde_json::to_value(&before).map_err(|error| error.to_string())?,
-                json!({ "enabled": enabled }),
-            ))
-            .map_err(|error| {
-                format!(
-                    "Nothing was changed, because Hüter can't write down how to undo it: {error}"
-                )
-            })?;
-        change::set_enabled(&before, enabled).map_err(failed)?;
+            .make(record, || {
+                change::set_enabled(&before, enabled).map_err(|error| error.to_string())
+            })
+            .map_err(|error| format!("Nothing was changed: {error}."))?;
         read()
     })
     .await
-}
-
-/// Two changes can't be made in the same nanosecond by hand.
-fn new_id() -> String {
-    format!("{:x}", time::OffsetDateTime::now_utc().unix_timestamp_nanos())
 }

@@ -5,9 +5,13 @@
 //! [`startup::change`], which switches the user's own startup items on and off
 //! and returns what to put back.
 
+pub mod about;
+pub mod battery;
+pub mod devices;
 pub mod drives;
 pub mod list_file;
 pub mod probe;
+pub mod quiet;
 pub mod speed;
 pub mod startup;
 

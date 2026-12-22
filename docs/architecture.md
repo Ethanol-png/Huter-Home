@@ -14,6 +14,9 @@ crates/hu-firewall      rules in Windows' own firewall, and travel mode
 crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
 apps/hu-drive-cli       encrypted drives on the command line
+crates/hu-router        talks to the router: firmware, settings, open ports
+apps/router-cli         the same on the command line
+router/                 what runs on an OpenWrt router
 web/design-system       colours, type, icons, components
 docs/copy               every sentence shown about a finding
 docs/formats            JSON Schemas and file formats
@@ -105,6 +108,9 @@ Each one is added to this table with its reason before it ships.
 | Microsoft's app list, by way of Windows' package manager (winget) | A request for the list. The comparison with the installed apps happens on the PC | To find newer versions of apps | When the checkup runs or the App updates screen opens, at most every 30 minutes |
 | The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update" |
 | Microsoft, by way of Defender | What Defender itself sends for an update | To get new virus definitions | When the person clicks the fix for old definitions |
+| `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
+| The router at home | The login and the settings | To show and change its settings | When the person opens or uses the router screen |
+| Everybody at home (`239.255.255.250`) | "Which router offers UPnP?" | To list ports that devices have opened | When the person asks for it |
 
 Safe DNS is a Windows setting. Once the person picks a provider, Windows sends
 this PC's address look-ups there, for every app. Hüter itself sends nothing to it.

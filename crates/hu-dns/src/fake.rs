@@ -17,7 +17,7 @@ impl Default for Fake {
         let automatic = |id: &str| Adapter {
             id: id.to_owned(),
             v4: Servers::default(),
-            v6: Servers::default(),
+            v6: Some(Servers::default()),
         };
         Self::new(vec![automatic("cable"), automatic("wifi")])
     }

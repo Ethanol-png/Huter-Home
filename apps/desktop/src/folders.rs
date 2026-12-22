@@ -6,6 +6,7 @@ use std::time::SystemTime;
 
 use hu_cleaner::{Guard, HoldingArea, Locations};
 use hu_core::UndoRecord;
+use hu_sysinfo::drives::card;
 use hu_sysinfo::list_file::ListFile;
 use hu_sysinfo::speed::history::History;
 
@@ -36,11 +37,43 @@ pub fn devices() -> Option<PathBuf> {
     network("devices.json")
 }
 
+/// How the drives were on earlier days.
+pub fn drive_history() -> Option<card::History> {
+    Some(card::History::new(data()?.join("drives.json")))
+}
+
 /// The list of settings the app changed, with what they were before. Only one
 /// change at a time can hold it, so that none gets lost.
 pub struct Changes {
     pub list: ListFile<UndoRecord>,
     _turn: MutexGuard<'static, ()>,
+}
+
+impl Changes {
+    /// Makes a change after writing down how to undo it, so that a crash in
+    /// between leaves a way back. A change that fails leaves no trace.
+    pub fn make(
+        &self,
+        record: UndoRecord,
+        change: impl FnOnce() -> Result<(), String>,
+    ) -> Result<(), String> {
+        let id = record.id.clone();
+        self.list
+            .add(record)
+            .map_err(|error| format!("Hüter can't write down how to undo it: {error}"))?;
+        change().inspect_err(|_| {
+            // The line would only offer to undo what never happened.
+            let _ = self.list.read().and_then(|mut records| {
+                records.retain(|record| record.id != id);
+                self.list.write(&records)
+            });
+        })
+    }
+}
+
+/// Two changes can't be made in the same nanosecond.
+pub fn new_change_id() -> String {
+    format!("{:x}", time::OffsetDateTime::now_utc().unix_timestamp_nanos())
 }
 
 pub fn changes() -> Result<Changes, String> {
@@ -69,5 +102,33 @@ impl Cleaner {
         let locations = Locations::of_this_pc();
         let guard = Guard::new(&locations, &[&folder]);
         Ok(Self { locations, guard, holding })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hu_core::{ActionGroup, Fix, Risk, UndoSupport};
+
+    #[test]
+    fn the_way_back_is_written_first_and_a_failed_change_leaves_no_line() {
+        static TURN: Mutex<()> = Mutex::new(());
+        let folder = tempfile::tempdir().unwrap();
+        let list = ListFile::new(folder.path().join("changes.json"), 10);
+        let changes = Changes { list, _turn: TURN.lock().unwrap() };
+        let record = |id: &str| {
+            let fix = Fix::new("fix.x", ActionGroup::Settings, Risk::Low, UndoSupport::Full);
+            let nothing = serde_json::Value::Null;
+            UndoRecord::new(id, &fix, "x", "clean.done.junk", nothing.clone(), nothing)
+        };
+        let lines = || changes.list.read().unwrap().len();
+        changes
+            .make(record("1"), || {
+                assert_eq!(lines(), 1);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(changes.make(record("2"), || Err("no".to_owned())), Err("no".to_owned()));
+        assert_eq!(lines(), 1);
     }
 }

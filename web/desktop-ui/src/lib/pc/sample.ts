@@ -2,10 +2,13 @@
 // this file. Nothing here touches a real file.
 import type { PlainWords } from '../bindings/PlainWords';
 import type { Change } from '../bindings/pc/Change';
+import type { DriveCard } from '../bindings/pc/DriveCard';
 import type { DuplicateSet } from '../bindings/pc/DuplicateSet';
+import type { InstalledApp } from '../bindings/pc/InstalledApp';
 import type { JunkFound } from '../bindings/pc/JunkFound';
 import type { JunkGroupView } from '../bindings/pc/JunkGroupView';
 import type { LargeFile } from '../bindings/pc/LargeFile';
+import type { LeftoversFound } from '../bindings/pc/LeftoversFound';
 import type { MapFolder } from '../bindings/pc/MapFolder';
 import type { MovedView } from '../bindings/pc/MovedView';
 import type { SpeedRun } from '../bindings/pc/SpeedRun';
@@ -127,6 +130,83 @@ const map: MapFolder[] = [
       folder('Windows', 37 * GB, [folder('WinSxS', 12 * GB), folder('System32', 9 * GB)]),
     ]),
     unreadable_folders: 3,
+  },
+];
+
+const installed = (name: string, publisher: string | null, version: string, megabytes: number | null, more: Partial<InstalledApp> = {}): InstalledApp => ({
+  id: `pc/${name}`,
+  name,
+  version,
+  publisher,
+  bytes: megabytes === null ? null : megabytes * MB,
+  installed_on: '2026-03-14',
+  for_everyone: true,
+  can_uninstall: true,
+  ...more,
+});
+
+let apps: InstalledApp[] = [
+  installed('Audio Driver', 'Sound Chips Ltd.', '6.0.9', null, { can_uninstall: false }),
+  installed('Harbour Tycoon', 'Small Boat Games', '2.4', 31_200, { installed_on: '2025-08-02' }),
+  installed('Old Photo Studio', 'Lightbox Software GmbH', '11.2', 1840, { installed_on: '2022-01-19', for_everyone: false }),
+  installed('Text Editor', 'Open Editors', '8.7.1', 14),
+];
+
+let uninstalling: InstalledApp | undefined;
+let uninstallerIsOpen = 0;
+
+const leftovers: LeftoversFound = {
+  app: 'Old Photo Studio',
+  items: [
+    { kind: 'folder', path: `${HOME}\\AppData\\Local\\Programs\\Old Photo Studio`, items: 12, bytes: 38 * MB },
+    { kind: 'folder', path: `${HOME}\\AppData\\Roaming\\Lightbox Software\\Old Photo Studio`, items: 204, bytes: 512 * MB },
+    { kind: 'shortcut', path: `${HOME}\\Desktop\\Old Photo Studio.lnk`, items: 1, bytes: 0 },
+    { kind: 'key', path: 'HKEY_CURRENT_USER\\Software\\Lightbox Software\\Old Photo Studio', items: 41, bytes: 0 },
+  ],
+  stays: [{ path: 'C:\\ProgramData\\Lightbox Software\\Old Photo Studio', reason: 'it needs administrator rights' }],
+};
+
+/** Warmer in summer, with a bit of up and down. */
+const warmth = (index: number) => Math.round(39 + 6 * Math.sin(index / 9) + ((index * 7) % 5) - 2);
+
+const drives: DriveCard[] = [
+  {
+    name: 'Fast Disk Pro 1TB',
+    kind: 'nvme-ssd',
+    bytes: 1_000_204_886_016,
+    health: 'good',
+    temperature: 41,
+    wear: { used: 4, spare: 100, spare_limit: 10, media_errors: 0, hours_on: 6214, written_bytes: 21.4 * 1024 * GB },
+    trim: true,
+    volumes: [{ name: 'C:', bytes: 930 * GB, free: 212 * GB, encrypted: true, needs_repair: false }],
+    history: Array.from({ length: 60 }, (_, index) => ({
+      at: new Date(Date.UTC(2026, 9, 20 + index, 9)).toISOString(),
+      health: 'good',
+      temperature: warmth(index),
+      used: 4,
+    })),
+  },
+  {
+    name: 'Old Reliable 2TB',
+    kind: 'hard-disk',
+    bytes: 2_000_398_934_016,
+    health: 'watch',
+    temperature: null,
+    wear: null,
+    trim: null,
+    volumes: [{ name: 'D:', bytes: 1863 * GB, free: 740 * GB, encrypted: false, needs_repair: true }],
+    history: [],
+  },
+  {
+    name: 'USB Stick',
+    kind: 'usb',
+    bytes: 64 * GB,
+    health: 'not-shared',
+    temperature: null,
+    wear: null,
+    trim: null,
+    volumes: [{ name: 'E:', bytes: 59 * GB, free: 51 * GB, encrypted: null, needs_repair: false }],
+    history: [],
   },
 ];
 
@@ -276,6 +356,72 @@ export const samplePc: PcApi = {
     await work(report, 311_204, 214 * GB, false);
     return map;
   },
+
+  appsInstalled: async () => apps,
+  appUninstall: async (id) => {
+    uninstalling = apps.find((app) => app.id === id);
+    uninstallerIsOpen = 2;
+  },
+  // The person who clicks through a made-up uninstaller is quick.
+  appIsInstalled: async () => {
+    uninstallerIsOpen -= 1;
+    if (uninstallerIsOpen > 0) return true;
+    apps = apps.filter((app) => app !== uninstalling);
+    return false;
+  },
+  appLeftovers: async (report) => {
+    await work(report, 216, 550 * MB, false);
+    return uninstalling?.name === leftovers.app ? leftovers : { app: uninstalling?.name ?? '', items: [], stays: [] };
+  },
+  appLeftoversRemove: async (chosen, report) => {
+    const items = chosen.map((index) => leftovers.items[index]).filter((item) => item !== undefined);
+    const files = items.filter((item) => item.kind !== 'key');
+    const count = files.reduce((sum, item) => sum + item.items, 0);
+    const bytes = files.reduce((sum, item) => sum + item.bytes, 0);
+    await work(report, count, bytes, true);
+    return {
+      files:
+        count > 0
+          ? hold('Cleared up after a removed app', count, bytes)
+          : { batch: null, files: 0, bytes: 0, stopped: false, left_alone: 0, examples: [] },
+      keys: items.length - files.length,
+      keys_left: [],
+    };
+  },
+
+  pcDrives: async () => drives,
+  pcBattery: async () => ({ health: 87, charge: 64, charging: true, design_mwh: 60_000, full_mwh: 52_400 }),
+  pcAbout: async () => ({
+    maker: 'Example Computers',
+    model: 'Notebook 14',
+    mainboard: 'Example Computers NB14-A',
+    firmware: '1.18 from 2026-04-02',
+    processor: '12-Core Processor 3.8 GHz',
+    cores: 12,
+    threads: 24,
+    memory_bytes: 32 * GB,
+    memory_kind: 'DDR5 at 5600 MT/s, 2 modules',
+    graphics: ['Integrated Graphics'],
+    windows: 'Windows 11 Home',
+    windows_version: '25H2, build 26200.7462',
+    installed_on: '2025-01-02',
+    started_at: '2026-12-21T08:15:00',
+  }),
+  pcSerialNumber: async () => 'SAMPLE-0001',
+  pcDevices: async () => ({
+    problems: [{ device: 'Card reader', code: 28, reason: "Its driver isn't installed." }],
+    drivers: [
+      { devices: ['Fingerprint reader'], provider: 'Touch Sensors Inc.', version: '4.1.0.2', date: '2021-08-19', from_windows: false },
+      { devices: ['Sound card', 'Microphone', 'Headphone jack', 'Speakers'], provider: 'Sound Chips Ltd.', version: '6.0.9', date: '2025-02-11', from_windows: false },
+      ...Array.from({ length: 84 }, (_, index) => ({
+        devices: [`Part ${index + 1}`],
+        provider: 'Microsoft',
+        version: '10.0.26100.1',
+        date: '2006-06-21',
+        from_windows: true,
+      })),
+    ],
+  }),
 
   startupItems: async () => startup,
   startupSwitch: async (source, name, enabled) => {

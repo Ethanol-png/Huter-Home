@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Button, StatusIcon } from '@huter/design-system';
+  import type { Snippet } from 'svelte';
 
   import type { MovedView } from '../../lib/bindings/pc/MovedView';
   import { pc } from '../../lib/pc/api';
@@ -11,9 +12,12 @@
     moved: MovedView;
     /** Goes back to the start of this part. */
     onagain: () => void;
+    again?: string;
+    /** What else was done, besides moving files. */
+    children?: Snippet;
   }
 
-  let { moved, onagain }: Props = $props();
+  let { moved, onagain, again = 'Look again', children }: Props = $props();
 
   const WEEK = 7 * 86_400_000;
 
@@ -47,14 +51,16 @@
 <section>
   {#if after}
     <h2><StatusIcon status="good" size={24} />{after}</h2>
+  {:else if moved.batch === null && children}
+    <h2><StatusIcon status="good" size={24} />Cleared up</h2>
   {:else if moved.batch === null}
     <h2><StatusIcon status="info" size={24} />Nothing was moved.</h2>
   {:else}
     {const batch = $derived(moved.batch)}
-    <h2><StatusIcon status="good" size={24} />{size(moved.bytes)} moved out of the way</h2>
+    <h2><StatusIcon status="good" size={24} />{moved.bytes > 0 ? size(moved.bytes) : files(moved.files)} moved out of the way</h2>
     <p>
-      {files(moved.files)} wait in the <a href={href('undo')}>undo history</a> until {day(Date.now() + WEEK)}. Then they
-      go for good and the space is free.
+      {files(moved.files)} {moved.files === 1 ? 'waits' : 'wait'} in the <a href={href('undo')}>undo history</a> until {day(Date.now() + WEEK)}. After that,
+      Hüter deletes what is left there and the space is free.
       {#if moved.stopped}You stopped before the end, so the rest stayed where it was.{/if}
     </p>
     <div class="actions">
@@ -69,6 +75,7 @@
     </div>
   {/if}
   {#if error}<p role="alert">{error}</p>{/if}
+  {@render children?.()}
 
   {#if moved.left_alone > 0}
     <details>
@@ -81,7 +88,7 @@
       {#if moved.left_alone > moved.examples.length}<p>And {files(moved.left_alone - moved.examples.length)} more.</p>{/if}
     </details>
   {/if}
-  <Button kind="quiet" onclick={onagain}>Look again</Button>
+  <Button kind="quiet" onclick={onagain}>{again}</Button>
 </section>
 
 <style>
