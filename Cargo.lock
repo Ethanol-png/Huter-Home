@@ -2697,6 +2697,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-quarantine"
+version = "0.1.0"
+dependencies = [
+ "hu-crypto",
+ "hu-scan",
+ "proptest",
+ "rustix 1.1.7",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
+ "ts-rs",
+]
+
+[[package]]
 name = "hu-rules"
 version = "0.1.0"
 dependencies = [
