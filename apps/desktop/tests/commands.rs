@@ -1,5 +1,6 @@
 //! Calls the app's commands the way its screens do, through Tauri's own
 //! permission check.
+#![allow(clippy::unwrap_used)]
 
 use huter_desktop::checks::Checks;
 use serde_json::{Value, json};
