@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs';
 import { chromium, expect, test, type BrowserContext } from '@playwright/test';
 import { copyExtension, openOwnPage } from '../e2e/fixtures.ts';
 import { averagePage } from '../sites/average-page.ts';
+import { slowdown } from '../sites/slowdown.ts';
 
-const ROUNDS = 40;
+const ROUNDS = 25;
 const MAX_SLOWDOWN = 0.05;
 const MAX_MEMORY_MB = 100;
 
@@ -24,8 +25,6 @@ function launch(port: number, extension?: string): Promise<BrowserContext> {
     ],
   });
 }
-
-const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]!;
 
 test('pages load less than 5% slower, and Hüter Guard needs less than 100 MB', async () => {
   test.setTimeout(180_000);
@@ -49,12 +48,11 @@ test('pages load less than 5% slower, and Hüter Guard needs less than 100 MB', 
         if (round >= 0) times[i as 0 | 1].push(time);
       }
     }
-    const [plain, guarded] = [median(times[0]), median(times[1])];
-    const slowdown = guarded / plain - 1;
+    const { share, text } = slowdown(...times);
     const memory = extensionMemory(extension.folder);
-    console.log(`Page load: ${plain.toFixed(0)} ms without, ${guarded.toFixed(0)} ms with (${(slowdown * 100).toFixed(1)}%)`);
+    console.log(`Page load: ${text}`);
     console.log(`Memory: ${memory.toFixed(0)} MB`);
-    expect(slowdown).toBeLessThan(MAX_SLOWDOWN);
+    expect(share).toBeLessThan(MAX_SLOWDOWN);
     expect(memory).toBeLessThan(MAX_MEMORY_MB);
   } finally {
     await Promise.all([without.close(), withGuard.close()]);

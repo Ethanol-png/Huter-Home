@@ -1,5 +1,5 @@
 import punycode from 'punycode/punycode.js';
-import { BRANDS, type Brand } from './brands.ts';
+import { BRANDS, NOT_COPIES, type Brand } from './brands.ts';
 import { isIpAddress, isWithin, normaliseHost, publicSuffixOf, siteOf } from './hosts.ts';
 
 export type LookalikeReason = 'swapped-letters' | 'typo' | 'added-word' | 'hidden-in-address' | 'odd-ending';
@@ -70,7 +70,7 @@ export function findLookalike(host: string, exceptions: ReadonlySet<string> = ne
   const clean = normaliseHost(host);
   if (isIpAddress(clean) || !clean.includes('.')) return null;
   const site = siteOf(clean);
-  if (exceptions.has(site) || officialBrand(clean)) return null;
+  if (exceptions.has(site) || NOT_COPIES.includes(site) || officialBrand(clean)) return null;
 
   const suffix = publicSuffixOf(clean);
   const name = punycode.toUnicode(site.slice(0, site.length - suffix.length - 1));

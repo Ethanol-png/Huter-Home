@@ -25,6 +25,9 @@ test('finds the registered part of a host', () => {
   assert.equal(siteOf('Someone.GitHub.io'), 'someone.github.io');
   assert.equal(siteOf('www.someone.weebly.com'), 'someone.weebly.com');
   assert.equal(siteOf('www.weebly.com'), 'weebly.com');
+  assert.equal(siteOf('bucket-1.cos.ap-bangkok.myqcloud.com'), 'bucket-1.cos.ap-bangkok.myqcloud.com');
+  assert.equal(siteOf('cos.ap-bangkok.myqcloud.com'), 'myqcloud.com');
+  assert.equal(siteOf('4.3.2.1.bc.googleusercontent.com'), '4.3.2.1.bc.googleusercontent.com');
   assert.equal(siteOf('10.0.0.1'), '10.0.0.1');
   assert.equal(siteOf('localhost'), 'localhost');
   assert.deepEqual(hostAndParents('a.b.c'), ['a.b.c', 'b.c', 'c']);

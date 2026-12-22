@@ -26,7 +26,7 @@ export const BRANDS: readonly Brand[] = [
   brand('Stripe', 'stripe', 'stripe.com stripe.network stripe.dev', true),
   brand('Wise', 'wise', 'wise.com transferwise.com', true),
   brand('Revolut', 'revolut', 'revolut.com revolut.me'),
-  brand('Klarna', 'klarna', 'klarna.com klarna.de klarna.net'),
+  brand('Klarna', 'klarna', 'klarna.com klarna.de klarna.net klarnaservices.com'),
   brand('Afterpay', 'afterpay', 'afterpay.com afterpay.com.au clearpay.co.uk'),
   brand('Western Union', 'westernunion', 'westernunion.com'),
   brand('MoneyGram', 'moneygram', 'moneygram.com'),
@@ -45,8 +45,8 @@ export const BRANDS: readonly Brand[] = [
   brand('American Express', 'americanexpress amex', 'americanexpress.com amex.com aexp-static.com'),
 
   // Accounts, mail and work
-  brand('Google', 'google gmail', 'google.com gmail.com googlemail.com google.dev google.org youtube.com goo.gl g.co withgoogle.com googleblog.com google.com.au google.co.uk google.de google.fr google.ca google.co.in google.co.jp google.com.br google.es google.it google.nl google.pl google.at google.ch google.be google.se google.no google.dk google.fi google.ie google.pt google.cz google.gr google.hu google.ro google.com.mx google.com.ar google.com.tr google.com.hk google.com.sg google.com.tw google.co.kr google.co.nz google.co.za google.co.id google.co.th google.com.vn google.com.ph google.com.my google.com.ua google.com.sa google.ae google.co.il google.com.eg google.com.pk google.com.bd google.com.ng google.cl google.com.co google.com.pe google.sk google.bg google.hr google.rs google.lt google.lv google.ee google.si'),
-  brand('Microsoft', 'microsoft office365 microsoftonline', 'microsoft.com microsoftonline.com office.com office365.com live.com outlook.com windows.com windows.net microsoft365.com msn.com bing.com azure.com sharepoint.com onedrive.com skype.com xbox.com microsoftedge.com msauth.net msftauth.net visualstudio.com microsoft.net microsoftstore.com'),
+  brand('Google', 'google gmail', 'google.com gmail.com googlemail.com google.dev google.org youtube.com goo.gl g.co withgoogle.com googleblog.com google.com.au google.co.uk google.de google.fr google.ca google.co.in google.co.jp google.com.br google.es google.it google.nl google.pl google.at google.ch google.be google.se google.no google.dk google.fi google.ie google.pt google.cz google.gr google.hu google.ro google.com.mx google.com.ar google.com.tr google.com.hk google.com.sg google.com.tw google.co.kr google.co.nz google.co.za google.co.id google.co.th google.com.vn google.com.ph google.com.my google.com.ua google.com.sa google.ae google.co.il google.com.eg google.com.pk google.com.bd google.com.ng google.cl google.com.co google.com.pe google.sk google.bg google.hr google.rs google.lt google.lv google.ee google.si google.cf google.ga google.ml google.tk'),
+  brand('Microsoft', 'microsoft office365 microsoftonline', 'microsoft.com microsoftonline.com office.com office365.com live.com outlook.com windows.com windows.net microsoft365.com msn.com bing.com azure.com sharepoint.com onedrive.com skype.com xbox.com microsoftedge.com msauth.net msftauth.net visualstudio.com microsoft.net microsoftstore.com microsoftonline.cn microsoftonline.us'),
   brand('Outlook', 'outlook', 'outlook.com office.com live.com outlook.de outlook.fr outlook.es outlook.jp', true),
   brand('Apple', 'apple icloud appleid', 'apple.com icloud.com me.com mzstatic.com apple.co apple-cloudkit.com icloud.com.cn apple.com.cn', true),
   brand('iCloud', 'icloud', 'icloud.com apple.com icloud.com.cn me.com'),
@@ -74,20 +74,20 @@ export const BRANDS: readonly Brand[] = [
   brand('Messenger', 'messenger', 'messenger.com facebook.com', true),
   brand('Instagram', 'instagram', 'instagram.com cdninstagram.com ig.me threads.net threads.com'),
   brand('WhatsApp', 'whatsapp', 'whatsapp.com whatsapp.net wa.me'),
-  brand('Telegram', 'telegram', 'telegram.org telegram.me t.me telegram.dog web.telegram.org'),
+  brand('Telegram', 'telegram', 'telegram.org telegram.me t.me telegram.dog web.telegram.org telegra.ph'),
   brand('Discord', 'discord', 'discord.com discord.gg discordapp.com discordapp.net discord.media discordstatus.com discord.dev'),
-  brand('TikTok', 'tiktok', 'tiktok.com tiktokv.com tiktokcdn.com tiktokshop.com'),
+  brand('TikTok', 'tiktok', 'tiktok.com tiktokv.com tiktokcdn.com tiktokshop.com tiktokv.eu tiktokv.us tiktokw.eu tiktokw.us'),
   brand('Snapchat', 'snapchat', 'snapchat.com snap.com'),
   brand('LinkedIn', 'linkedin', 'linkedin.com licdn.com lnkd.in linkedin.cn'),
   brand('X', 'twitter', 'x.com twitter.com t.co twimg.com'),
-  brand('Reddit', 'reddit', 'reddit.com redd.it redditmedia.com redditstatic.com redditinc.com redditstatus.com'),
+  brand('Reddit', 'reddit', 'reddit.com redd.it redditmedia.com redditstatic.com redditinc.com redditstatus.com reddithelp.com'),
   brand('Pinterest', 'pinterest', 'pinterest.com pinimg.com pin.it pinterest.com.au pinterest.co.uk pinterest.de pinterest.fr pinterest.ca pinterest.es pinterest.it pinterest.jp pinterest.com.mx pinterest.at pinterest.ch pinterest.ie pinterest.nz pinterest.pt pinterest.se pinterest.dk pinterest.cl pinterest.ph pinterest.co.kr'),
 
   // Shops, travel and streaming
-  brand('Amazon', 'amazon', 'amazon.com amazon.com.au amazon.co.uk amazon.de amazon.fr amazon.it amazon.es amazon.ca amazon.in amazon.co.jp amazon.nl amazon.se amazon.pl amazon.com.mx amazon.com.br amazon.com.tr amazon.ae amazon.sa amazon.sg amazon.eg amazon.com.be amazon.ie amazon.co.za amazon.cn amazonaws.com aws.amazon.com amazon.jobs amazonpay.com media-amazon.com ssl-images-amazon.com amazon.science amazonses.com amzn.to amazon.dev a2z.com aboutamazon.com primevideo.com'),
+  brand('Amazon', 'amazon', 'amazon.com amazon.com.au amazon.co.uk amazon.de amazon.fr amazon.it amazon.es amazon.ca amazon.in amazon.co.jp amazon.nl amazon.se amazon.pl amazon.com.mx amazon.com.br amazon.com.tr amazon.ae amazon.sa amazon.sg amazon.eg amazon.com.be amazon.ie amazon.co.za amazon.cn amazonaws.com aws.amazon.com amazon.jobs amazonpay.com media-amazon.com ssl-images-amazon.com amazon.science amazonses.com amzn.to amazon.dev a2z.com aboutamazon.com primevideo.com payments-amazon.com'),
   brand('eBay', 'ebay', 'ebay.com ebay.com.au ebay.co.uk ebay.de ebay.fr ebay.it ebay.es ebay.ca ebay.nl ebay.at ebay.ch ebay.ie ebay.pl ebay.be ebay.com.hk ebay.com.sg ebay.com.my ebay.ph ebaystatic.com ebayimg.com ebayinc.com', true),
   brand('AliExpress', 'aliexpress', 'aliexpress.com aliexpress.us aliexpress.ru'),
-  brand('Walmart', 'walmart', 'walmart.com walmart.ca walmart.com.mx walmartimages.com walmart.org'),
+  brand('Walmart', 'walmart', 'walmart.com walmart.ca walmart.com.mx walmartimages.com walmart.org wal-mart.com'),
   brand('Etsy', 'etsy', 'etsy.com etsystatic.com', true),
   brand('Shopify', 'shopify', 'shopify.com myshopify.com shopifycdn.com shopify.dev shopifysvc.com shop.app'),
   brand('Booking.com', 'booking', 'booking.com bstatic.com', true),
@@ -157,3 +157,7 @@ export const BRANDS: readonly Brand[] = [
   brand('McAfee', 'mcafee', 'mcafee.com'),
   brand('Norton', 'norton', 'norton.com nortonlifelock.com', true),
 ];
+
+/** Other well-known sites whose own names happen to resemble one of the above. */
+export const NOT_COPIES: readonly string[] =
+  'ausport.gov.au citicbank.com nedbank.co.za openei.org revolt.tv secure-hotel-booking.com telegraf.com.ua telegraf.rs'.split(' ');

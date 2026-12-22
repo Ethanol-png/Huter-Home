@@ -3,16 +3,22 @@ import { getDomain, getPublicSuffix } from 'tldts';
 const PSL = { allowPrivateDomains: true, extractHostname: false, validateHostname: false } as const;
 
 /**
- * Services where anyone can open a site under a shared name, missing from the public suffix list
- * that covers the others (github.io, pages.dev, blogspot.com and many more).
+ * Services where anyone can open a site or a storage folder under a shared name, missing from the
+ * public suffix list that covers the others (github.io, pages.dev, blogspot.com and many more).
+ * A star stands for any one name.
  */
-const SHARED_HOSTING = new Set([
-  '000webhostapp.com', 'amebaownd.com', 'brizy.site', 'canva.site', 'freshdesk.com', 'glitch.me', 'godaddysites.com',
-  'hostingerapp.com', 'hostingersite.com', 'jimdofree.com', 'jimdosite.com', 'livejournal.com', 'medium.com', 'mybluehost.me',
-  'myportfolio.com', 'mystrikingly.com', 'odoo.com', 'over-blog.com', 'sharepoint.com', 'site123.me', 'stores.jp',
-  'strikingly.com', 'substack.com', 'systeme.io', 'tilda.ws', 'tumblr.com', 'ucraft.net', 'ukit.me', 'webador.com',
-  'weebly.com', 'wordpress.com', 'zendesk.com', 'zohosites.com',
-]);
+const SHARED_HOSTING = Map.groupBy(
+  `
+  000webhostapp.com amebaownd.com b-cdn.net brizy.site canva.site freshdesk.com glitch.me godaddysites.com googleusercontent.com
+  *.*.*.bc.googleusercontent.com hostingerapp.com hostingersite.com jimdofree.com jimdosite.com livejournal.com medium.com
+  mybluehost.me obs.*.myhuaweicloud.com myportfolio.com cos.*.myqcloud.com mystrikingly.com odoo.com
+  over-blog.com sharepoint.com site123.me stores.jp strikingly.com substack.com systeme.io tilda.ws tumblr.com ucraft.net
+  ukit.me webador.com weebly.com wordpress.com zendesk.com zohosites.com`
+    .trim()
+    .split(/\s+/)
+    .map((suffix) => suffix.split('.')),
+  (suffix) => suffix.slice(-2).join('.'),
+);
 
 /** Parses an http(s) address. Anything else (about:, file:, extension pages) returns null. */
 export function parseWebUrl(url: string): URL | null {
@@ -41,22 +47,28 @@ export function isIpAddress(host: string): boolean {
 export function siteOf(host: string): string {
   const clean = normaliseHost(host);
   if (isIpAddress(clean)) return clean;
-  const domain = getDomain(clean, PSL);
-  if (!domain) return clean;
-  if (!isOnSharedHosting(clean, domain)) return domain;
-  return clean.split('.').slice(-domain.split('.').length - 1).join('.');
+  const shared = sharedHostingOf(clean);
+  if (shared) return clean.split('.').slice(-shared.split('.').length - 1).join('.');
+  return getDomain(clean, PSL) ?? clean;
 }
 
 /** The ending that `siteOf` adds one name to: "co.uk", "github.io". */
 export function publicSuffixOf(host: string): string {
   const clean = normaliseHost(host);
-  const domain = getDomain(clean, PSL);
-  if (domain && isOnSharedHosting(clean, domain)) return domain;
-  return getPublicSuffix(clean, PSL) ?? '';
+  return sharedHostingOf(clean) ?? getPublicSuffix(clean, PSL) ?? '';
 }
 
-function isOnSharedHosting(host: string, domain: string): boolean {
-  return SHARED_HOSTING.has(domain) && host !== domain && host !== `www.${domain}`;
+/** The shared part of someone's address on shared hosting, or null for all other hosts. */
+function sharedHostingOf(host: string): string | null {
+  const labels = host.split('.');
+  let longest = 0;
+  for (const suffix of SHARED_HOSTING.get(labels.slice(-2).join('.')) ?? []) {
+    const offset = labels.length - suffix.length;
+    if (offset < 1 || suffix.length <= longest) continue;
+    if (suffix.every((name, i) => name === '*' || name === labels[offset + i])) longest = suffix.length;
+  }
+  const isFrontPage = labels.length === longest + 1 && labels[0] === 'www';
+  return longest > 0 && !isFrontPage ? labels.slice(-longest).join('.') : null;
 }
 
 /** "a.b.example.com" gives itself, "b.example.com", "example.com" and "com". */

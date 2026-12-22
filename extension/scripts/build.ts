@@ -8,10 +8,11 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { build } from 'esbuild';
+import { siteOf } from '../src/lib/hosts.ts';
 import { findLookalike } from '../src/lib/lookalike.ts';
 import {
   compileFilterList, compileThreats, intoFiles, isHost, lookalikeExceptions, MAX_RULES, parseAdguardRules, parseHosts, parsePopular,
-  PRIORITY, removePopular, VERY_POPULAR, type Rule, type ThreatEntries,
+  POPULAR, PRIORITY, removePopular, VERY_POPULAR, type Rule, type ThreatEntries,
 } from './compile-lists.ts';
 import { manifest, type Browser } from './manifest.ts';
 import { SHIPPED, SOURCES, type ListRecord, type SourceId } from './sources.ts';
@@ -65,7 +66,7 @@ async function compileLists(folder: URL) {
     nocoin: countEntries(miners),
     popular: ranked.length,
   };
-  const exceptions = lookalikeExceptions(ranked);
+  const exceptions = lookalikeExceptions(ranked.slice(0, POPULAR));
   if (!isSample) checkLists(counts, ranked, exceptions, [threats.rules, trackers, miners], removed);
 
   const records = isSample
@@ -106,8 +107,15 @@ function checkLists(counts: Record<SourceId, number>, ranked: string[], exceptio
   const alarms = ranked.slice(0, VERY_POPULAR).filter((site) => findLookalike(site, known));
   if (alarms.length > 0) problems.push(`Lookalike warnings on popular sites: ${alarms.join(', ')}`);
   if (problems.length > 0) throw new Error(`The lists aren't safe to ship:\n- ${problems.join('\n- ')}`);
-  console.log(`Left out ${removed.length} entries that would block popular sites: ${removed.slice(0, 20).join(', ')}`);
-  console.log(`${exceptions.length} popular sites resemble a known name and are excepted: ${exceptions.slice(0, 40).join(', ')}`);
+  const bySite = new Map<string, number>();
+  for (const entry of removed) bySite.set(siteOf(entry), (bySite.get(siteOf(entry)) ?? 0) + 1);
+  const most = [...bySite].sort(([, a], [, b]) => b - a).map(([site, count]) => (count > 1 ? `${site} (${count})` : site));
+  console.log(`Left out ${removed.length} entries that would block popular sites: ${most.join(', ')}`);
+  // Copies can become popular too, so these lists are worth a look now and then. src/lib/brands.ts is where they belong.
+  const place = (site: string) => `${site} (${ranked.indexOf(site) + 1})`;
+  console.log(`Popular sites that resemble a known name and are excepted: ${exceptions.map(place).join(', ')}`);
+  const warned = ranked.slice(POPULAR).filter((site) => findLookalike(site, known));
+  console.log(`Less popular ones that get a warning: ${warned.map(place).join(', ')}`);
 }
 
 async function buildFor(browser: Browser): Promise<void> {
