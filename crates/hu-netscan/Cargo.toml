@@ -25,7 +25,6 @@ netdev = { version = "0.48.1", default-features = false, features = ["gateway"] 
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "rustls"] }
 roxmltree = "0.21.3"
 simple-dns = "0.13.1"
-socket2 = "0.6.7"
 ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
 
 [target.'cfg(windows)'.dependencies]

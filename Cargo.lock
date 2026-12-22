@@ -2407,7 +2407,6 @@ dependencies = [
  "serde",
  "serde_json",
  "simple-dns",
- "socket2",
  "tempfile",
  "thiserror 2.0.21",
  "time",

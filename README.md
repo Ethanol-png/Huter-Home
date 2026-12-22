@@ -42,7 +42,7 @@ Hüter puts standard [OpenWrt](https://openwrt.org) on supported routers and add
 | Protect | Security checkup, Microsoft Defender status, scam and phishing filter for your browser | One-click fixes with undo, ransomware shield |
 | Clean & speed up | Junk and browser cleanup, duplicates, large files and disk map, startup apps, speed test, drive and battery health | App updates, one-button Deep Clean & Update |
 | Passwords & accounts | | Leak check, strength meter, finder for files with secrets in them, two-factor guide |
-| Network | | Device map, new-device alerts, open port check, internet speed test, app firewall, travel mode |
+| Network | Device map, new-device alerts, open port check, internet speed test, app firewall, Wi-Fi and DNS checks, travel mode | |
 | Router | OpenWrt with a light Hüter layer, safe flashing, filtering for every device, guest and smart-device networks, home VPN, control of UPnP and FRITZ!Box routers | |
 | Family | | Pause any device, bedtime schedules, safe search |
 | Drive & backups | Encrypted USB sticks, a menu of encryption types, Google Authenticator unlock, post-quantum drives | Encrypted backups, file shredder |
