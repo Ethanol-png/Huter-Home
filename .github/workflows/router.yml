@@ -9,6 +9,10 @@ on:
       - crates/hu-router/**
       - router/**
       - tests/router/**
+      - web/router-ui/**
+      - web/design-system/**
+      - docs/copy/en/router.toml
+      - pnpm-lock.yaml
       - Cargo.lock
   pull_request:
     paths:
@@ -17,6 +21,10 @@ on:
       - crates/hu-router/**
       - router/**
       - tests/router/**
+      - web/router-ui/**
+      - web/design-system/**
+      - docs/copy/en/router.toml
+      - pnpm-lock.yaml
       - Cargo.lock
   workflow_dispatch:
 
@@ -28,6 +36,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  PNPM_VERSION: 10.28.0
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
 
@@ -61,7 +70,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qemu-system-x86 qemu-utils dnsmasq-base bind9-dnsutils busybox-static jq
+            qemu-system-x86 qemu-utils dnsmasq-base bind9-dnsutils busybox-static jq socat
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo build -p hueter-router --locked
+      - name: Build the router's web page
+        run: |
+          npm install --global "pnpm@$PNPM_VERSION"
+          pnpm install --frozen-lockfile
+          pnpm --filter @huter/router-ui build
       - run: sudo tests/router/test.sh ${{ matrix.part }}

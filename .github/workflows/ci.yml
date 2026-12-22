@@ -96,7 +96,9 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @huter/desktop-ui exec playwright install --with-deps chromium
       - name: Screens and accessibility
-        run: pnpm --filter @huter/desktop-ui e2e
+        run: |
+          pnpm --filter @huter/desktop-ui e2e
+          pnpm --filter @huter/router-ui e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
