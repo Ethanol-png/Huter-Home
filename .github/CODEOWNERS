@@ -6,8 +6,10 @@
 /LICENSE                   @Ethanol-png
 /crates/hu-core/           @Ethanol-png
 /crates/hu-crypto/         @Ethanol-png
+/crates/hu-quarantine/     @Ethanol-png
 /crates/hu-update/         @Ethanol-png
 /crates/hu-vault/          @Ethanol-png
+/apps/hu-scan-worker/      @Ethanol-png
 /apps/desktop/capabilities/ @Ethanol-png
 /router/                   @Ethanol-png
 /rules/                    @Ethanol-png
