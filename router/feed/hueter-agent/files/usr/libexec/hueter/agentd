@@ -13,7 +13,25 @@ import { access, readfile, writefile, chmod } from 'fs';
 
 const RETURN_SCRIPT = '/etc/uci-defaults/99-hueter-return';
 
-const reload = () => system('/sbin/reload_config >/dev/null 2>&1');
+// OpenWrt can lose the signal that restarts its name server when two changes
+// reach it close together. It then takes the new settings to be running while
+// the old ones are, and no later reload helps. So the name server is restarted
+// once more after the others have settled.
+const NAMES_SETTLE_SECONDS = 10;
+let restart_names_at = null;
+
+function reload() {
+	system('/sbin/reload_config >/dev/null 2>&1');
+	restart_names_at = store.uptime() + NAMES_SETTLE_SECONDS;
+}
+
+function restart_names() {
+	if (restart_names_at == null || store.uptime() < restart_names_at)
+		return;
+	restart_names_at = null;
+	// In the background: this timer can't wait for it.
+	system('/etc/init.d/dnsmasq enabled && /etc/init.d/dnsmasq restart >/dev/null 2>&1 &');
+}
 
 function watch_change() {
 	const change = store.pending();
@@ -62,6 +80,7 @@ default:
 		// One bad file must not stop the timer that rescues the router.
 		try {
 			watch_change();
+			restart_names();
 			if (tick % 10 == 0)
 				devices.sync(tick == 0);
 			if (tick % 60 == 0)

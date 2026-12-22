@@ -109,6 +109,16 @@ asked() {
 	done
 	printf '%s\n' "$answer"
 }
+# Which resolver a question ended up at. The safe one has two addresses and the
+# router may ask either, so both count.
+who_answers() {
+	local answer
+	answer=$(asked "$1" "$2" whoami.hueter-lab.org)
+	case $answer in
+		1.1.1.3 | 1.0.0.3) echo family-safe ;;
+		*) echo "$answer" ;;
+	esac
+}
 web() { "$1" curl -sk --noproxy '*' -m 4 -o /dev/null "$2"; }
 no_web() { ! web "$@"; }
 
@@ -195,7 +205,7 @@ names_work() {
 }
 check "names work again after the change" soon 60 names_work
 is "a device that asks another resolver gets the safe one" \
-	"$(asked home 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
+	"$(who_answers home 9.9.9.9)" family-safe
 is "safe search is on" "$(asked home 192.168.1.1 www.google.com)" 216.239.38.120
 is "a blocked name has no address" "$(asked home 192.168.1.1 blocked.hueter-lab.org)" ""
 is "other names still work" "$(asked home 192.168.1.1 site.hueter-lab.org)" 9.9.9.9
@@ -214,7 +224,7 @@ if [ "$PART" != firmware ]; then
 	check "guests can't reach it" no_web guest http://192.168.1.50:8000/
 	check "guests can't reach the router's page" no_web guest https://192.168.1.1/
 	check "not on their own side either" no_web guest https://192.168.50.1/
-	is "guests get the safe names too" "$(asked guest 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
+	is "guests get the safe names too" "$(who_answers guest 9.9.9.9)" family-safe
 
 	section "Pausing a device"
 	mac=$(tool devices --json | jq -r '.[] | select(.ip == "192.168.1.50").mac')
@@ -301,7 +311,7 @@ if [ "$PART" != settings ]; then
 	is "the agent put itself back, with the settings from before" \
 		"$(tool settings | jq -r .router.hostname)" lab-router
 	check "names work" soon 60 names_work
-	is "names are still safe" "$(asked home 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
+	is "names are still safe" "$(who_answers home 9.9.9.9)" family-safe
 fi
 
 printf '\nAll %s checks passed.\n' "$passed"
