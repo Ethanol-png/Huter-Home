@@ -3,24 +3,18 @@
 use std::sync::{Arc, Mutex};
 
 use hu_app_updates::fake::Fake;
-use hu_app_updates::{Progress, UpdateApp, UpdatesCheck, WhichApp, Winget};
+use hu_app_updates::{Recent, UpdateApp, UpdatesCheck, WhichApp, Winget};
 use hu_core::{Catalog, Check, Status, UndoState};
-use hu_fix::{Actions, Applied, Engine, Journal, Problem};
+use hu_fix::{Actions, Applied, Engine, Journal, Problem, Tell};
 use serde_json::json;
 use tempfile::TempDir;
 
-type Told = Arc<Mutex<Vec<(String, Progress)>>>;
-
-fn start(winget: Fake) -> (Arc<Fake>, Engine, Told, TempDir) {
+fn start(winget: Fake) -> (Arc<Fake>, Engine, TempDir) {
     let winget = Arc::new(winget);
-    let told = Told::default();
-    let action = UpdateApp::new(winget.clone()).telling({
-        let told = told.clone();
-        move |id, progress| told.lock().unwrap().push((id.to_owned(), progress))
-    });
+    let action = UpdateApp(winget.clone());
     let folder = TempDir::new().unwrap();
     let journal = Journal::open(folder.path()).unwrap();
-    (winget, Engine::new(Actions::new().with(action), journal), told, folder)
+    (winget, Engine::new(Actions::new().with(action), journal), folder)
 }
 
 fn params(id: &str) -> serde_json::Value {
@@ -33,13 +27,16 @@ fn two_apps() -> Fake {
 
 #[test]
 fn an_app_is_updated_and_noted_but_not_undone() {
-    let (winget, engine, told, _folder) = start(two_apps());
-    let applied = engine.apply("app.update", &params("Maker.Notes"), "updates.apps").unwrap();
+    let (winget, engine, _folder) = start(two_apps());
+    let told = Mutex::new(Vec::new());
+    let tell = |done| told.lock().unwrap().push(done);
+    let applied =
+        engine.apply_telling("app.update", &params("Maker.Notes"), "updates.apps", &tell).unwrap();
     let Applied::Changed(record) = applied else { panic!("nothing to do") };
     assert!(matches!(record.undo, UndoState::NotPossible { .. }));
     assert_eq!(record.before, json!({ "installed": "1.0", "available": "1.1" }));
     assert_eq!(winget.updates().unwrap(), [Fake::app("Maker.Player", "Player")]);
-    assert_eq!(told.lock().unwrap().last().unwrap().1, Progress::Installing);
+    assert_eq!(*told.lock().unwrap(), [Some(0.5), None]);
     assert_eq!(engine.undo(&record.id, true), Err(Problem::TooLate));
 }
 
@@ -47,7 +44,7 @@ fn an_app_is_updated_and_noted_but_not_undone() {
 fn a_failed_update_leaves_no_note() {
     let mut winget = two_apps();
     winget.broken.push(("Maker.Notes".into(), Problem::failed("no internet")));
-    let (_, engine, _, _folder) = start(winget);
+    let (_, engine, _folder) = start(winget);
     let result = engine.apply("app.update", &params("Maker.Notes"), "");
     assert_eq!(result, Err(Problem::failed("no internet")));
     assert!(engine.history().unwrap().is_empty());
@@ -55,15 +52,15 @@ fn a_failed_update_leaves_no_note() {
 
 #[test]
 fn an_app_without_an_update_is_never_installed() {
-    let (_, engine, told, _folder) = start(two_apps());
+    let (winget, engine, _folder) = start(two_apps());
     let result = engine.apply("app.update", &params("Someone.Else"), "");
     assert_eq!(result, Ok(Applied::AlreadyDone));
-    assert!(told.lock().unwrap().is_empty());
+    assert_eq!(winget.updates().unwrap().len(), 2);
 }
 
 #[test]
 fn strange_ids_are_refused() {
-    let (_, engine, _, _folder) = start(two_apps());
+    let (_, engine, _folder) = start(two_apps());
     for id in ["", "Notes", "Maker.Notes --force", "..\\..\\evil.exe", "a.b/c", "Maker.\nNotes"] {
         let result = engine.apply("app.update", &params(id), "");
         assert!(matches!(result, Err(Problem::BadRequest { .. })), "{id}");
@@ -77,7 +74,7 @@ fn the_check_tells_none_one_many_and_unknown_apart() {
         fn updates(&self) -> Result<Vec<hu_app_updates::Update>, Problem> {
             Err(Problem::Unsupported)
         }
-        fn install(&self, _: &str, _: &mut dyn FnMut(Progress)) -> Result<(), Problem> {
+        fn install(&self, _: &str, _: Tell<'_>) -> Result<(), Problem> {
             Err(Problem::Unsupported)
         }
     }
@@ -93,4 +90,16 @@ fn the_check_tells_none_one_many_and_unknown_apart() {
         assert_eq!((finding.status, finding.text.id.as_str()), (status, id));
         assert!(catalog.contains(id), "{id}");
     }
+}
+
+#[test]
+fn a_remembered_list_never_hides_that_an_update_worked() {
+    let recent = Arc::new(Recent::new(Arc::new(two_apps())));
+    let folder = TempDir::new().unwrap();
+    let journal = Journal::open(folder.path()).unwrap();
+    let engine = Engine::new(Actions::new().with(UpdateApp(recent.clone())), journal);
+    assert_eq!(recent.updates().unwrap().len(), 2);
+    let applied = engine.apply("app.update", &params("Maker.Notes"), "").unwrap();
+    assert!(matches!(applied, Applied::Changed(_)));
+    assert_eq!(recent.updates().unwrap(), [Fake::app("Maker.Player", "Player")]);
 }

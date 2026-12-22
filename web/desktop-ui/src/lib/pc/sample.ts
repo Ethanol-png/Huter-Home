@@ -161,6 +161,7 @@ let changes: Change[] = [
     held: { batch: '0000694a1c300000', files: 1198, bytes: 2.1 * GB, until: '2026-12-27T20:10:00Z' },
     at: '2026-12-20T20:10:00Z',
     can_undo: true,
+    undone: false,
   },
   {
     id: 'a1',
@@ -168,8 +169,23 @@ let changes: Change[] = [
     held: null,
     at: '2026-12-18T08:30:00Z',
     can_undo: true,
+    undone: false,
   },
 ];
+
+/** For the sample of the one-click fixes. */
+export function addSampleChange(words: PlainWords): Change {
+  const change: Change = {
+    id: `sample-${changes.length}`,
+    words,
+    held: null,
+    at: '2026-12-22T12:00:00Z',
+    can_undo: true,
+    undone: false,
+  };
+  changes = [change, ...changes];
+  return change;
+}
 
 function hold(title: string, files: number, bytes: number): MovedView {
   const batch = (0x694b_0000 + changes.length).toString(16).padStart(16, '0');
@@ -181,6 +197,7 @@ function hold(title: string, files: number, bytes: number): MovedView {
       held: { batch, files, bytes, until: new Date(now + 7 * 86_400_000).toISOString() },
       at: new Date(now).toISOString(),
       can_undo: true,
+      undone: false,
     },
     ...changes,
   ];
@@ -289,10 +306,10 @@ export const samplePc: PcApi = {
     return speed;
   },
 
-  changes: async () => changes,
+  changes: async () => ({ changes, missing: null }),
   changeUndo: async (id) => {
-    changes = changes.map((change) => (change.id === id ? { ...change, can_undo: false } : change));
-    return changes;
+    changes = changes.map((change) => (change.id === id ? { ...change, can_undo: false, undone: true } : change));
+    return { changes, missing: null };
   },
   heldFiles: async () => [`${HOME}\\AppData\\Local\\Temp\\setup\\one.tmp`, `${HOME}\\AppData\\Local\\Temp\\two.tmp`],
   heldRestore: async (batch) => {

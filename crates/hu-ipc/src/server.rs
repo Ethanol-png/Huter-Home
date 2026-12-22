@@ -3,11 +3,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use hu_core::UndoRecord;
-use hu_fix::{Applied, Approval, Engine, Problem};
+use hu_fix::{Applied, Approval, Engine, Problem, Tell};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite};
-use tokio::sync::oneshot;
-use tokio::time::timeout;
+use tokio::sync::{oneshot, watch};
+use tokio::time::{Instant, sleep, timeout};
 
 use crate::caller::{Caller, Verdict, Way};
 use crate::frame::{self, FrameError, MAX_REPLY, MAX_REQUEST};
@@ -18,6 +18,9 @@ use crate::message::{Reply, Request, Status, Ticket, VERSION};
 const APPROVAL_TIME: Duration = Duration::from_secs(130);
 /// A program that keeps asking can't fill the service up.
 const MAX_WAITING: usize = 8;
+/// How often progress is sent if there is some, and if there is none.
+const PROGRESS_TIME: Duration = Duration::from_millis(200);
+const SILENCE_TIME: Duration = Duration::from_secs(20);
 const MAX_HISTORY: usize = 500;
 const MAX_FINDING_ID: usize = 200;
 
@@ -155,15 +158,16 @@ async fn answer<S: AsyncRead + AsyncWrite + Unpin>(
                 Ok(Some(approval)) => {
                     match permit(service, stream, caller, approval, Way::Apply).await? {
                         Err(problem) => Err(problem),
-                        Ok(()) => service
-                            .work(move |engine| engine.apply(&action, &params, &finding))
-                            .await
-                            .map(|applied| match applied {
-                                Applied::AlreadyDone => Reply::Applied(None),
-                                Applied::Changed(record) => {
-                                    Reply::Applied(Some(Box::new(without_state(*record))))
-                                }
-                            }),
+                        Ok(()) => telling(service, stream, move |engine, tell| {
+                            engine.apply_telling(&action, &params, &finding, tell)
+                        })
+                        .await?
+                        .map(|applied| match applied {
+                            Applied::AlreadyDone => Reply::Applied(None),
+                            Applied::Changed(record) => {
+                                Reply::Applied(Some(Box::new(without_state(*record))))
+                            }
+                        }),
                     }
                 }
             }
@@ -183,6 +187,36 @@ async fn answer<S: AsyncRead + AsyncWrite + Unpin>(
             }
         }
     })
+}
+
+/// Makes a change and sends how far it is. If the app goes away, the change is
+/// still brought to its end.
+async fn telling<S: AsyncWrite + Unpin>(
+    service: &Service,
+    stream: &mut S,
+    change: impl FnOnce(&Engine, Tell<'_>) -> Result<Applied, Problem> + Send + 'static,
+) -> Result<Result<Applied, Problem>, FrameError> {
+    let (tell, mut told) = watch::channel(None);
+    let work = service.work(move |engine| {
+        change(engine, &|done| {
+            tell.send_replace(done);
+        })
+    });
+    tokio::pin!(work);
+    let mut sent = Instant::now();
+    loop {
+        tokio::select! {
+            biased;
+            result = &mut work => return Ok(result),
+            () = sleep(PROGRESS_TIME) => {}
+        }
+        if told.has_changed().unwrap_or(false) || sent.elapsed() >= SILENCE_TIME {
+            let done: Option<f64> = *told.borrow_and_update();
+            let reply = Reply::Progress(done.map(|done| done.clamp(0.0, 1.0)));
+            frame::write(stream, &reply, MAX_REPLY).await?;
+            sent = Instant::now();
+        }
+    }
 }
 
 /// Lets a change through, waits for an administrator to let it through, or

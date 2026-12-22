@@ -7,15 +7,19 @@ use hu_core::Catalog;
 use hu_fix::{Action, Actions, Applied, Approval, Engine, Journal, Problem};
 use hu_settings::fake::{Fake, Settings};
 use hu_settings::{
-    ChangeMySetting, ChangeSetting, Data, Firewall, Hive, MySetting, Place, Setting,
-    TurnOnFirewall, TurnOnUpdates, Windows, actions,
+    ChangeMySetting, ChangeSetting, Data, Feature, Firewall, Hive, MySetting, Place, Setting,
+    TurnOffOldSharing, TurnOnFirewall, TurnOnUpdates, Windows, actions,
 };
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 /// Every fix in this crate, as a check would offer it.
 fn everything() -> Vec<(&'static str, Value)> {
-    let mut all = vec![(TurnOnFirewall::NAME, Value::Null), (TurnOnUpdates::NAME, Value::Null)];
+    let mut all = vec![
+        (TurnOnFirewall::NAME, Value::Null),
+        (TurnOnUpdates::NAME, Value::Null),
+        (TurnOffOldSharing::NAME, Value::Null),
+    ];
     all.extend(Setting::ALL.iter().map(|s| (ChangeSetting::NAME, json!({ "setting": s }))));
     all.extend(MySetting::ALL.iter().map(|s| (ChangeMySetting::NAME, json!({ "setting": s }))));
     all
@@ -61,6 +65,7 @@ fn unsafe_settings() -> Settings {
         .into(),
         firewall: Firewall { public: false, private: true, work: false },
         services: [("wuauserv".to_owned(), 4)].into(),
+        features: [("SMB1Protocol".to_owned(), Feature::On)].into(),
     }
 }
 
@@ -181,7 +186,7 @@ fn going_back_always_needs_approval() {
 fn every_fix_has_words_for_the_undo_history() {
     let catalog = Catalog::load("en").unwrap();
     let actions = list(&Arc::new(Fake::default()));
-    assert_eq!(actions.names().count(), 4, "add new actions to `everything`");
+    assert_eq!(actions.names().count(), 5, "add new actions to `everything`");
     for (name, params) in everything() {
         let done = actions.about(name, &params).unwrap().done;
         assert!(catalog.contains(&done.id), "{}", done.id);

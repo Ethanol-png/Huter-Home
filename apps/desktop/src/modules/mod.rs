@@ -4,8 +4,12 @@
 pub mod clean;
 pub mod drive;
 pub mod files;
+pub mod fixes;
 pub mod overview;
+pub mod passwords;
 pub mod protect;
+pub mod settings_views;
 pub mod speed;
 pub mod startup;
 pub mod undo;
+pub mod updates;

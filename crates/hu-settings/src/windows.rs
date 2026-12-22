@@ -1,10 +1,13 @@
 use std::sync::Arc;
 
-use hu_fix::Problem;
+use hu_fix::{Problem, Tell};
 use serde::{Deserialize, Serialize};
 
-use crate::Firewall;
+use crate::{Feature, Firewall};
 
+mod answers;
+#[cfg(windows)]
+mod dism;
 #[cfg(windows)]
 mod this_pc;
 
@@ -49,6 +52,11 @@ pub trait Windows: Send + Sync {
     /// 2 is automatic, 3 is "when something needs it" and 4 is disabled.
     fn service_start(&self, service: &str) -> Result<u32, Problem>;
     fn set_service_start(&self, service: &str, start: u32) -> Result<(), Problem>;
+
+    /// An optional part of Windows. Takes a few seconds.
+    fn feature(&self, name: &str) -> Result<Feature, Problem>;
+    /// Can take minutes.
+    fn set_feature(&self, name: &str, on: bool, tell: Tell<'_>) -> Result<(), Problem>;
 }
 
 /// The PC this program runs on. Everything is unsupported outside Windows.
@@ -80,6 +88,12 @@ impl Windows for NotWindows {
         Err(Problem::Unsupported)
     }
     fn set_service_start(&self, _: &str, _: u32) -> Result<(), Problem> {
+        Err(Problem::Unsupported)
+    }
+    fn feature(&self, _: &str) -> Result<Feature, Problem> {
+        Err(Problem::Unsupported)
+    }
+    fn set_feature(&self, _: &str, _: bool, _: Tell<'_>) -> Result<(), Problem> {
         Err(Problem::Unsupported)
     }
 }

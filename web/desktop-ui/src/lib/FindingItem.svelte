@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { Button, FindingCard } from '@huter/design-system';
+  import { FindingCard } from '@huter/design-system';
 
   import type { FindingView } from './bindings/FindingView';
-  import { dashboard } from './dashboard.svelte';
-  import { pc } from './pc/api';
+  import FixButton from './FixButton.svelte';
   import { href } from './route.svelte';
 
   interface Props {
@@ -12,31 +11,22 @@
 
   let { finding }: Props = $props();
 
-  let error = $state<string | null>(null);
-
   /** Findings about cleaning are dealt with in the app itself. */
   const parts: Record<string, { part: string; label: string } | undefined> = {
     'clean.startup': { part: 'startup', label: 'See startup items' },
+    'updates.apps': { part: 'updates', label: 'See updates' },
     'clean.free-space': { part: '', label: 'Make room' },
     'clean.speed': { part: 'speed', label: 'See the speed test' },
   };
   const inside = $derived(finding.words.will_do ? parts[finding.id] : undefined);
-
-  async function open() {
-    error = null;
-    try {
-      await (await pc()).openSettings(finding.id);
-      dashboard.refreshOnReturn();
-    } catch (reason) {
-      error = String(reason);
-    }
-  }
 </script>
 
 {#snippet actions()}
-  {#if inside}<a href={href('clean', inside.part)}>{inside.label}</a>{/if}
-  {#if finding.words.button}<Button onclick={open}>{finding.words.button}</Button>{/if}
-  {#if error}<p role="alert">{error}</p>{/if}
+  {#if inside}
+    <a href={href('clean', inside.part)}>{inside.label}</a>
+  {:else}
+    <FixButton {finding} />
+  {/if}
 {/snippet}
 
 <FindingCard
@@ -46,7 +36,7 @@
   willDo={finding.words.will_do}
   byPerson={finding.fix === null}
   evidence={finding.evidence}
-  actions={inside || finding.words.button ? actions : undefined}
+  actions={inside || finding.fix || finding.words.button ? actions : undefined}
 />
 
 <style>

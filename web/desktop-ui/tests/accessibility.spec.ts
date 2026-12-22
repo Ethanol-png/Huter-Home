@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'undo', 'helper', 'settings', 'clean', 'clean/speed'];
+const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'undo', 'helper', 'settings', 'clean', 'clean/speed', 'passwords', 'clean/updates'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
@@ -10,6 +10,8 @@ const RESULTS = [
   { path: 'clean/duplicates', button: 'Find duplicates', shows: 'IMG_2204 (1).HEIC' },
   { path: 'clean/map', button: 'Measure folders', shows: 'Program Files' },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
+  { path: 'clean/updates', button: null, shows: 'Notes' },
+  { path: 'protect', button: null, shows: 'Safe DNS' },
 ];
 
 async function expectNoProblems(tab: Page) {
@@ -40,7 +42,7 @@ for (const theme of ['night', 'paper']) {
   }
 }
 
-for (const path of ['', 'protect', 'undo', 'clean/startup', 'clean/speed']) {
+for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean/startup', 'clean/speed', 'clean/updates']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "fixes",
+  "description": "Changes from the fixed list after a click, and what the Defender, DNS, update and password panels show.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-change-make",
+    "allow-password-judge",
+    "allow-password-leaks",
+    "allow-defender-overview",
+    "allow-dns-overview",
+    "allow-updates-list"
+  ]
+}

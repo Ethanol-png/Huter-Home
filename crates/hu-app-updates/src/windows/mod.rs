@@ -5,7 +5,7 @@ mod winget;
 use std::sync::OnceLock;
 use std::sync::mpsc;
 
-use hu_fix::Problem;
+use hu_fix::{Problem, Tell};
 use windows::Win32::System::Com::{CLSCTX_LOCAL_SERVER, CoCreateInstance, CoIncrementMTAUsage};
 use windows_core::{GUID, Interface};
 use windows_future::{AsyncOperationProgressHandler, AsyncOperationWithProgressCompletedHandler};
@@ -16,7 +16,7 @@ use winget::{
     PackageInstallProgressState, PackageManager, PredefinedPackageCatalog,
 };
 
-use crate::{Progress, Update, Winget};
+use crate::{Update, Winget};
 
 pub struct ThisPc;
 
@@ -40,7 +40,7 @@ impl Winget for ThisPc {
             .map_err(problem)
     }
 
-    fn install(&self, id: &str, progress: &mut dyn FnMut(Progress)) -> Result<(), Problem> {
+    fn install(&self, id: &str, tell: Tell<'_>) -> Result<(), Problem> {
         // Only an app that is installed and has an update. winget could install
         // anything.
         let app = installed()?
@@ -49,7 +49,7 @@ impl Winget for ThisPc {
                 app.Id().is_ok_and(|found| found == id) && app.IsUpdateAvailable().unwrap_or(false)
             })
             .ok_or_else(|| Problem::bad_request("there is no update for that app"))?;
-        let status = upgrade(&app, progress).map_err(problem)?;
+        let status = upgrade(&app, tell).map_err(problem)?;
         match status {
             (InstallResultStatus::Ok, _) => Ok(()),
             (InstallResultStatus::NoApplicableUpgrade, _) => Err(Problem::Unsupported),
@@ -126,7 +126,7 @@ fn describe(app: &CatalogPackage) -> windows_core::Result<Update> {
 /// Runs the update and returns how it ended, with a detail for the person.
 fn upgrade(
     app: &CatalogPackage,
-    progress: &mut dyn FnMut(Progress),
+    tell: Tell<'_>,
 ) -> windows_core::Result<(InstallResultStatus, String)> {
     let manager: PackageManager = create(&PACKAGE_MANAGER).map_err(broken)?;
     let options: InstallOptions = create(&INSTALL_OPTIONS).map_err(broken)?;
@@ -135,11 +135,11 @@ fn upgrade(
 
     // winget reports from a thread of its own. The channel brings that here, and
     // closes when the work ends.
-    let (tell, told) = mpsc::channel();
-    let done = tell.clone();
+    let (send, told) = mpsc::channel();
+    let done = send.clone();
     work.SetProgress(&AsyncOperationProgressHandler::new(
         move |_, now: windows_core::Ref<'_, InstallProgress>| {
-            let _ = tell.send(Some(*now));
+            let _ = send.send(Some(*now));
             Ok(())
         },
     ))?;
@@ -148,13 +148,8 @@ fn upgrade(
         Ok(())
     }))?;
     while let Ok(Some(now)) = told.recv() {
-        progress(match now.State {
-            PackageInstallProgressState::Queued => Progress::Waiting,
-            PackageInstallProgressState::Downloading => {
-                Progress::Downloading { done: now.DownloadProgress.clamp(0.0, 1.0) }
-            }
-            _ => Progress::Installing,
-        });
+        let downloading = now.State == PackageInstallProgressState::Downloading;
+        tell(downloading.then_some(now.DownloadProgress));
     }
     let result = work.GetResults()?;
     let status = result.Status()?;

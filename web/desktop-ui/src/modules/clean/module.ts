@@ -8,6 +8,6 @@ export default {
     { label: 'Junk and browser cleanup', ready: true },
     { label: 'Big files and duplicates', ready: true },
     { label: 'Startup items and speed test', ready: true },
-    { label: 'App updates in one click', ready: false },
+    { label: 'App updates in one click', ready: true },
   ],
 } satisfies ModuleInfo;

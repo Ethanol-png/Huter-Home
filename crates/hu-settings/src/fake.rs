@@ -3,9 +3,9 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use hu_fix::Problem;
+use hu_fix::{Problem, Tell};
 
-use crate::{Data, Firewall, Place, Windows};
+use crate::{Data, Feature, Firewall, Place, Windows};
 
 #[derive(Default)]
 pub struct Fake(Mutex<Settings>);
@@ -15,6 +15,7 @@ pub struct Settings {
     pub values: BTreeMap<Place, Data>,
     pub firewall: Firewall,
     pub services: BTreeMap<String, u32>,
+    pub features: BTreeMap<String, Feature>,
 }
 
 impl Default for Settings {
@@ -23,6 +24,7 @@ impl Default for Settings {
             values: BTreeMap::new(),
             firewall: Firewall { public: true, private: true, work: true },
             services: BTreeMap::from([("wuauserv".to_owned(), 3)]),
+            features: BTreeMap::from([("SMB1Protocol".to_owned(), Feature::Off)]),
         }
     }
 }
@@ -63,6 +65,23 @@ impl Windows for Fake {
 
     fn set_service_start(&self, service: &str, start: u32) -> Result<(), Problem> {
         self.settings().services.insert(service.to_owned(), start);
+        Ok(())
+    }
+
+    fn feature(&self, name: &str) -> Result<Feature, Problem> {
+        self.settings().features.get(name).copied().ok_or(Problem::Unsupported)
+    }
+
+    fn set_feature(&self, name: &str, on: bool, tell: Tell<'_>) -> Result<(), Problem> {
+        tell(Some(0.5));
+        let mut settings = self.settings();
+        let feature = settings.features.get_mut(name).ok_or(Problem::Unsupported)?;
+        *feature = match (*feature, on) {
+            (Feature::On | Feature::OffAfterRestart, true) => Feature::On,
+            (Feature::Off | Feature::OnAfterRestart, false) => Feature::Off,
+            (_, true) => Feature::OnAfterRestart,
+            (_, false) => Feature::OffAfterRestart,
+        };
         Ok(())
     }
 }

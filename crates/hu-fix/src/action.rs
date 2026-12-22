@@ -57,6 +57,9 @@ impl About {
     }
 }
 
+/// Hears how far a change is, from 0 to 1. `None` means that nobody can tell.
+pub type Tell<'a> = &'a dyn Fn(Option<f64>);
+
 /// One kind of change.
 ///
 /// Three rules keep the way back open:
@@ -91,6 +94,17 @@ pub trait Action: Send + Sync + 'static {
 
     /// Makes the change.
     fn apply(&self, params: &Self::Params, before: &Self::State) -> Result<(), Problem>;
+
+    /// The same for a change that takes more than a few seconds. Write this one
+    /// if there is progress to tell, and let `apply` call it.
+    fn apply_telling(
+        &self,
+        params: &Self::Params,
+        before: &Self::State,
+        _tell: Tell<'_>,
+    ) -> Result<(), Problem> {
+        self.apply(params, before)
+    }
 
     /// Puts everything back as it was in `before`.
     fn restore(&self, params: &Self::Params, before: &Self::State) -> Result<(), Problem>;

@@ -15,6 +15,10 @@ package manager that comes with Windows.
 - Everything runs as the signed-in user. If an installer needs administrator rights,
   Windows asks.
 
+Windows needs `winmd/Microsoft.Management.Deployment.winmd` next to the program to
+talk to winget: it describes winget's types. The installer puts it there
+(`apps/desktop/tauri.windows.conf.json`), and `tests/this_pc.rs` does for itself.
+
 `src/windows/winget.rs` is generated from `Microsoft.Management.Deployment.winmd`,
 which is in the NuGet package `Microsoft.WindowsPackageManager.ComInterop` 1.29.380
 (MIT licence), with `windows-bindgen` 0.65.0 and these arguments: `--flat --in default

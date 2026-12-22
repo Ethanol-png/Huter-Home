@@ -2,9 +2,9 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use hu_fix::Problem;
+use hu_fix::{Problem, Tell};
 
-use crate::{Progress, Update, Winget};
+use crate::{Update, Winget};
 
 pub struct Fake {
     updates: Mutex<Vec<Update>>,
@@ -34,13 +34,12 @@ impl Winget for Fake {
         Ok(self.updates.lock().unwrap_or_else(PoisonError::into_inner).clone())
     }
 
-    fn install(&self, id: &str, progress: &mut dyn FnMut(Progress)) -> Result<(), Problem> {
-        progress(Progress::Waiting);
-        progress(Progress::Downloading { done: 0.5 });
+    fn install(&self, id: &str, tell: Tell<'_>) -> Result<(), Problem> {
+        tell(Some(0.5));
         if let Some((_, problem)) = self.broken.iter().find(|(broken, _)| broken == id) {
             return Err(problem.clone());
         }
-        progress(Progress::Installing);
+        tell(None);
         let mut updates = self.updates.lock().unwrap_or_else(PoisonError::into_inner);
         updates.retain(|update| update.id != id);
         Ok(())

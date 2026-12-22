@@ -1,13 +1,15 @@
 use std::sync::Arc;
 
+use hu_app_updates::UpdatesCheck;
 use hu_checkup::Browsers;
 use hu_cleaner::Locations;
 use hu_core::{Check, Finding, run_checks};
 use hu_sysinfo::drives::{DriveHealthCheck, FreeSpaceCheck};
 use hu_sysinfo::speed::history::SpeedCheck;
 use hu_sysinfo::startup::{StartupCheck, list_this_pc};
+use hu_wifi::WifiCheck;
 
-use crate::folders;
+use crate::{fixes, folders};
 
 /// Every check the overview runs. A module adds its own in [`Checks::all`].
 #[derive(Clone, Default)]
@@ -30,18 +32,22 @@ impl Checks {
         checks.push(Box::new(DriveHealthCheck(Arc::clone(&probe))));
         checks.push(Box::new(FreeSpaceCheck(probe)));
         checks.push(Box::new(StartupCheck(list_this_pc)));
+        checks.push(Box::new(UpdatesCheck(fixes::app_updates())));
+        checks.push(Box::new(WifiCheck::default()));
         checks.extend(folders::speed_history().map(|h| Box::new(SpeedCheck(h)) as Box<dyn Check>));
         Self::new(checks)
     }
 
     /// Runs every check, each on its own thread: some wait seconds for Windows
-    /// to answer. The results come back in the order of the list.
+    /// to answer. The results come back in the order of the list, with the offer of
+    /// a fix where Hüter has one.
     pub fn run(&self) -> Vec<Finding> {
-        std::thread::scope(|scope| {
+        let findings = std::thread::scope(|scope| {
             let running: Vec<_> =
                 self.0.chunks(1).map(|check| scope.spawn(move || run_checks(check))).collect();
             // `run_checks` turns a panic into a finding, so nothing gets lost.
             running.into_iter().flat_map(|check| check.join().unwrap_or_default()).collect()
-        })
+        });
+        fixes::attach(findings)
     }
 }

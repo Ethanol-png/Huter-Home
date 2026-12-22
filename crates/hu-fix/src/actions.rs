@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use hu_core::Fix;
 use serde_json::Value;
 
-use crate::{About, Action, Look, Problem, Reach};
+use crate::{About, Action, Look, Problem, Reach, Tell};
 
 /// The fixed list of what an engine can do.
 #[derive(Default)]
@@ -89,7 +89,7 @@ pub(crate) trait AnyAction: Send + Sync {
     fn offer(&self, params: &Value) -> Result<Fix, Problem>;
     fn read(&self, params: &Value) -> Result<Value, Problem>;
     fn is_done(&self, params: &Value, now: &Value) -> Result<bool, Problem>;
-    fn apply(&self, params: &Value, before: &Value) -> Result<(), Problem>;
+    fn apply(&self, params: &Value, before: &Value, tell: Tell<'_>) -> Result<(), Problem>;
     fn restore(&self, params: &Value, before: &Value) -> Result<(), Problem>;
     fn same(&self, a: &Value, b: &Value) -> Result<bool, Problem>;
 }
@@ -116,8 +116,9 @@ impl<A: Action> AnyAction for A {
         Ok(Action::is_done(self, &params_of::<A::Params>(params)?, &state_of::<A::State>(now)?))
     }
 
-    fn apply(&self, params: &Value, before: &Value) -> Result<(), Problem> {
-        Action::apply(self, &params_of::<A::Params>(params)?, &state_of::<A::State>(before)?)
+    fn apply(&self, params: &Value, before: &Value, tell: Tell<'_>) -> Result<(), Problem> {
+        let (params, before) = (params_of::<A::Params>(params)?, state_of::<A::State>(before)?);
+        self.apply_telling(&params, &before, tell)
     }
 
     fn restore(&self, params: &Value, before: &Value) -> Result<(), Problem> {

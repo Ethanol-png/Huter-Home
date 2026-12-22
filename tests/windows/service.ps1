@@ -8,8 +8,10 @@ function Assert-That($Condition, [string] $What) {
   Write-Host "  ok  $What"
 }
 
+function Encode([string] $Text) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Text)) }
+
 function Send-Request([string] $Request) {
-  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot/ask.ps1" -Request ($Request -replace '"', '\"')
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot/ask.ps1" -Encoded (Encode $Request)
 }
 
 Write-Host 'The service:'
@@ -53,9 +55,8 @@ try {
   foreach ($request in '"status"', '"history"') {
     $out = Join-Path $shared 'answer.txt'
     Remove-Item $out -ErrorAction SilentlyContinue
-    $quoted = $request -replace '"', '\"'
     $process = Start-Process powershell.exe -Credential $credential -WorkingDirectory $shared -PassThru -WindowStyle Hidden -ArgumentList `
-      "-NoProfile -ExecutionPolicy Bypass -File `"$shared\ask.ps1`" -Request `"$quoted`" -Out `"$out`""
+      "-NoProfile -ExecutionPolicy Bypass -File `"$shared\ask.ps1`" -Encoded $(Encode $request) -Out `"$out`""
     $null = $process.WaitForExit(60000)
     $answer = if (Test-Path $out) { (Get-Content $out -Raw).Trim() } else { 'it did not run' }
     Assert-That ($answer -match '"problem":"not-allowed"') "another user's program is refused for $request ($answer)"

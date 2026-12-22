@@ -2480,11 +2480,19 @@ dependencies = [
 name = "huter-desktop"
 version = "0.1.0"
 dependencies = [
+ "hu-app-updates",
+ "hu-breach",
  "hu-checkup",
  "hu-cleaner",
  "hu-core",
+ "hu-defender",
+ "hu-dns",
+ "hu-fix",
+ "hu-ipc",
+ "hu-settings",
  "hu-sysinfo",
  "hu-vault",
+ "hu-wifi",
  "hueterd",
  "open",
  "rfd",

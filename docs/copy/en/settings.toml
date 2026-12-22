@@ -24,6 +24,10 @@ means = "After a restart, Windows asks before a program changes the system."
 title = "Made permission prompts ask every time"
 means = "Windows asks before a program changes the system, on a screen that other programs can't reach."
 
+["settings.done.old-sharing"]
+title = "Turned off old file sharing"
+means = "Windows no longer speaks the first version of its file sharing, which worms spread through. It is gone after a restart. If a very old network drive or printer stops working, undo this."
+
 ["settings.done.remote-desktop-off"]
 title = "Turned Remote Desktop off"
 means = "Nobody can sign in to this PC from another one."

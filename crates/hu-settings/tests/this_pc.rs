@@ -10,10 +10,11 @@
 #![cfg(windows)]
 #![allow(clippy::unwrap_used)]
 
+use std::cell::RefCell;
 use std::sync::Arc;
 
 use hu_fix::{Applied, Engine, Journal};
-use hu_settings::{Data, Firewall, Hive, Place, Windows, actions, this_pc};
+use hu_settings::{Data, Feature, Firewall, Hive, Place, Windows, actions, this_pc};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -153,4 +154,22 @@ fn the_update_service() {
     let undone = pc.service_start("wuauserv").unwrap();
     pc.set_service_start("wuauserv", original).unwrap();
     assert_eq!((on, undone), (3, 4));
+}
+
+/// Uses a small part that comes and goes without a restart. The old file sharing
+/// itself is only looked at.
+#[test]
+#[ignore = "changes this PC"]
+fn optional_parts_of_windows() {
+    const PART: &str = "TelnetClient";
+    let pc = this_pc();
+    println!("old file sharing: {:?}", pc.feature("SMB1Protocol"));
+    assert_eq!(pc.feature(PART), Ok(Feature::Off));
+    let told = RefCell::new(Vec::new());
+    pc.set_feature(PART, true, &|done| told.borrow_mut().push(done)).unwrap();
+    assert_eq!(pc.feature(PART), Ok(Feature::On));
+    pc.set_feature(PART, false, &|_| ()).unwrap();
+    assert_eq!(pc.feature(PART), Ok(Feature::Off));
+    assert_eq!(told.borrow().iter().flatten().last(), Some(&1.0));
+    assert_eq!(pc.feature("NoSuchPart").map_err(|e| e.to_string().is_empty()), Err(false));
 }

@@ -48,6 +48,9 @@ pub enum Reply {
     NeedsApproval(Ticket),
     /// The administrator said yes, and the work starts. Another reply follows.
     Approved,
+    /// How far the work is, from 0 to 1, or `None` if nobody can tell. Comes every
+    /// now and then while it goes on, so that silence means trouble.
+    Progress(Option<f64>),
     /// `None` if there was nothing to change.
     Applied(Option<Box<UndoRecord>>),
     Undone(Box<UndoRecord>),

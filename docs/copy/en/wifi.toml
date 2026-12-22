@@ -1,42 +1,42 @@
 # Words for the Wi-Fi check in crates/hu-wifi.
 
-["wifi.good"]
+["network.wifi.good"]
 title = "Your Wi-Fi is protected"
 label = "Wi-Fi protection"
 short = "{protection}"
 means = "What this PC sends is encrypted on its way to the router, and others need the password to join."
 
-["wifi.enhanced-open"]
+["network.wifi.enhanced-open"]
 title = "This Wi-Fi is open, but encrypted"
 label = "Wi-Fi protection"
 short = "Open, encrypted"
 means = "Anyone can join, but nobody nearby can read what this PC sends."
 
-["wifi.open"]
+["network.wifi.open"]
 title = "This Wi-Fi has no password"
 label = "Wi-Fi protection"
 short = "None"
 means = "People nearby can join, and see which sites this PC visits. Pages that start with https stay private. At home, set a password in the router's own settings and choose WPA3 or WPA2."
 
-["wifi.wep"]
+["network.wifi.wep"]
 title = "This Wi-Fi uses protection that no longer works"
 label = "Wi-Fi protection"
 short = "WEP, too old"
 means = "Its password can be worked out in minutes. Choose WPA3 or WPA2 in the router's own settings. If it offers neither, it is time for a newer router."
 
-["wifi.old"]
+["network.wifi.old"]
 title = "This Wi-Fi uses old protection"
 label = "Wi-Fi protection"
 short = "Old WPA"
 means = "It keeps out most people, but has known weak spots. Choose WPA3 or WPA2 with AES in the router's own settings."
 
-["wifi.not-used"]
+["network.wifi.not-used"]
 title = "This PC isn't on Wi-Fi"
 label = "Wi-Fi protection"
 short = "Not on Wi-Fi"
 means = "It uses a cable or another connection, so there is no Wi-Fi to check."
 
-["wifi.unknown"]
+["network.wifi.unknown"]
 title = "Hüter couldn't check your Wi-Fi"
 label = "Wi-Fi protection"
 short = "Couldn't check"

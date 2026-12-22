@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use hu_core::UndoRecord;
-use hu_fix::Problem;
+use hu_fix::{Problem, Tell};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
@@ -9,16 +9,18 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use crate::frame::{self, FrameError, MAX_REPLY, MAX_REQUEST};
 use crate::message::{Reply, Request, Status, Ticket, VERSION};
 
-/// The longest a change may take, the wait for Windows' prompt included.
-const ANSWER_TIME: Duration = Duration::from_secs(10 * 60);
+/// The service sends something at least every 20 seconds while it works, but not
+/// while it reads, or waits for Windows' prompt.
+const ANSWER_TIME: Duration = Duration::from_secs(5 * 60);
 
 /// Sends one request and returns the last reply to it. `approve` is called when
 /// an administrator has to say yes; it shows Windows' prompt and returns an
-/// error if the answer was no.
+/// error if the answer was no. `tell` hears how far the change is.
 pub async fn ask<S>(
     mut stream: S,
     request: &Request,
     approve: impl AsyncFnOnce(Ticket) -> Result<(), Problem>,
+    tell: Tell<'_>,
 ) -> Result<Reply, Problem>
 where
     S: AsyncRead + AsyncWrite + Unpin,
@@ -34,6 +36,7 @@ where
                 approve(ticket).await?;
             }
             Reply::Approved if !matches!(request, Request::Approve { .. }) => {}
+            Reply::Progress(done) => tell(done),
             Reply::Problem(problem) => return Err(problem),
             last => return Ok(last),
         }
@@ -72,9 +75,21 @@ impl Client {
         params: Value,
         finding: &str,
     ) -> Result<Option<UndoRecord>, Problem> {
+        self.apply_telling(action, params, finding, &|_| ())
+    }
+
+    /// The same, for a change that takes long. `tell` hears how far it is, from 0 to
+    /// 1, or `None` while nobody can tell.
+    pub fn apply_telling(
+        self,
+        action: &str,
+        params: Value,
+        finding: &str,
+        tell: Tell<'_>,
+    ) -> Result<Option<UndoRecord>, Problem> {
         let request =
             Request::Apply { action: action.to_owned(), params, finding: finding.to_owned() };
-        match send(&request)? {
+        match send_telling(&request, tell)? {
             Reply::Applied(record) => Ok(record.map(|record| *record)),
             _ => Err(strange()),
         }
@@ -114,19 +129,24 @@ fn strange() -> Problem {
     Problem::failed("the service gave a strange answer")
 }
 
-#[cfg(windows)]
 fn send(request: &Request) -> Result<Reply, Problem> {
+    send_telling(request, &|_| ())
+}
+
+#[cfg(windows)]
+fn send_telling(request: &Request, tell: Tell<'_>) -> Result<Reply, Problem> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(Problem::failed)?;
     runtime.block_on(async {
-        ask(crate::windows::connect().await?, request, crate::windows::ask_administrator).await
+        let stream = crate::windows::connect().await?;
+        ask(stream, request, crate::windows::ask_administrator, tell).await
     })
 }
 
 /// The service only exists on Windows so far.
 #[cfg(not(windows))]
-fn send(_: &Request) -> Result<Reply, Problem> {
+fn send_telling(_: &Request, _: Tell<'_>) -> Result<Reply, Problem> {
     Err(Problem::NoService)
 }

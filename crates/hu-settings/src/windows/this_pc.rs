@@ -2,7 +2,7 @@
 
 use std::sync::OnceLock;
 
-use hu_fix::Problem;
+use hu_fix::{Problem, Tell};
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, VARIANT_BOOL};
 use windows::Win32::NetworkManagement::WindowsFirewall::{
     INetFwPolicy2, NET_FW_MODIFY_STATE_GP_OVERRIDE, NET_FW_PROFILE_TYPE2, NET_FW_PROFILE2_DOMAIN,
@@ -18,8 +18,8 @@ use windows::Win32::System::Services::{
 use windows::core::HSTRING;
 use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE, Type};
 
-use super::{Data, Hive, Place, Windows};
-use crate::Firewall;
+use super::{Data, Hive, Place, Windows, dism};
+use crate::{Feature, Firewall};
 
 pub(super) struct ThisPc;
 
@@ -124,6 +124,14 @@ impl Windows for ThisPc {
             )
         }
         .map_err(Problem::failed)
+    }
+
+    fn feature(&self, name: &str) -> Result<Feature, Problem> {
+        dism::read(name)
+    }
+
+    fn set_feature(&self, name: &str, on: bool, tell: Tell<'_>) -> Result<(), Problem> {
+        dism::set(name, on, tell)
     }
 }
 

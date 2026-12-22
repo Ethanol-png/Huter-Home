@@ -10,6 +10,7 @@
   import Junk from './Junk.svelte';
   import Speed from './Speed.svelte';
   import Startup from './Startup.svelte';
+  import Updates from './Updates.svelte';
 
   const PARTS = [
     { id: '', title: 'Junk', screen: Junk },
@@ -18,12 +19,14 @@
     { id: 'map', title: 'Disk map', screen: DiskMap },
     { id: 'startup', title: 'Startup items', screen: Startup },
     { id: 'speed', title: 'Speed test', screen: Speed },
+    { id: 'updates', title: 'App updates', screen: Updates },
   ] as const;
 
   const GOES_TO: Record<string, string | undefined> = {
     'clean.free-space': '',
     'clean.startup': 'startup',
     'clean.speed': 'speed',
+    'updates.apps': 'updates',
   };
 
   const part = $derived(PARTS.find((p) => p.id === route.part) ?? PARTS[0]);

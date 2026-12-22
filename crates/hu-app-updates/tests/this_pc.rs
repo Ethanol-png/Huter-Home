@@ -3,6 +3,7 @@
 #![cfg(windows)]
 #![allow(clippy::unwrap_used)]
 
+use std::path::Path;
 use std::process::Command;
 
 use hu_app_updates::{UpdateApp, WhichApp, this_pc};
@@ -22,6 +23,12 @@ fn winget(arguments: &[&str]) {
 #[test]
 #[ignore = "changes this PC"]
 fn an_old_app_is_updated() {
+    // Windows reads winget's types from here, as it does next to the installed app.
+    let description = "Microsoft.Management.Deployment.winmd";
+    let folder = std::env::current_exe().unwrap().parent().unwrap().to_owned();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("winmd").join(description);
+    std::fs::copy(source, folder.join(description)).unwrap();
+
     winget(&[
         "install",
         "--exact",
@@ -44,10 +51,13 @@ fn an_old_app_is_updated() {
     assert_eq!(update.installed, OLD);
 
     let folder = TempDir::new().unwrap();
-    let action = UpdateApp::new(this_pc()).telling(|id, progress| println!("{id}: {progress:?}"));
     let journal = Journal::open(folder.path()).unwrap();
-    let engine = Engine::new(Actions::new().with(action), journal);
-    let applied = engine.apply("app.update", &json!(WhichApp::from(update)), "").unwrap();
+    let engine = Engine::new(Actions::new().with(UpdateApp(this_pc())), journal);
+    let applied = engine
+        .apply_telling("app.update", &json!(WhichApp::from(update)), "", &|done| {
+            println!("{done:?}");
+        })
+        .unwrap();
     assert!(matches!(applied, Applied::Changed(_)));
     assert!(this_pc().updates().unwrap().iter().all(|update| update.id != APP));
     winget(&["uninstall", "--exact", "--id", APP, "--silent", "--disable-interactivity"]);
