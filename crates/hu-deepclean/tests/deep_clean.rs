@@ -95,7 +95,10 @@ impl Pc {
     }
 
     fn disk(&self) -> PathBuf {
-        self.root.path().join("disk")
+        let disk = self.root.path().join("disk");
+        fs::create_dir_all(&disk).unwrap();
+        // Windows hands out temporary folders under their short names.
+        fs::canonicalize(disk).unwrap()
     }
 
     fn temp(&self, name: &str) -> PathBuf {
@@ -104,7 +107,6 @@ impl Pc {
 
     fn engine(&self) -> Engine {
         let locations = Locations::below(&self.disk());
-        fs::create_dir_all(self.disk()).unwrap();
         let guard = Arc::new(Guard::new(&locations, &[]));
         let [junk, browser] =
             Junk::split(rules::all(&locations), guard, Arc::clone(&self.holding), much_later);
