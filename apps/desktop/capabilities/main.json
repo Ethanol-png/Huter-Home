@@ -4,6 +4,7 @@
   "description": "What the main window needs to draw itself: its own title bar and the overview.",
   "windows": ["main"],
   "permissions": [
+    "core:app:allow-version",
     "core:event:default",
     "core:window:allow-close",
     "core:window:allow-minimize",

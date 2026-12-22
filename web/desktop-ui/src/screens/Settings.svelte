@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Select, type SelectOption } from '@huter/design-system';
 
+  import { appVersion } from '../lib/backend';
   import { applyTheme, savedTheme, type Theme } from '../lib/theme';
   import ScreenHeader from '../shell/ScreenHeader.svelte';
 
@@ -18,6 +19,9 @@
   <Select label="Theme" options={themes} bind:value={theme} onchange={applyTheme} />
   <section>
     <h2>About</h2>
+    {#await appVersion() then version}
+      {#if version}<p>Version {version}</p>{/if}
+    {/await}
     <p>Hüter Home is free software under the GNU General Public License, version 3 or later.</p>
     <p>The source code is at github.com/Ethanol-png/Huter-Home.</p>
   </section>

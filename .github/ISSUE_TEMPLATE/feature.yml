@@ -1,0 +1,13 @@
+name: An idea
+description: Suggest something Hüter should do
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Hüter help?
