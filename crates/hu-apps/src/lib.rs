@@ -6,12 +6,16 @@
 //! 3. [`leftovers`] then looks for what stayed behind: folders, shortcuts and
 //!    registry keys that carry the name of this app and of no other. All of it
 //!    can be put back for seven days.
+//!
+//! [`unused`] lists program folders that nothing seems to use. It never removes
+//! one.
 
 pub mod installed;
 pub mod keys;
 pub mod leftovers;
 pub mod names;
 pub mod uninstall;
+pub mod unused;
 
 #[cfg(windows)]
 mod windows;

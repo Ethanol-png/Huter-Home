@@ -6,6 +6,7 @@
 // "allow-<command-with-dashes>" in `capabilities/<module>.json`.
 commands! {
     apps::apps_installed,
+    apps::apps_unused,
     apps::app_uninstall,
     apps::app_is_installed,
     apps::app_leftovers,
