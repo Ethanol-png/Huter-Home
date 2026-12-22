@@ -3,9 +3,11 @@
 import type { PlainWords } from '../bindings/PlainWords';
 import type { Change } from '../bindings/pc/Change';
 import type { DuplicateSet } from '../bindings/pc/DuplicateSet';
+import type { InstalledApp } from '../bindings/pc/InstalledApp';
 import type { JunkFound } from '../bindings/pc/JunkFound';
 import type { JunkGroupView } from '../bindings/pc/JunkGroupView';
 import type { LargeFile } from '../bindings/pc/LargeFile';
+import type { LeftoversFound } from '../bindings/pc/LeftoversFound';
 import type { MapFolder } from '../bindings/pc/MapFolder';
 import type { MovedView } from '../bindings/pc/MovedView';
 import type { SpeedRun } from '../bindings/pc/SpeedRun';
@@ -129,6 +131,39 @@ const map: MapFolder[] = [
     unreadable_folders: 3,
   },
 ];
+
+const installed = (name: string, publisher: string | null, version: string, megabytes: number | null, more: Partial<InstalledApp> = {}): InstalledApp => ({
+  id: `pc/${name}`,
+  name,
+  version,
+  publisher,
+  bytes: megabytes === null ? null : megabytes * MB,
+  installed_on: '2026-03-14',
+  for_everyone: true,
+  can_uninstall: true,
+  ...more,
+});
+
+let apps: InstalledApp[] = [
+  installed('Audio Driver', 'Sound Chips Ltd.', '6.0.9', null, { can_uninstall: false }),
+  installed('Harbour Tycoon', 'Small Boat Games', '2.4', 31_200, { installed_on: '2025-08-02' }),
+  installed('Old Photo Studio', 'Lightbox Software GmbH', '11.2', 1840, { installed_on: '2022-01-19', for_everyone: false }),
+  installed('Text Editor', 'Open Editors', '8.7.1', 14),
+];
+
+let uninstalling: InstalledApp | undefined;
+let uninstallerIsOpen = 0;
+
+const leftovers: LeftoversFound = {
+  app: 'Old Photo Studio',
+  items: [
+    { kind: 'folder', path: `${HOME}\\AppData\\Local\\Programs\\Old Photo Studio`, items: 12, bytes: 38 * MB },
+    { kind: 'folder', path: `${HOME}\\AppData\\Roaming\\Lightbox Software\\Old Photo Studio`, items: 204, bytes: 512 * MB },
+    { kind: 'shortcut', path: `${HOME}\\Desktop\\Old Photo Studio.lnk`, items: 1, bytes: 0 },
+    { kind: 'key', path: 'HKEY_CURRENT_USER\\Software\\Lightbox Software\\Old Photo Studio', items: 41, bytes: 0 },
+  ],
+  stays: [{ path: 'C:\\ProgramData\\Lightbox Software\\Old Photo Studio', reason: 'it needs administrator rights' }],
+};
 
 let startup: Startup = {
   last_start_ms: 41_000,
@@ -258,6 +293,38 @@ export const samplePc: PcApi = {
   diskMap: async (_, report) => {
     await work(report, 311_204, 214 * GB, false);
     return map;
+  },
+
+  appsInstalled: async () => apps,
+  appUninstall: async (id) => {
+    uninstalling = apps.find((app) => app.id === id);
+    uninstallerIsOpen = 2;
+  },
+  // The person who clicks through a made-up uninstaller is quick.
+  appIsInstalled: async () => {
+    uninstallerIsOpen -= 1;
+    if (uninstallerIsOpen > 0) return true;
+    apps = apps.filter((app) => app !== uninstalling);
+    return false;
+  },
+  appLeftovers: async (report) => {
+    await work(report, 216, 550 * MB, false);
+    return uninstalling?.name === leftovers.app ? leftovers : { app: uninstalling?.name ?? '', items: [], stays: [] };
+  },
+  appLeftoversRemove: async (chosen, report) => {
+    const items = chosen.map((index) => leftovers.items[index]).filter((item) => item !== undefined);
+    const files = items.filter((item) => item.kind !== 'key');
+    const count = files.reduce((sum, item) => sum + item.items, 0);
+    const bytes = files.reduce((sum, item) => sum + item.bytes, 0);
+    await work(report, count, bytes, true);
+    return {
+      files:
+        count > 0
+          ? hold('Cleared up after a removed app', count, bytes)
+          : { batch: null, files: 0, bytes: 0, stopped: false, left_alone: 0, examples: [] },
+      keys: items.length - files.length,
+      keys_left: [],
+    };
   },
 
   startupItems: async () => startup,

@@ -3,6 +3,7 @@
 
   import { dashboard } from '../../lib/dashboard.svelte';
   import { href, route } from '../../lib/route.svelte';
+  import Apps from './Apps.svelte';
   import BigFiles from './BigFiles.svelte';
   import DiskMap from './DiskMap.svelte';
   import Duplicates from './Duplicates.svelte';
@@ -16,6 +17,7 @@
     { id: 'big-files', title: 'Big files', screen: BigFiles },
     { id: 'duplicates', title: 'Duplicates', screen: Duplicates },
     { id: 'map', title: 'Disk map', screen: DiskMap },
+    { id: 'apps', title: 'Apps', screen: Apps },
     { id: 'startup', title: 'Startup items', screen: Startup },
     { id: 'speed', title: 'Speed test', screen: Speed },
   ] as const;

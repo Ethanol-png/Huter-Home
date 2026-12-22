@@ -9,6 +9,7 @@ const RESULTS = [
   { path: 'clean/big-files', button: 'Find big files', shows: 'GX010042.MP4' },
   { path: 'clean/duplicates', button: 'Find duplicates', shows: 'IMG_2204 (1).HEIC' },
   { path: 'clean/map', button: 'Measure folders', shows: 'Program Files' },
+  { path: 'clean/apps', button: 'Remove Text Editor', shows: "Hüter can't bring the app back" },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
 ];
 
@@ -40,7 +41,7 @@ for (const theme of ['night', 'paper']) {
   }
 }
 
-for (const path of ['', 'protect', 'undo', 'clean/startup', 'clean/speed']) {
+for (const path of ['', 'protect', 'undo', 'clean/apps', 'clean/startup', 'clean/speed']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

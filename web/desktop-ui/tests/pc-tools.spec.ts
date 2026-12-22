@@ -100,6 +100,39 @@ test('a search goes on while another screen is open', async ({ page }) => {
   await expect(page.getByText('Program Files')).toBeVisible();
 });
 
+test('removing an app takes two clicks, and its leftovers need ticks', async ({ page }) => {
+  await page.goto('/#/clean/apps');
+  await expect(page.getByRole('button', { name: 'Remove Audio Driver' })).toHaveCount(0);
+  await page.getByRole('searchbox', { name: 'Search apps' }).fill('lightbox');
+  await expect(page.getByRole('main').getByRole('listitem').getByRole('heading')).toHaveText(['Old Photo Studio']);
+  await page.getByRole('button', { name: 'Remove Old Photo Studio' }).click();
+  await expect(page.getByRole('group', { name: 'Remove Old Photo Studio' })).toContainText("can't bring the app back");
+  await page.getByRole('button', { name: 'Start the uninstaller' }).click();
+  await expect(page.getByRole('heading', { name: 'Old Photo Studio is being removed' })).toBeVisible();
+
+  await expect(page.getByRole('heading', { name: 'Old Photo Studio is gone. This stayed behind.' })).toBeVisible();
+  for (const box of await page.getByRole('checkbox').all()) await expect(box).not.toBeChecked();
+  const clear = page.getByRole('button', { name: 'Clear them up' });
+  await expect(clear).toBeDisabled();
+  await page.getByText("1 more thing Hüter can't remove").click();
+  await expect(page.getByRole('main')).toContainText('it needs administrator rights');
+  await page.getByRole('checkbox', { name: 'Desktop' }).check();
+  await page.getByRole('checkbox', { name: 'HKEY_CURRENT_USER' }).check();
+  await clear.click();
+  await expect(page.getByRole('main')).toContainText('1 registry key was removed.');
+  await page.getByRole('button', { name: 'Back to the apps' }).click();
+  await expect(page.getByRole('heading', { name: 'Text Editor' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Old Photo Studio' })).toHaveCount(0);
+});
+
+test('closing the uninstaller early leads back to the list', async ({ page }) => {
+  await page.goto('/#/clean/apps');
+  await page.getByRole('button', { name: 'Remove Harbour Tycoon' }).click();
+  await page.getByRole('button', { name: 'Start the uninstaller' }).click();
+  await page.getByRole('button', { name: 'I closed the uninstaller' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Harbour Tycoon' })).toBeVisible();
+});
+
 test('a startup item can be switched off and on', async ({ page }) => {
   await page.goto('/#/clean/startup');
   const teams = page.getByRole('switch', { name: 'Teams starts with Windows' });
