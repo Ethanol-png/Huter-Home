@@ -17,7 +17,16 @@ name = "huter-unlock"
 path = "src/main.rs"
 
 [dependencies]
-eframe = "0.38"
+# All of eframe's usual parts except its fonts: the app brings Inter instead.
+eframe = { version = "0.38", default-features = false, features = [
+    "accesskit",
+    "clipboard",
+    "system_fonts",
+    "wayland",
+    "wgpu",
+    "x11",
+] }
+egui-winit = "0.38" # Turns on winit's own window frames for Linux.
 hu-vault = { path = "../../crates/hu-vault" }
 rfd = "0.18"
 zeroize = "1.9"

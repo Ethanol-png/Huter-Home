@@ -1,7 +1,11 @@
 //! Hüter's colours and sizes for egui. The values are the Night theme in
 //! `web/design-system/tokens.json`.
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Margin, Stroke, TextStyle, Vec2};
+use std::sync::Arc;
+
+use eframe::egui::{
+    self, Color32, CornerRadius, FontData, FontDefinitions, FontId, Margin, Stroke, TextStyle, Vec2,
+};
 
 const BACKGROUND: Color32 = Color32::from_rgb(0x0B, 0x0B, 0x0C);
 const PANEL: Color32 = Color32::from_rgb(0x16, 0x16, 0x19);
@@ -18,8 +22,21 @@ const ON_ACCENT: Color32 = Color32::from_rgb(0x0B, 0x0B, 0x0C);
 /// Text that says something went wrong.
 pub const DANGER_TEXT: Color32 = Color32::from_rgb(0xFF, 0x8A, 0x84);
 
+/// The app's own font, from `web/design-system`. Letters it doesn't have, such
+/// as those in the names of files, come from the fonts of the PC.
+fn fonts() -> FontDefinitions {
+    let mut fonts = FontDefinitions::empty();
+    let inter = FontData::from_static(include_bytes!("../fonts/inter-latin.ttf"));
+    fonts.font_data.insert("Inter".into(), Arc::new(inter));
+    for family in fonts.families.values_mut() {
+        family.push("Inter".into());
+    }
+    fonts
+}
+
 /// Applies the look to every window.
 pub fn apply(ctx: &egui::Context) {
+    ctx.set_fonts(fonts());
     ctx.set_theme(egui::Theme::Dark);
     ctx.all_styles_mut(|style| {
         style.text_styles = [
