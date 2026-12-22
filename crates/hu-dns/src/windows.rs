@@ -4,15 +4,18 @@ use std::io;
 use std::ptr;
 
 use hu_fix::Problem;
-use windows::Win32::Foundation::{ERROR_SUCCESS, WIN32_ERROR};
+use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, WIN32_ERROR};
 use windows::Win32::NetworkManagement::IpHelper::{
     DNS_DOH_SERVER_SETTINGS, DNS_INTERFACE_SETTINGS, DNS_INTERFACE_SETTINGS_VERSION1,
     DNS_INTERFACE_SETTINGS_VERSION3, DNS_INTERFACE_SETTINGS3, DNS_SERVER_PROPERTY,
     DNS_SERVER_PROPERTY_TYPES, DNS_SERVER_PROPERTY_VERSION1, DNS_SETTING_DOH, DNS_SETTING_IPV6,
     DNS_SETTING_NAMESERVER, DnsServerDohProperty, FreeInterfaceDnsSettings, FreeMibTable,
-    GetIfTable2, GetInterfaceDnsSettings, IF_TYPE_ETHERNET_CSMACD, IF_TYPE_IEEE80211, MIB_IF_ROW2,
+    GetIfTable2, GetInterfaceDnsSettings, GetIpInterfaceEntry, IF_TYPE_ETHERNET_CSMACD,
+    IF_TYPE_IEEE80211, InitializeIpInterfaceEntry, MIB_IF_ROW2, MIB_IPINTERFACE_ROW,
     SetInterfaceDnsSettings,
 };
+use windows::Win32::NetworkManagement::Ndis::NET_LUID_LH;
+use windows::Win32::Networking::WinSock::{ADDRESS_FAMILY, AF_INET, AF_INET6};
 use windows::core::{GUID, HSTRING, PWSTR};
 
 use crate::{Adapter, Dns, Encrypted, Servers};
@@ -24,11 +27,11 @@ impl Dns for ThisPc {
         let encrypts = self.can_encrypt();
         hardware()?
             .into_iter()
-            .map(|id| {
+            .map(|card| {
                 Ok(Adapter {
-                    id: format!("{id:?}"),
-                    v4: read(id, false, encrypts)?,
-                    v6: read(id, true, encrypts)?,
+                    id: format!("{:?}", card.id),
+                    v4: read(card.id, false, encrypts)?,
+                    v6: card.v6.then(|| read(card.id, true, encrypts)).transpose()?,
                 })
             })
             .collect()
@@ -36,24 +39,34 @@ impl Dns for ThisPc {
 
     fn set(&self, adapter: &Adapter) -> Result<(), Problem> {
         // Only an adapter that is there. The id could have come from a file.
-        let id = hardware()?
+        let card = hardware()?
             .into_iter()
-            .find(|id| format!("{id:?}") == adapter.id)
+            .find(|card| format!("{:?}", card.id) == adapter.id)
             .ok_or_else(|| Problem::failed("the network adapter isn't there any more"))?;
         let encrypts = self.can_encrypt();
-        write(id, false, &adapter.v4, encrypts)?;
-        write(id, true, &adapter.v6, encrypts)
+        write(card.id, false, &adapter.v4, encrypts)?;
+        match &adapter.v6 {
+            Some(v6) if card.v6 => write(card.id, true, v6, encrypts),
+            _ => Ok(()),
+        }
     }
 
     fn can_encrypt(&self) -> bool {
         // Windows 10 refuses the newer version of the structure.
-        hardware().is_ok_and(|ids| ids.first().is_some_and(|id| read(*id, false, true).is_ok()))
+        hardware()
+            .is_ok_and(|cards| cards.first().is_some_and(|card| read(card.id, false, true).is_ok()))
     }
 }
 
-/// Every cable and Wi-Fi adapter that is a real device. That leaves out the
-/// adapters of VPNs, which bring their own DNS.
-fn hardware() -> Result<Vec<GUID>, Problem> {
+struct Card {
+    id: GUID,
+    v6: bool,
+}
+
+/// Every cable and Wi-Fi adapter that is a real device and speaks the internet
+/// protocol. That leaves out the adapters of VPNs, which bring their own DNS, and
+/// adapters that only carry another one's traffic, as many virtual PCs have.
+fn hardware() -> Result<Vec<Card>, Problem> {
     /// The first bit of `InterfaceAndOperStatusFlags` is "hardware", and the
     /// second "filter", which is a helper on top of a real adapter.
     const HARDWARE_NOT_FILTER: (u8, u8) = (0b11, 0b01);
@@ -64,17 +77,30 @@ fn hardware() -> Result<Vec<GUID>, Problem> {
         check(GetIfTable2(&mut table))?;
         let first = (&raw const (*table).Table).cast::<MIB_IF_ROW2>();
         let rows = std::slice::from_raw_parts(first, (*table).NumEntries as usize);
-        let ids = rows
+        let cards = rows
             .iter()
             .filter(|row| {
                 let (mask, wanted) = HARDWARE_NOT_FILTER;
                 row.InterfaceAndOperStatusFlags._bitfield & mask == wanted
                     && [IF_TYPE_ETHERNET_CSMACD, IF_TYPE_IEEE80211].contains(&row.Type)
+                    && speaks(row.InterfaceLuid, AF_INET)
             })
-            .map(|row| row.InterfaceGuid)
+            .map(|row| Card { id: row.InterfaceGuid, v6: speaks(row.InterfaceLuid, AF_INET6) })
             .collect();
         FreeMibTable(table.cast());
-        Ok(ids)
+        Ok(cards)
+    }
+}
+
+/// Whether an adapter has this version of the internet protocol switched on.
+fn speaks(adapter: NET_LUID_LH, version: ADDRESS_FAMILY) -> bool {
+    let mut row = MIB_IPINTERFACE_ROW::default();
+    // SAFETY: Windows only fills in the row it is given.
+    unsafe {
+        InitializeIpInterfaceEntry(&mut row);
+        row.Family = version;
+        row.InterfaceLuid = adapter;
+        GetIpInterfaceEntry(&mut row) == ERROR_SUCCESS
     }
 }
 
@@ -93,7 +119,11 @@ fn read(id: GUID, v6: bool, encrypts: bool) -> Result<Servers, Problem> {
     // SAFETY: the structure is the largest version, so the one named in `Version`
     // fits. Windows fills it with texts and lists that stay until they are freed.
     unsafe {
-        check(GetInterfaceDnsSettings(id, settings))?;
+        match GetInterfaceDnsSettings(id, settings) {
+            // Nothing was ever set here.
+            ERROR_FILE_NOT_FOUND => return Ok(Servers::default()),
+            result => check(result)?,
+        }
         let filled = &*settings.cast::<DNS_INTERFACE_SETTINGS3>();
         let servers = Servers {
             addresses: text(filled.NameServer)

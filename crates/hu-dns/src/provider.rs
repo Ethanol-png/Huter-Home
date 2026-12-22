@@ -96,7 +96,7 @@ impl Provider {
                 Vec::new()
             },
         };
-        Adapter { id: adapter.to_owned(), v4: servers(self.v4()), v6: servers(self.v6()) }
+        Adapter { id: adapter.to_owned(), v4: servers(self.v4()), v6: Some(servers(self.v6())) }
     }
 
     /// Whether an adapter asks this provider, and only this one. With
@@ -105,6 +105,6 @@ impl Provider {
         let same = |now: &Servers, wanted: &[&str]| {
             now.addresses == wanted && (!encrypted || now.encrypted.len() == wanted.len())
         };
-        same(&adapter.v4, self.v4()) && same(&adapter.v6, self.v6())
+        same(&adapter.v4, self.v4()) && adapter.v6.as_ref().is_none_or(|v6| same(v6, self.v6()))
     }
 }

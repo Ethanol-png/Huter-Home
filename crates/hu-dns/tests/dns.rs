@@ -41,8 +41,8 @@ fn mixed() -> Vec<Adapter> {
         encrypted: Vec::new(),
     };
     vec![
-        Adapter { id: "cable".into(), v4: servers(&[]), v6: servers(&[]) },
-        Adapter { id: "wifi".into(), v4: servers(&["192.168.1.53"]), v6: servers(&[]) },
+        Adapter { id: "cable".into(), v4: servers(&[]), v6: Some(servers(&[])) },
+        Adapter { id: "wifi".into(), v4: servers(&["192.168.1.53"]), v6: Some(servers(&[])) },
     ]
 }
 
@@ -92,6 +92,20 @@ fn a_newer_choice_isnt_undone_by_accident() {
 }
 
 #[test]
+fn an_adapter_without_ipv6_gets_the_rest() {
+    let servers = Servers::default();
+    let only_v4 = vec![Adapter { id: "cable".into(), v4: servers, v6: None }];
+    let bench = Bench::new(Fake::new(only_v4.clone()));
+    let Ok(Applied::Changed(record)) = bench.switch_to(Provider::Quad9) else { panic!() };
+    assert_eq!(bench.dns.now()[0].v4.addresses[0], "9.9.9.9");
+    assert_eq!(bench.dns.now()[0].v6, None);
+    assert_eq!(bench.switch_to(Provider::Quad9), Ok(Applied::AlreadyDone));
+    assert_eq!(bench.overview()["provider"], "quad9");
+    bench.engine.undo(&record.id, false).unwrap();
+    assert_eq!(*bench.dns.now(), only_v4);
+}
+
+#[test]
 fn a_pc_without_adapters_is_not_called_done() {
     let bench = Bench::new(Fake::new(Vec::new()));
     assert_eq!(bench.switch_to(Provider::Quad9), Err(Problem::Unsupported));
@@ -125,7 +139,7 @@ fn addresses_are_written_the_way_windows_writes_them() {
             for address in &adapter.v4.addresses {
                 assert_eq!(address.parse::<Ipv4Addr>().unwrap().to_string(), *address);
             }
-            for address in &adapter.v6.addresses {
+            for address in adapter.v6.iter().flat_map(|v6| &v6.addresses) {
                 assert_eq!(address.parse::<Ipv6Addr>().unwrap().to_string(), *address);
             }
         }

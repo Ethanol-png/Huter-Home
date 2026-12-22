@@ -55,7 +55,8 @@ pub struct Encrypted {
 pub struct Adapter {
     pub id: String,
     pub v4: Servers,
-    pub v6: Servers,
+    /// `None` if this adapter doesn't speak IPv6, so there is nothing to set.
+    pub v6: Option<Servers>,
 }
 
 /// The DNS settings of one PC. The real ones are [`this_pc`], tests use
@@ -131,7 +132,9 @@ impl Action for UseProvider {
         let encrypt = self.0.can_encrypt();
         for adapter in &before.0 {
             if !params.provider.is_set(adapter, encrypt) {
-                self.0.set(&params.provider.settings(&adapter.id, encrypt))?;
+                let mut wanted = params.provider.settings(&adapter.id, encrypt);
+                wanted.v6 = adapter.v6.as_ref().and(wanted.v6);
+                self.0.set(&wanted)?;
             }
         }
         Ok(())
@@ -179,7 +182,7 @@ impl Look for Overview {
         } else {
             adapters
                 .iter()
-                .flat_map(|adapter| [&adapter.v4, &adapter.v6])
+                .flat_map(|adapter| std::iter::once(&adapter.v4).chain(&adapter.v6))
                 .flat_map(|servers| servers.addresses.clone())
                 .collect()
         };
