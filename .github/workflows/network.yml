@@ -48,7 +48,10 @@ jobs:
       - name: Install the tools to compare with
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends iperf3 jq "linux-modules-extra-$(uname -r)"
+          sudo apt-get install -y --no-install-recommends iperf3 jq
+          # For the check of delay. The script says so if it is missing.
+          sudo modprobe sch_netem ||
+            sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)" || true
           go install github.com/m-lab/ndt-server@v0.26.1
           go install github.com/m-lab/ndt7-client-go/cmd/ndt7-client@v0.10.1
       - run: cargo build -p hu-netspeed --example speed --release --locked

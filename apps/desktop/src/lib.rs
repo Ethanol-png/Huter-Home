@@ -23,10 +23,16 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
     builder
         .manage(checks::Checks::all())
         .manage(modules::drive::Drives::default())
+        .manage(modules::network::Running::default())
         .invoke_handler(command_handler())
 }
 
 /// Starts the app and returns when its window closes.
 pub fn run() -> tauri::Result<()> {
-    configure(tauri::Builder::default()).run(tauri::generate_context!())
+    configure(tauri::Builder::default())
+        .setup(|app| {
+            modules::network::watch(app.handle());
+            Ok(())
+        })
+        .run(tauri::generate_context!())
 }

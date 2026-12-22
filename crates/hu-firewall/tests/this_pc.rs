@@ -26,7 +26,7 @@ impl Drop for CleanUp {
 }
 
 fn engine(folder: &TempDir) -> Engine {
-    Engine::new(actions(&this_pc()), Journal::open(folder.path().join("journal")).unwrap())
+    Engine::new(actions(&this_pc()), Journal::open(folder.path()).unwrap())
 }
 
 fn change(engine: &Engine, name: &str, params: &Value) -> String {

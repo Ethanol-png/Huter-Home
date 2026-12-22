@@ -1,6 +1,9 @@
 use std::sync::Arc;
 
 use hu_core::{Check, Finding, run_checks};
+use hu_netscan::checks::{NewDevicesCheck, OpenDoorsCheck};
+
+use crate::modules::network::devices_file;
 
 /// Every check the overview runs. A module adds its own in [`Checks::all`].
 #[derive(Clone, Default)]
@@ -11,10 +14,13 @@ impl Checks {
         Self(Arc::new(checks))
     }
 
-    /// The checks of the released app. While this is empty, the overview says
-    /// that nothing has been checked; it never makes up a result.
+    /// The checks of the released app.
     pub fn all() -> Self {
-        Self::new(Vec::new())
+        let mut checks: Vec<Box<dyn Check>> = vec![Box::new(OpenDoorsCheck)];
+        if let Some(devices) = devices_file() {
+            checks.push(Box::new(NewDevicesCheck(devices)));
+        }
+        Self::new(checks)
     }
 
     pub fn run(&self) -> Vec<Finding> {

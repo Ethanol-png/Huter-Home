@@ -2,4 +2,5 @@
 //! the work belongs in the module's own crate.
 
 pub mod drive;
+pub mod network;
 pub mod overview;
