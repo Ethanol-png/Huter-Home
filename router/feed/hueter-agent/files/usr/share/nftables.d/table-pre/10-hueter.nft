@@ -2,3 +2,38 @@
 set hueter_paused {
 	type ether_addr
 }
+
+# Known criminal networks (Spamhaus DROP), and the person's exceptions. Filled
+# by /usr/libexec/hueter/agentd; empty, and so without effect, when off.
+set hueter_bad4 {
+	type ipv4_addr
+	flags interval
+	auto-merge
+}
+set hueter_bad6 {
+	type ipv6_addr
+	flags interval
+	auto-merge
+}
+set hueter_allow4 {
+	type ipv4_addr
+	flags interval
+	auto-merge
+}
+set hueter_allow6 {
+	type ipv6_addr
+	flags interval
+	auto-merge
+}
+counter hueter_blocked {
+}
+chain hueter_blocklist {
+	ip saddr @hueter_allow4 return
+	ip daddr @hueter_allow4 return
+	ip6 saddr @hueter_allow6 return
+	ip6 daddr @hueter_allow6 return
+	ip saddr @hueter_bad4 counter name hueter_blocked drop
+	ip6 saddr @hueter_bad6 counter name hueter_blocked drop
+	ip daddr @hueter_bad4 counter name hueter_blocked jump handle_reject
+	ip6 daddr @hueter_bad6 counter name hueter_blocked jump handle_reject
+}

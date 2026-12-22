@@ -24,7 +24,16 @@ pnpm --filter @huter/desktop-ui dev   # only the screens, in a browser, with sam
 cargo test                            # the libraries
 ```
 
-To build the Windows installer, run `pnpm tauri build --bundles nsis`.
+To scan with a development build, build the scanner and its threat data once:
+
+```sh
+cargo build -p hu-scan-worker
+cargo run -p hu-rules -- fetch
+cargo run -p hu-rules -- build 0.1.0 target/bundle
+```
+
+To build the Windows installer, build both and `drive-unlock` with `--release` and run
+`pnpm tauri build --bundles nsis --config apps/desktop/unlock-app.windows.json --config apps/desktop/tauri.scanner.json`.
 
 `AGENTS.md` has the project's rules, where things go, and every check that CI
 runs. `docs/architecture.md` explains how the parts fit together.

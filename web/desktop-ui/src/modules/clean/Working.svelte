@@ -4,6 +4,13 @@
   import { files, size } from '../../lib/pc/words';
   import { job } from './job.svelte';
 
+  interface Props {
+    /** What has been done so far, for jobs that don't count files and bytes. */
+    detail?: string | null;
+  }
+
+  let { detail = null }: Props = $props();
+
   const share = $derived.by(() => {
     const { bytes = 0, total_bytes: total = null } = job.progress ?? {};
     return total === null || total === 0 ? null : Math.min(100, (bytes / total) * 100);
@@ -17,6 +24,8 @@
   <p>
     {#if job.stopping}
       Stopping.
+    {:else if detail !== null}
+      {detail}
     {:else if job.progress}
       {files(job.progress.files)}, {size(job.progress.bytes)}
     {:else}

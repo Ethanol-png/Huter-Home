@@ -33,9 +33,8 @@ mod windows {
 
     impl Defender for ThisPc {
         fn settings(&self) -> Result<Settings, Problem> {
-            let wmi = connect()?;
-            let status = one(&wmi, "SELECT * FROM MSFT_MpComputerStatus")?;
-            let now = one(&wmi, "SELECT * FROM MSFT_MpPreference")?;
+            let status = one("SELECT * FROM MSFT_MpComputerStatus")?;
+            let now = one("SELECT * FROM MSFT_MpPreference")?;
             let rules = texts(&now, RULE_IDS)
                 .into_iter()
                 .map(|id| id.to_ascii_lowercase())
@@ -108,8 +107,25 @@ mod windows {
         WMIConnection::with_namespace_path(NAMESPACE).map_err(problem)
     }
 
-    fn one(wmi: &WMIConnection, query: &str) -> Result<Row, Problem> {
-        let rows: Vec<Row> = wmi.raw_query(query).map_err(problem)?;
+    /// Reads the one object a query names.
+    ///
+    /// While Defender is busy it answers reads with Windows' "generic failure",
+    /// sometimes for a few seconds. A read changes nothing, so it is asked again,
+    /// waiting longer each time, for about 15 seconds before giving up.
+    fn one(query: &str) -> Result<Row, Problem> {
+        const GENERIC_FAILURE: i32 = 0x8004_1001_u32 as i32;
+        let ask = || -> Result<Vec<Row>, WMIError> {
+            WMIConnection::with_namespace_path(NAMESPACE)?.raw_query(query)
+        };
+        let mut answer = ask();
+        for seconds in [1, 2, 4, 8] {
+            if !matches!(answer, Err(WMIError::HResultError { hres: GENERIC_FAILURE })) {
+                break;
+            }
+            std::thread::sleep(Duration::from_secs(seconds));
+            answer = ask();
+        }
+        let rows = answer.map_err(problem)?;
         rows.into_iter().next().ok_or_else(|| Problem::failed("Defender gave no answer"))
     }
 

@@ -6,7 +6,7 @@
 //! still typing.
 
 use std::collections::{BTreeMap, HashSet};
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr};
 
 use serde::{Deserialize, Serialize};
 
@@ -148,6 +148,8 @@ pub struct Dns {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub enum DnsProvider {
     /// Whatever the internet provider hands out. No filtering.
     Isp,
@@ -222,6 +224,12 @@ pub struct Security {
     pub upnp: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub close_open_doors: Option<bool>,
+    /// Block known criminal networks (Spamhaus DROP).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_bad_addresses: Option<bool>,
+    /// Addresses and networks that are never blocked by the above.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_addresses: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -324,6 +332,22 @@ fn is_domain(name: &str) -> bool {
             .is_some_and(|tld| tld.len() >= 2 && tld.starts_with(|c: char| c.is_ascii_lowercase()))
 }
 
+/// An address or network the person may name as an exception to blocking.
+fn is_exception(text: &str) -> bool {
+    let (address, prefix) = match text.split_once('/') {
+        Some((address, prefix)) => (address, Some(prefix)),
+        None => (text, None),
+    };
+    let Ok(address) = address.parse::<IpAddr>() else {
+        return false;
+    };
+    let (widest, bits) = if address.is_ipv4() { (8, 32) } else { (16, 128) };
+    prefix.is_none_or(|p| {
+        p.bytes().all(|b| b.is_ascii_digit())
+            && p.parse::<u8>().is_ok_and(|p| (widest..=bits).contains(&p))
+    })
+}
+
 impl Bundle {
     /// Everything that is wrong with this bundle for this router. Empty means
     /// the router will take it.
@@ -370,6 +394,14 @@ impl Bundle {
         }
         if let Some(vpn) = &self.vpn {
             check_vpn(vpn, &nets, lan, facts, &mut p);
+        }
+        if let Some(list) = self.security.as_ref().and_then(|s| s.allow_addresses.as_ref()) {
+            let at = "security.allow_addresses";
+            if list.len() > 100 {
+                p.add(at, "type");
+            } else {
+                list.iter().for_each(|entry| p.unless(is_exception(entry), at, "allow-address"));
+            }
         }
         p.0
     }

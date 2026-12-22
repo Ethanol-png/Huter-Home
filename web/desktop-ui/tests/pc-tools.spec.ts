@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('only harmless junk is ticked, and nothing goes without a click', async ({ page }) => {
-  await page.goto('/#/clean');
+  await page.goto('/#/clean/junk');
   await page.getByRole('button', { name: 'Look for junk' }).click();
   await expect(page.getByRole('checkbox', { name: 'Temporary files, Windows and apps' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Cookies, Chrome' })).not.toBeChecked();
@@ -11,14 +11,14 @@ test('only harmless junk is ticked, and nothing goes without a click', async ({ 
 });
 
 test('an open browser is left alone', async ({ page }) => {
-  await page.goto('/#/clean');
+  await page.goto('/#/clean/junk');
   await page.getByRole('button', { name: 'Look for junk' }).click();
   await expect(page.getByRole('region', { name: 'Edge' })).toContainText('Edge is open. Close it, then look again.');
   await expect(page.getByRole('checkbox', { name: 'Saved website files, Edge' })).toBeDisabled();
 });
 
 test('a single file can be kept', async ({ page }) => {
-  await page.goto('/#/clean');
+  await page.goto('/#/clean/junk');
   await page.getByRole('button', { name: 'Look for junk' }).click();
   await page.getByText('See 3 files').click();
   await page.getByRole('checkbox', { name: 'file-2.tmp' }).uncheck();
@@ -31,7 +31,7 @@ test('a single file can be kept', async ({ page }) => {
 });
 
 test('moved files can be put back at once', async ({ page }) => {
-  await page.goto('/#/clean');
+  await page.goto('/#/clean/junk');
   await page.getByRole('button', { name: 'Look for junk' }).click();
   await page.getByRole('button', { name: 'Move them away' }).click();
   await expect(page.getByRole('heading', { name: '2.7 GB moved out of the way' })).toBeVisible();
@@ -55,7 +55,7 @@ test('deleting for good takes a second click', async ({ page }) => {
 });
 
 test('the recycle bin is never emptied by one click', async ({ page }) => {
-  await page.goto('/#/clean');
+  await page.goto('/#/clean/junk');
   await page.getByRole('button', { name: 'Look for junk' }).click();
   const bin = page.getByRole('region', { name: 'Recycle bin' });
   await bin.getByRole('button', { name: 'Empty the recycle bin' }).click();
@@ -98,6 +98,15 @@ test('a search goes on while another screen is open', async ({ page }) => {
   await page.getByRole('link', { name: 'Speed test' }).click();
   await page.getByRole('link', { name: 'Disk map' }).click();
   await expect(page.getByText('Program Files')).toBeVisible();
+});
+
+test('unused program folders are listed, and nothing there can remove one', async ({ page }) => {
+  await page.goto('/#/clean/apps');
+  await page.getByRole('button', { name: 'Look', exact: true }).click();
+  const found = page.getByRole('list', { name: 'Folders that may be unused' });
+  await expect(found.getByRole('listitem')).toHaveCount(2);
+  await expect(found.getByRole('listitem').first()).toContainText('OldRecorder');
+  await expect(found.getByRole('button')).toHaveCount(0);
 });
 
 test('removing an app takes two clicks, and its leftovers need ticks', async ({ page }) => {
@@ -183,4 +192,62 @@ test('a changed setting can be put back', async ({ page }) => {
   await change.getByRole('button', { name: 'Undo' }).click();
   await expect(change).toContainText('Undone.');
   await expect(page.getByRole('status')).toHaveText('The setting is back to what it was.');
+});
+
+async function deepScan(page: import('@playwright/test').Page) {
+  await page.goto('/#/clean');
+  await page.getByRole('button', { name: 'Start deep scan' }).click();
+  await expect(page.getByRole('button', { name: 'Apply selected' })).toBeVisible();
+}
+
+test('a deep scan ticks only what is harmless', async ({ page }) => {
+  await deepScan(page);
+  await expect(page.getByRole('checkbox', { name: 'Temporary files' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Cookies, Chrome' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Empty the recycle bin' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Stop Teams from starting with Windows' })).not.toBeChecked();
+  await expect(page.getByRole('region', { name: 'Needs you' }).getByRole('checkbox')).toHaveCount(0);
+});
+
+test('a deep clean does what was ticked and can undo it all', async ({ page }) => {
+  await deepScan(page);
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  const steps = page.getByRole('list', { name: 'Steps' });
+  await expect(page.getByRole('heading', { name: '2.7 GB cleared' })).toBeVisible();
+  await expect(steps).toContainText('Junk files');
+  await expect(steps).not.toContainText('Start-up items');
+  await expect(steps).not.toContainText('Recycle bin');
+  await page.getByRole('button', { name: 'Undo all' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'put back' })).toContainText('1,207 files put back.');
+});
+
+test('a deep clean only empties the recycle bin after a second click', async ({ page }) => {
+  await deepScan(page);
+  await page.getByRole('checkbox', { name: 'Empty the recycle bin' }).check();
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await expect(page.getByRole('main')).toContainText('deleted for good');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Empty the recycle bin' })).toBeChecked();
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await page.getByRole('button', { name: 'Apply and empty the bin' }).click();
+  await expect(page.getByRole('list', { name: 'Steps' })).toContainText('212 files, 1.4 GB deleted');
+});
+
+test('a stopped scan says it is not everything', async ({ page }) => {
+  await page.goto('/#/clean');
+  await page.getByRole('button', { name: 'Start deep scan' }).click();
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.getByRole('main')).toContainText("This isn't everything");
+});
+
+test('saved ticks come back, but never for what cannot be undone', async ({ page }) => {
+  await deepScan(page);
+  await page.getByRole('checkbox', { name: 'Stop Teams from starting with Windows' }).check();
+  await page.getByRole('checkbox', { name: 'Empty the recycle bin' }).check();
+  await page.getByRole('button', { name: 'Save for later' }).click();
+  await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('Saved.');
+  await page.getByRole('button', { name: 'Scan again' }).click();
+  await expect(page.getByRole('main')).toContainText('Your choices from');
+  await expect(page.getByRole('checkbox', { name: 'Stop Teams from starting with Windows' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Empty the recycle bin' })).not.toBeChecked();
 });

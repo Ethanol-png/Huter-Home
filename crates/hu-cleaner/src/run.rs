@@ -23,14 +23,24 @@ pub struct Progress {
 pub struct Control<'a> {
     stop: &'a AtomicBool,
     on_progress: &'a (dyn Fn(Progress) + Sync),
+    gate: &'a (dyn Fn() + Sync),
 }
 
 impl<'a> Control<'a> {
     pub fn new(stop: &'a AtomicBool, on_progress: &'a (dyn Fn(Progress) + Sync)) -> Self {
-        Self { stop, on_progress }
+        Self { stop, on_progress, gate: &|| {} }
+    }
+
+    /// Runs `gate` before the job looks whether to stop, which every job does
+    /// between files. A gate that waits pauses the job.
+    #[must_use]
+    pub fn gated(mut self, gate: &'a (dyn Fn() + Sync)) -> Self {
+        self.gate = gate;
+        self
     }
 
     pub fn stopped(&self) -> bool {
+        (self.gate)();
         self.stop.load(Ordering::Relaxed)
     }
 
@@ -43,7 +53,7 @@ impl Control<'static> {
     /// For callers that don't need progress or a stop button.
     pub fn unattended() -> Self {
         static NEVER: AtomicBool = AtomicBool::new(false);
-        Self { stop: &NEVER, on_progress: &|_| {} }
+        Self { stop: &NEVER, on_progress: &|_| {}, gate: &|| {} }
     }
 }
 

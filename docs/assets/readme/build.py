@@ -162,7 +162,7 @@ def router():
 
 def clean():
     w, h, loop = 1280, 520, 12
-    rows = [("Junk files", "3.2 GB found"), ("App updates", "7 found"), ("Malware and adware", "1 found"), ("Ransomware shield", "Off")]
+    rows = [("Temporary files", "2.3 GB found"), ("App crash records", "412 MB found"), ("Saved website files", "860 MB found"), ("Recycle bin", "1.1 GB found")]
     css = (
         f".f{{transform-origin:0 0;animation:f {loop}s linear infinite}}"
         f".d{{animation:d {loop}s steps(1) infinite}}"
@@ -180,8 +180,8 @@ def clean():
         body += t(name, 56, y, 28, "#fff", name="inter", weight=600)
         body += f'<path fill="#3A3A3C" d="M470 {y - 14}h500v8h-500z"/><g transform="translate(470 {y - 14})"><path class="f f{i}" fill="{YELLOW}" d="M0 0h500v8h-500z" transform-origin="0 0"/></g>'
         body += f'<g class="d d{i}">{t(found, 1224, y, 26, "#C9C9CC", name="inter", weight=500, anchor="end")}</g>'
-    body += f'<g class="v"><g class="k"><path fill="{YELLOW}" d="M56 418H354V480H56Z"/>{t("Apply 4 changes", 205, 458, 28, INK, weight=700, anchor="middle")}</g><path fill="none" stroke="#fff" stroke-width="3" d="M371.500 419.500H551.500V478.500H371.500Z"/>{t("Not now", 461, 458, 28, "#fff", weight=700, anchor="middle")}</g>'
-    save("clean.svg", w, h, css, body, "Four checks run one after another. Then the app stops and waits, with a button to apply the four changes and another that says not now.")
+    body += f'<g class="v"><g class="k"><path fill="{YELLOW}" d="M56 418H354V480H56Z"/>{t("Apply selected", 205, 458, 28, INK, weight=700, anchor="middle")}</g><path fill="none" stroke="#fff" stroke-width="3" d="M371.500 419.500H551.500V478.500H371.500Z"/>{t("Not now", 461, 458, 28, "#fff", weight=700, anchor="middle")}</g>'
+    save("clean.svg", w, h, css, body, "Four checks run one after another. Then the app stops and waits, with a button to apply what is selected and another to leave it.")
 
 
 def button():

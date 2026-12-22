@@ -15,6 +15,7 @@
 import { readfile, writefile, lsdir } from 'fs';
 import { validate } from 'hueter.validate';
 import { translate } from 'hueter.translate';
+import { parse_drop, without } from 'hueter.nets';
 
 const HERE = replace(sourcepath(), /\/[^\/]*$/, '');
 let passed = 0, failed = 0;
@@ -56,6 +57,26 @@ for (let file in sort(lsdir(`${HERE}/golden`, '*.in.json') ?? [])) {
 		writefile(expected, result);
 	check(file, result, readfile(expected));
 }
+
+// The list of criminal networks comes from outside.
+const END = '{"type":"metadata","records":1}';
+const drop = (family, ...lines) => sprintf('%J', parse_drop(join('\n', lines) + '\n', family));
+const net = (cidr) => sprintf('{"cidr":"%s","sblid":"x"}', cidr);
+
+check('a good list', drop(4, net('203.0.113.0/24'), net('198.51.100.7/32'), END), '[ "203.0.113.0/24", "198.51.100.7/32" ]');
+check('a good IPv6 list', drop(6, net('2001:db8::/32'), END), '[ "2001:db8::/32" ]');
+check('home, local and very wide networks are left out', drop(4, net('192.168.0.0/16'), net('127.0.0.1/32'),
+	net('224.0.0.0/4'), net('0.0.0.0/0'), net('16.0.0.0/4'), net('172.20.1.0/24'), net('203.0.113.0/24'), END), '[ "203.0.113.0/24" ]');
+check('nor anything that is not on the IPv6 internet', drop(6, net('fe80::/16'), net('fd00::/16'), net('::/0'), net('2001:db8::/32'), END), '[ "2001:db8::/32" ]');
+check('a cut-off list is refused', drop(4, net('203.0.113.0/24')), 'null');
+check('an empty one too', drop(4, END), 'null');
+check('a web page is not a list', drop(4, '<html>', END), 'null');
+check('a line that is no network spoils it', drop(4, net('203.0.113.0/24; flush ruleset'), END), 'null');
+check('so does the other family', drop(4, net('2001:db8::/32'), END), 'null');
+check('nothing may follow the end', drop(4, net('203.0.113.0/24'), END, net('198.51.100.0/24')), 'null');
+check('what the home needs is never loaded', sprintf('%J', without(
+	[ '203.0.113.0/24', '198.51.100.0/24', '2001:db8:1::/48', '2001:db8:2::/48' ],
+	[ '203.0.113.1', '2001:db8:2::5/64' ])), '[ "198.51.100.0/24", "2001:db8:1::/48" ]');
 
 print(`${passed} passed, ${failed} failed\n`);
 exit(failed ? 1 : 0);

@@ -12,6 +12,7 @@ import { access, popen, mkdir, unlink } from 'fs';
 import * as store from 'hueter.store';
 import * as changes from 'hueter.change';
 import * as devices from 'hueter.devices';
+import * as blocklist from 'hueter.blocklist';
 import { audit } from 'hueter.audit';
 import { collect } from 'hueter.facts';
 
@@ -65,7 +66,8 @@ const methods = {
 				internet: internet_side(),
 				vpn_public_key: facts.capabilities.wireguard ? vpn_public_key() : null,
 				pending: describe_pending(),
-				last_change: store.last_change()
+				last_change: store.last_change(),
+				blocklist: blocklist.status()
 			};
 		}
 	},
@@ -206,6 +208,8 @@ const methods = {
 			if (system([ '/bin/cp', '/tmp/upload.apk', `/etc/hueter/packages/${name}.apk` ]) != 0)
 				return { error: 'write-failed' };
 			unlink('/tmp/upload.apk');
+			// At once: the firmware may be updated a moment from now.
+			store.prepare_return();
 			return { kept: true };
 		}
 	}

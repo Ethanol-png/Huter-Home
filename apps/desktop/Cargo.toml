@@ -32,18 +32,28 @@ bindings = [
   "hu-apps/bindings",
   "hu-cleaner/bindings",
   "hu-core/bindings",
+  "hu-deepclean/bindings",
   "hu-defender/bindings",
   "hu-dns/bindings",
+  "hu-quarantine/bindings",
+  "hu-router/bindings",
+  "hu-scan/bindings",
+  "hu-secrets/bindings",
   "hu-sysinfo/bindings",
+  "hu-watch/bindings",
 ]
 
 [dependencies]
+dirs = "7"
+gethostname = "1.1"
 hu-app-updates.workspace = true
 hu-apps = { path = "../../crates/hu-apps" }
+hu-backup = { path = "../../crates/hu-backup" }
 hu-breach.workspace = true
 hu-checkup = { path = "../../crates/hu-checkup" }
 hu-cleaner = { path = "../../crates/hu-cleaner" }
 hu-core.workspace = true
+hu-deepclean = { path = "../../crates/hu-deepclean" }
 hu-defender.workspace = true
 hu-dns.workspace = true
 hu-firewall = { path = "../../crates/hu-firewall" }
@@ -51,12 +61,20 @@ hu-fix.workspace = true
 hu-ipc.workspace = true
 hu-netscan = { path = "../../crates/hu-netscan" }
 hu-netspeed = { path = "../../crates/hu-netspeed" }
+hu-quarantine = { path = "../../crates/hu-quarantine" }
+hu-router = { path = "../../crates/hu-router" }
+hu-scan = { path = "../../crates/hu-scan" }
 hu-settings.workspace = true
+hu-shred = { path = "../../crates/hu-shred" }
+hu-watch = { path = "../../crates/hu-watch" }
+hu-secrets = { path = "../../crates/hu-secrets" }
 hu-sysinfo = { path = "../../crates/hu-sysinfo" }
 hu-vault = { path = "../../crates/hu-vault" }
 hu-wifi = { path = "../../crates/hu-wifi" }
 hueterd.workspace = true
+keyring = "4.2"
 open = "5"
+tauri-plugin-notification = "2"
 rfd = "0.18"
 serde.workspace = true
 serde_json.workspace = true

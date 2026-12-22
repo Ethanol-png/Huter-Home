@@ -1,0 +1,272 @@
+//! Watching: a look at the PC every minute while Hüter is open, the list of
+//! what happened, and the few pop-ups. It only reads.
+
+use std::fs;
+use std::io;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, SystemTime};
+
+use hu_cleaner::Locations;
+use hu_core::{Catalog, TextRef};
+use hu_scan::Scanner;
+use hu_scan::allow::AllowList;
+use hu_scan::bundle::Bundle;
+use hu_scan::pool::WorkerSetup;
+use hu_watch::downloads::Downloads;
+use hu_watch::{Event, Journal, Judge, Level, Memory, Watcher, look, signature};
+use serde::Serialize;
+use tauri::{AppHandle, Manager, Runtime, State};
+use tauri_plugin_notification::NotificationExt as _;
+use time::OffsetDateTime;
+
+use crate::folders::{self, Scanning, threat_data};
+use crate::jobs::background;
+
+/// How often to look. A look asks Windows a few questions and takes well under
+/// a second.
+const PAUSE: Duration = Duration::from_secs(60);
+/// How many events the screen lists.
+const SHOWN: usize = 200;
+
+/// The watcher, shared by the loop and the screen. `None` outside Windows.
+#[derive(Clone, Default)]
+pub struct Watch(Arc<Mutex<Option<Watcher>>>);
+
+struct Files {
+    memory: PathBuf,
+    events: Journal,
+    off: PathBuf,
+}
+
+impl Files {
+    fn of_this_pc() -> Option<Self> {
+        let folder = folders::data()?;
+        Some(Self {
+            memory: folder.join("watch.json"),
+            events: Journal::new(folder.join("events.jsonl")),
+            off: folder.join("watch-off"),
+        })
+    }
+
+    /// A missing or broken memory starts over: what is there now is normal.
+    fn memory(&self) -> Memory {
+        let content = fs::read(&self.memory).unwrap_or_default();
+        serde_json::from_slice(&content).unwrap_or_default()
+    }
+
+    fn save(&self, memory: &Memory) -> io::Result<()> {
+        if let Some(folder) = self.memory.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        let new = self.memory.with_extension("new");
+        fs::write(&new, serde_json::to_vec(memory)?)?;
+        fs::rename(new, &self.memory)
+    }
+}
+
+/// Starts looking. Returns at once; the work goes on in its own thread.
+pub fn start<R: Runtime>(app: AppHandle<R>) {
+    let Some(files) = Files::of_this_pc() else { return };
+    let watch = app.state::<Watch>().inner().clone();
+    *watch.lock() = Some(Watcher::new(files.memory()));
+    let spawned = std::thread::Builder::new()
+        .name("watch".to_owned())
+        .spawn(move || watch_forever(&app, &watch, &files));
+    if let Err(error) = spawned {
+        eprintln!("Hüter can't watch: {error}");
+    }
+}
+
+impl Watch {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<Watcher>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
+    let probe = hu_sysinfo::probe::this_pc();
+    let downloads = Locations::of_this_pc().personal.into_iter().find(|folder| {
+        folder.file_name().is_some_and(|name| name.eq_ignore_ascii_case("Downloads"))
+    });
+    // Only what arrives from now on: older files are for a scan.
+    let mut downloads = downloads.map(|folder| Downloads::new(folder, SystemTime::now()));
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    let judge = Judge { is_file: &|path| path.is_file(), signature: &signature::check, cores };
+    loop {
+        if files.off.exists() {
+            std::thread::sleep(PAUSE);
+            continue;
+        }
+        // Looking takes a moment, so the screen isn't kept waiting for it.
+        let seen = look(&*probe, hu_sysinfo::startup::list_this_pc);
+        let harmful = downloads.as_mut().map(harmful_downloads).unwrap_or_default();
+        let now = OffsetDateTime::now_utc();
+        let mut events = Vec::new();
+        if let Some(watcher) = watch.lock().as_mut() {
+            for name in harmful {
+                let text = TextRef::new("watch.download.harmful").with("file", &name);
+                events.extend(watcher.event(format!("download:{name}"), Level::Urgent, text, now));
+            }
+            events.extend(watcher.compare(&seen, &judge, now));
+            if let Err(error) = files.save(&watcher.memory) {
+                eprintln!("Hüter can't save what it watched: {error}");
+            }
+        }
+        if let Err(error) = files.events.add(&events) {
+            eprintln!("Hüter can't save the timeline: {error}");
+        }
+        pop_up(app, &events);
+        std::thread::sleep(PAUSE);
+    }
+}
+
+/// The names of new downloads that a scan finds harmful. If the scanner can't
+/// run, there is nothing to say: the next scan the person starts tells them why.
+fn harmful_downloads(downloads: &mut Downloads) -> Vec<String> {
+    let new = downloads.look().unwrap_or_default();
+    if new.is_empty() {
+        return Vec::new();
+    }
+    let scanner = || {
+        let bundle = Bundle::open_shipped(&threat_data().ok()?).ok()?;
+        let allowed = AllowList::open(&Scanning::of_this_pc().ok()?.allowed).ok()?;
+        Some(Scanner::new(WorkerSetup::beside_this_program().ok()?, bundle, allowed))
+    };
+    let Some(scanner) = scanner() else { return Vec::new() };
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let Ok(report) = scanner.scan(&new, &stop, &|_| {}) else { return Vec::new() };
+    report
+        .found
+        .iter()
+        .filter(|file| !file.probably_mistaken)
+        .filter_map(|file| Some(file.path.file_name()?.to_string_lossy().into_owned()))
+        .collect()
+}
+
+fn pop_up<R: Runtime>(app: &AppHandle<R>, events: &[Event]) {
+    let Ok(catalog) = Catalog::load("en") else { return };
+    for event in events.iter().filter(|event| event.pop_up) {
+        let words = catalog.words(&event.text);
+        // The app's timeline has it even if Windows shows nothing.
+        let _ = app.notification().builder().title(words.title).body(words.means).show();
+    }
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "watch/"))]
+pub struct WatchView {
+    /// False if the person switched watching off.
+    pub on: bool,
+    /// Newest first.
+    pub events: Vec<EventView>,
+    /// How many things the person said not to be told about.
+    pub muted: usize,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "watch/"))]
+pub struct EventView {
+    #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(feature = "bindings", ts(type = "string"))]
+    pub at: OffsetDateTime,
+    pub about: String,
+    pub level: Level,
+    /// The kind of event, such as `watch.camera.new`.
+    pub kind: String,
+    pub title: String,
+    pub means: String,
+}
+
+/// The timeline.
+#[tauri::command]
+pub async fn watch_view(watch: State<'_, Watch>) -> Result<WatchView, String> {
+    let watch = watch.inner().clone();
+    background(move || view(&watch)).await
+}
+
+/// Switches watching on or off.
+#[tauri::command]
+pub async fn watch_switch(on: bool, watch: State<'_, Watch>) -> Result<WatchView, String> {
+    let watch = watch.inner().clone();
+    background(move || {
+        let files = files()?;
+        let done = if on {
+            match fs::remove_file(&files.off) {
+                Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+                other => other,
+            }
+        } else {
+            fs::create_dir_all(files.off.parent().unwrap_or(&files.off))
+                .and_then(|()| fs::write(&files.off, ""))
+        };
+        done.map_err(|error| format!("Hüter can't save that: {error}."))?;
+        view(&watch)
+    })
+    .await
+}
+
+/// "Don't tell me about this again", or, without `about`, forget all of those.
+#[tauri::command]
+pub async fn watch_mute(
+    about: Option<String>,
+    watch: State<'_, Watch>,
+) -> Result<WatchView, String> {
+    let watch = watch.inner().clone();
+    background(move || {
+        let files = files()?;
+        if let Some(watcher) = watch.lock().as_mut() {
+            match about {
+                Some(about) => watcher.mute(&about),
+                None => watcher.unmute_all(),
+            }
+            files.save(&watcher.memory).map_err(|error| format!("Hüter can't save: {error}."))?;
+        }
+        view(&watch)
+    })
+    .await
+}
+
+/// Empties the timeline.
+#[tauri::command]
+pub async fn watch_forget(watch: State<'_, Watch>) -> Result<WatchView, String> {
+    let watch = watch.inner().clone();
+    background(move || {
+        files()?.events.clear().map_err(|error| format!("Hüter can't empty it: {error}."))?;
+        view(&watch)
+    })
+    .await
+}
+
+fn files() -> Result<Files, String> {
+    Files::of_this_pc().ok_or_else(|| folders::ONLY_ON_WINDOWS.to_owned())
+}
+
+fn view(watch: &Watch) -> Result<WatchView, String> {
+    let files = files()?;
+    let catalog = Catalog::load("en").map_err(|error| error.to_string())?;
+    let events = files.events.read().map_err(|error| format!("Hüter can't read it: {error}."))?;
+    let muted = watch.lock().as_ref().map_or(0, Watcher::muted);
+    Ok(WatchView {
+        on: !files.off.exists(),
+        muted,
+        events: events
+            .into_iter()
+            .rev()
+            .take(SHOWN)
+            .map(|event| {
+                let words = catalog.words(&event.text);
+                EventView {
+                    at: event.at,
+                    about: event.about,
+                    level: event.level,
+                    kind: event.text.id,
+                    title: words.title,
+                    means: words.means,
+                }
+            })
+            .collect(),
+    })
+}

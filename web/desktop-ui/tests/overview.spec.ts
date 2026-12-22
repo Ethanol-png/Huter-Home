@@ -79,3 +79,22 @@ test('nothing is loaded from another address', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
   expect(outside).toEqual([]);
 });
+
+test('shows each area of the score with what pulls it down', async ({ page }) => {
+  await page.goto('/');
+  const areas = page.getByRole('region', { name: 'Your score, by area' });
+  await expect(areas.getByRole('heading', { level: 3 })).toHaveCount(6);
+  const updates = areas.getByRole('listitem').filter({ hasText: 'Updates' }).first();
+  await expect(updates).toContainText('4 apps out of date');
+  await expect(updates).toContainText('20% of the score');
+  const privacy = areas.getByRole('listitem').filter({ hasText: 'Privacy and accounts' });
+  await expect(privacy).toContainText("Not checked yet, so it isn't counted.");
+});
+
+test('an area that could not be read gets no number', async ({ page }) => {
+  await page.goto('/?sample=partial');
+  const areas = page.getByRole('region', { name: 'Your score, by area' });
+  const network = areas.getByRole('listitem').filter({ hasText: 'Network' });
+  await expect(network).toContainText("1 check couldn't be completed");
+  await expect(network.getByRole('heading')).toContainText('–');
+});

@@ -1,0 +1,27 @@
+[package]
+name = "hu-shred"
+description = "Overwrites files before deleting them, and says when that can't be relied on."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+dirs = "7"
+getrandom = "0.4"
+hu-vault = { path = "../hu-vault", default-features = false }
+serde.workspace = true
+sysinfo = { version = "0.37", default-features = false, features = ["disk"] }
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+winapi-util = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

@@ -1,0 +1,226 @@
+# What the router's own check finds. The ids after "router." come from
+# router/feed/hueter-agent/files/usr/share/ucode/hueter/audit.uc.
+
+["router.no-password"]
+title = "The router has no password"
+means = "Anybody on your network can change it, and a bad web page could too."
+will_do = "Open the router's own page and set a password with 12 characters or more. Hüter doesn't know your main password, so it can't do this for you."
+
+["router.extra-admin"]
+title = "The router has a second administrator"
+means = "The account {names} may change everything. Standard OpenWrt has only one such account. If nobody at home made it, somebody else may have."
+will_do = "If you don't know it, install the firmware again without keeping the settings."
+
+["router.open-door"]
+title = "The internet can reach the router's own pages"
+means = "The rule {names} lets anybody on the internet try to log in to your router."
+will_do = "Turn the rule off. The home VPN is a safer way to reach your router from outside."
+button = "Close it"
+
+["router.wifi-open"]
+title = "Wi-Fi without a password"
+means = "Anybody near your home can use {names} and may read what devices send over it."
+will_do = "Set a password under Wi-Fi and networks."
+
+["router.wifi-old-encryption"]
+title = "Wi-Fi with outdated protection"
+means = "The protection of {names} can be broken in minutes with free tools."
+will_do = "Set the Wi-Fi up under Wi-Fi and networks. It then uses WPA2 and WPA3."
+
+["router.wifi-default-name"]
+title = "The Wi-Fi still has its factory name"
+means = "The name {names} tells everybody which software runs on your router."
+will_do = "Choose your own name under Wi-Fi and networks."
+
+["router.wps-on"]
+title = "Wi-Fi can be joined with a button"
+means = "WPS lets a device join {names} without the password. Its number code can be guessed."
+will_do = "Turn WPS off on the router's own page, under Wireless."
+
+["router.upnp-on"]
+title = "Programs may open ports by themselves"
+means = "UPnP lets any device at home, also an infected one, make itself reachable from the internet."
+will_do = "Turn UPnP off. Some games and video calls may then connect more slowly."
+button = "Turn off"
+
+["router.ssh-password"]
+title = "The command line accepts a password"
+means = "A program on your network could try passwords on the router's command line (SSH)."
+will_do = "Only allow keys, or turn the command line off if no key is set up. Hüter doesn't need it."
+button = "Lock it"
+
+["router.ssh-keys"]
+title = "Keys for the router's command line"
+means = "{count} saved keys can log in without a password. That's fine if they are yours."
+will_do = "Look at them on the router's own page, under System and Administration."
+
+["router.admin-not-encrypted"]
+title = "The router's page also works without encryption"
+means = "If you log in through that page, others on the network could read your password."
+will_do = "Always send browsers to the encrypted page."
+button = "Always encrypt"
+
+["router.dns-unexpected"]
+title = "The router uses an unknown address book"
+means = "Names of websites are looked up at {servers}. Hüter doesn't know this service. Whoever runs it can send you to fake pages."
+will_do = "Use Quad9, a non-profit service that refuses known dangerous addresses, for every device at home."
+button = "Use Quad9"
+
+["router.dns-unfiltered"]
+title = "Dangerous websites aren't blocked"
+means = "Your internet provider looks up website names and usually doesn't filter known scam and malware pages."
+will_do = "Use Quad9, a non-profit service that refuses known dangerous addresses, for every device at home. Quad9 then sees which names are looked up, instead of your provider."
+button = "Turn on filtering"
+
+["router.dns-rebind"]
+title = "Web pages could reach devices at home"
+means = "A protection against a trick called DNS rebinding is off. With it, a web page can pretend that a device in your home is part of the internet."
+will_do = "Turn the protection on again, and use Quad9 to look up names."
+button = "Turn on"
+
+["router.port-forwards"]
+title = "Some devices can be reached from the internet"
+means = "Somebody set this up on the router: {forwards}."
+will_do = "If you don't need it any more, remove it on the router's own page, under Network and Firewall."
+
+["router.no-guest-network"]
+title = "No Wi-Fi for guests"
+means = "Visitors have to use your own Wi-Fi, where they can reach your PCs and printers."
+will_do = "Turn on guest Wi-Fi under Wi-Fi and networks."
+
+["router.new-devices"]
+title = "New devices on your network"
+means = "Some devices on your network aren't marked as yours ({count}). One of them may belong to somebody else."
+will_do = "Look at Devices on the Router page. Press It's mine for each one you know, and pause any you don't."
+
+["router.other"]
+title = "The router reports something new"
+means = "It calls it {id}. This version of Hüter doesn't know what that means."
+will_do = "Update Hüter Home, then look again."
+
+# For the overview.
+
+["router.settings.good"]
+title = "Your router is set up well"
+label = "Router"
+short = "No weak spots"
+means = "Hüter checked its passwords, open doors, Wi-Fi and filtering, and found nothing to fix."
+
+["router.settings.look"]
+title = "Your router has weak spots"
+label = "Router"
+short = "{count} to look at"
+means = "First of all: {first}"
+will_do = "See them on the Router page, each with what can be done."
+
+["router.settings.unknown"]
+title = "Hüter can't reach your router"
+label = "Router"
+short = "Not reachable"
+means = "This PC may be on another network, or the router is off. Hüter can't say whether its settings are safe."
+
+# Why settings can't be used. The ids after "router.bundle." come from
+# crates/hu-router/src/bundle.rs.
+
+["router.bundle.address"]
+title = "That isn't an address for a home network"
+means = "Use one such as 192.168.50.1/24."
+["router.bundle.allow-address"]
+title = "One of the addresses never to block isn't an address"
+means = "Write them like 203.0.113.7 or 203.0.113.0/24, one per line."
+["router.bundle.country"]
+title = "Choose your country"
+means = "Which Wi-Fi channels are allowed depends on it."
+["router.bundle.dns-isp-encrypted"]
+title = "Your provider's lookup can't be encrypted"
+means = "Choose another service for looking up names, or turn encryption off."
+["router.bundle.dns-provider"]
+title = "The router doesn't know this lookup service"
+means = "Choose one from the list."
+["router.bundle.domain"]
+title = "One of the blocked names isn't a web address"
+means = "Write them like example.com, one per line."
+["router.bundle.format"]
+title = "This isn't a settings file for a router"
+means = "Choose a file that Hüter saved."
+["router.bundle.forward-router"]
+title = "A forwarded port can't lead to the router itself"
+means = "That would show its login page to the internet."
+["router.bundle.forward-target"]
+title = "A forwarded port leads to a device that isn't at home"
+means = "Its address has to be in your home network."
+["router.bundle.hostname"]
+title = "The router's name can't be used"
+means = "Use letters, digits and dashes only."
+["router.bundle.needs-encrypted-dns"]
+title = "This router can't encrypt lookups yet"
+means = "It needs the package https-dns-proxy."
+["router.bundle.needs-ssh-key"]
+title = "No key is set up for the command line"
+means = "With keys only, nobody could use it."
+["router.bundle.needs-wireguard"]
+title = "This router has no VPN yet"
+means = "It needs the package wireguard-tools."
+["router.bundle.no-home-port"]
+title = "One socket has to stay at home"
+means = "Otherwise a PC with a cable could no longer reach the router."
+["router.bundle.no-radio"]
+title = "This router has no Wi-Fi"
+means = "Leave the Wi-Fi names empty."
+["router.bundle.overlap"]
+title = "Two networks use the same addresses"
+means = "Each one needs its own range."
+["router.bundle.port"]
+title = "The router has no such socket or port"
+means = "Choose another one."
+["router.bundle.port-dangerous"]
+title = "This port shouldn't face the internet"
+means = "It belongs to remote desktop, file sharing or the router. Use the home VPN instead."
+["router.bundle.port-missing"]
+title = "The router has no such socket"
+means = "It may have been given another name by an update."
+["router.bundle.port-twice"]
+title = "A socket or port is used twice"
+means = "It can only belong to one network or device."
+["router.bundle.proto"]
+title = "The router doesn't know this kind of port"
+means = "Use TCP or UDP."
+["router.bundle.ssh"]
+title = "The router doesn't know this setting for the command line"
+means = "Use off, keys only or password."
+["router.bundle.text"]
+title = "A name is missing or too long"
+means = "Use up to 40 characters."
+["router.bundle.timezone"]
+title = "The router doesn't know this time zone"
+means = "Write it like Europe/Berlin."
+["router.bundle.type"]
+title = "A setting has the wrong form"
+means = "The settings file may be damaged."
+["router.bundle.unknown"]
+title = "The router doesn't know one of the settings"
+means = "Its Hüter package may be older than this app. Update it first."
+["router.bundle.version"]
+title = "These settings are for another version"
+means = "Update Hüter Home and the package on the router."
+["router.bundle.vpn-address"]
+title = "A VPN address can't be used"
+means = "Each device needs its own one from the VPN's range."
+["router.bundle.vpn-key"]
+title = "A VPN key is damaged"
+means = "Remove the device and add it again."
+["router.bundle.wifi-name"]
+title = "The Wi-Fi name is missing or too long"
+means = "Use up to 32 letters."
+["router.bundle.wifi-name-twice"]
+title = "Two Wi-Fi networks have the same name"
+means = "Give each one its own name, or devices can't tell them apart."
+["router.bundle.wifi-password"]
+title = "The Wi-Fi password doesn't fit"
+means = "It needs 12 to 63 characters, without umlauts or emoji."
+["router.bundle.wifi-security"]
+title = "The router doesn't know this Wi-Fi protection"
+means = "Use WPA2, WPA3 or both."
+["router.bundle.wifi-without-network"]
+title = "This Wi-Fi has no network"
+means = "Turn the network on as well."

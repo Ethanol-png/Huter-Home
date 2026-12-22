@@ -13,10 +13,14 @@ crates/hu-netspeed      the network speed test
 crates/hu-firewall      rules in Windows' own firewall, and travel mode
 crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
-apps/hu-drive-cli       encrypted drives on the command line
+crates/hu-backup        encrypted backups, kept in an encrypted drive
+crates/hu-shred         the file shredder
+apps/hu-drive-cli       encrypted drives and backups on the command line
+apps/drive-unlock       opens a drive on PCs without Hüter; lies on the stick
 crates/hu-router        talks to the router: firmware, settings, open ports
 apps/router-cli         the same on the command line
 router/                 what runs on an OpenWrt router
+web/router-ui           the router's own page at /hueter/; talks only to that router
 web/design-system       colours, type, icons, components
 docs/copy               every sentence shown about a finding
 docs/formats            JSON Schemas and file formats
@@ -64,6 +68,10 @@ recovery code and setup key once, when they are made. The drive locks itself aft
 10 minutes without use. Files on the PC are picked in the system's own
 dialog, which the app opens, so a screen can't name a path to read or write.
 
+The installer brings a second small program, `huter-unlock`, that the app can copy
+to a stick. It has no way to check that nobody replaced it, so the app compares it
+with its own copy when the stick is plugged in.
+
 `web/desktop-ui/src/lib/encryption/EncryptionPicker.svelte` has the two menus. Use
 it for anything else that encrypts.
 
@@ -78,6 +86,32 @@ travel mode, and `hu-dns` for the DNS part of travel mode. Both parts of travel 
 are written to the undo history with the same finding, so ending it takes back both.
 
 `tests/network` builds a home and a line of known speed inside one Linux machine.
+
+## The scanner
+
+`hu-scan` walks folders, compares fingerprints, and sends the bytes of each file to
+`hu-scan-worker`, a separate process that gave up its rights before it read anything.
+The worker matches YARA rules and answers with their names. It never learns a file's
+name. If a file makes it crash or hang, that file is reported as not checked and a new
+worker takes over.
+
+Files the person picks go to `hu-quarantine`, which stores them encrypted and can put
+them back. Both run as the signed-in user.
+
+`apps/hu-rules` builds the threat data from the sources in `rules/`. It is a tool for
+maintainers and isn't part of the app. `docs/adr/0004-threat-data.md` says which sources
+are used, and why others aren't.
+
+## Backups and the shredder
+
+A backup is an encrypted drive with a fixed layout inside, so it opens the same way.
+The folders to back up are kept in `backups.json` in the app's data folder, together
+with the date of the last backup, which the overview shows. Screens can take a
+folder off that list. Adding one goes through the system's dialog.
+
+The shredder has two steps. The first lists the files the person picked and keeps
+that list in the app. The second gets only the list's number, so a screen can't name
+a file to destroy, or shred something else than what it showed.
 
 ## The screens
 
@@ -109,7 +143,9 @@ Each one is added to this table with its reason before it ships.
 | The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update" |
 | Microsoft, by way of Defender | What Defender itself sends for an update | To get new virus definitions | When the person clicks the fix for old definitions |
 | `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
-| The router at home | The login and the settings | To show and change its settings | When the person opens or uses the router screen |
+| The router at home | The login and the settings | To show and change its settings, and its line on the overview | When the person opens or uses the router screen or the overview |
+| A FRITZ!Box at home | The user name and password the person typed, over an encrypted connection | To read its status | When the person asks for it |
+| `www.spamhaus.org` (asked by the router, not the PC) | A plain download, so Spamhaus sees the router's internet address | The DROP list of networks run by criminals, to block them. Credit: The Spamhaus Project, [terms](https://www.spamhaus.org/drop/terms/) | Once a day, only while the person has turned the blocking on |
 | Everybody at home (`239.255.255.250`) | "Which router offers UPnP?" | To list ports that devices have opened | When the person asks for it |
 
 Safe DNS is a Windows setting. Once the person picks a provider, Windows sends

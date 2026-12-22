@@ -131,9 +131,9 @@ pub async fn change_undo(
     language: String,
 ) -> Result<History, Trouble> {
     let work = move || {
-        if !undo_listed(&id)?
-            && let Err(problem) = fixes::undo(&id, anyway.unwrap_or(false))
-        {
+        if is_listed(&id)? {
+            undo_change(&id)?;
+        } else if let Err(problem) = fixes::undo(&id, anyway.unwrap_or(false)) {
             let catalog = Catalog::load(&language).map_err(|error| error.to_string())?;
             return Ok(Err(Trouble::new(&problem, &catalog)));
         }
@@ -142,28 +142,34 @@ pub async fn change_undo(
     background(work).await?
 }
 
-/// Takes back a change from the app's own list, such as a startup item or what
-/// removing an app left behind. Returns false if the change isn't in that list.
-fn undo_listed(id: &str) -> Result<bool, String> {
+/// Whether a change is in the app's own list, such as a startup item or what
+/// removing an app left behind. The others were made by `hu-fix`.
+fn is_listed(id: &str) -> Result<bool, String> {
+    let records = folders::changes()?
+        .list
+        .read()
+        .map_err(|error| format!("Hüter can't read its list of changes: {error}"))?;
+    Ok(records.iter().any(|record| record.id == id))
+}
+
+/// Puts one setting back and marks its line as undone.
+pub fn undo_change(id: &str) -> Result<(), String> {
     let undoable = folders::changes()?;
     let mut records = undoable
         .list
         .read()
         .map_err(|error| format!("Hüter can't read its list of changes: {error}"))?;
     let now = OffsetDateTime::now_utc();
-    let Some(record) = records.iter_mut().find(|record| record.id == id) else {
-        return Ok(false);
-    };
-    if !record.can_undo(now) {
-        return Err("This change can't be undone any more.".to_owned());
-    }
+    let record = records
+        .iter_mut()
+        .find(|record| record.id == id && record.can_undo(now))
+        .ok_or("This change can't be undone any more.")?;
     put_back(record)?;
     record.undo = UndoState::Undone { at: now };
     undoable
         .list
         .write(&records)
-        .map_err(|error| format!("The setting is back, but the list isn't updated: {error}"))?;
-    Ok(true)
+        .map_err(|error| format!("The setting is back, but the list isn't updated: {error}"))
 }
 
 fn put_back(record: &UndoRecord) -> Result<(), String> {

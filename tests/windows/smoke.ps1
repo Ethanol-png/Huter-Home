@@ -21,6 +21,24 @@ function Get-DefenderState {
   }
 }
 
+# A machine that has only just started can still be bringing Defender up, and
+# that would then look like the app's doing. Where it isn't running yet, or
+# doesn't answer yet, wait until it does and has stopped changing. After five minutes, compare with what
+# there is.
+function Get-SettledDefenderState {
+  $state = Get-DefenderState
+  $deadline = (Get-Date).AddMinutes(5)
+  while (($state -like '*"Mode":"Not running"*' -or $state -like "Defender can't be read*") -and (Get-Date) -lt $deadline) {
+    Write-Host 'Waiting for Windows to start Defender.'
+    do {
+      $last = $state
+      Start-Sleep -Seconds 15
+      $state = Get-DefenderState
+    } until ($state -eq $last -or (Get-Date) -ge $deadline)
+  }
+  $state
+}
+
 function Get-UninstallEntry {
   Get-ChildItem 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
     Get-ItemProperty |
@@ -29,7 +47,7 @@ function Get-UninstallEntry {
 
 $windows = Get-CimInstance Win32_OperatingSystem
 Write-Host "$($windows.Caption), build $($windows.BuildNumber)"
-$before = Get-DefenderState
+$before = Get-SettledDefenderState
 Write-Host "Defender before: $before"
 
 $install = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
@@ -38,6 +56,7 @@ $entry = Get-UninstallEntry
 if (-not $entry) { throw 'The app is not in the list of installed apps' }
 $folder = $entry.InstallLocation.Trim('"')
 $exe = Join-Path $folder 'huter-home.exe'
+if (-not (Test-Path (Join-Path $folder 'huter-unlock.exe'))) { throw 'The app for USB drives is missing' }
 
 & "$PSScriptRoot/service.ps1"
 
@@ -54,6 +73,11 @@ $app.Refresh()
 if ($app.HasExited) { throw "The app closed by itself with $($app.ExitCode)" }
 if (-not $app.Responding) { throw 'The window is not responding' }
 Write-Host "Started: $($app.MainWindowTitle)"
+
+# Defender would have taken them away by now if it mistook them for malware.
+foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\hashes.txt.z') {
+  if (-not (Test-Path (Join-Path $folder $part))) { throw "$part is missing" }
+}
 
 $during = Get-DefenderState
 if ($during -ne $before) { throw "Defender changed while the app ran: $during" }

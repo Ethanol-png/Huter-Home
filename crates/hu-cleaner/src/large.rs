@@ -23,7 +23,8 @@ pub struct LargeFile {
     /// Less than `bytes` for compressed files, and nothing for files that are
     /// only in the cloud: removing those frees no space here.
     pub bytes_on_disk: u64,
-    /// False for files in system and app folders, which Hüter only shows.
+    /// False for files in system and app folders and in encrypted drives, which
+    /// Hüter only shows.
     pub can_be_picked: bool,
     #[serde(skip)]
     pub fingerprint: Fingerprint,

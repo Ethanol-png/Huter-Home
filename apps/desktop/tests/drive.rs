@@ -2,47 +2,12 @@
 //! The drives are made in temporary folders.
 #![allow(clippy::unwrap_used)] // Helpers in test files aren't recognised as tests.
 
+mod common;
+
+use common::{app, call, call_from};
 use serde_json::{Value, json};
-use tauri::{
-    App, Manager as _, WebviewWindowBuilder,
-    ipc::{CallbackFn, InvokeBody},
-    test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder},
-    webview::InvokeRequest,
-};
 
 const PASSWORD: &str = "otter-lamp-gravel-sunday";
-
-fn app() -> App<MockRuntime> {
-    huter_desktop::configure(mock_builder())
-        .build(tauri::generate_context!())
-        .expect("the app builds")
-}
-
-fn call_from(
-    app: &App<MockRuntime>,
-    window: &str,
-    command: &str,
-    body: Value,
-) -> Result<Value, Value> {
-    let window = app.get_webview_window(window).unwrap_or_else(|| {
-        WebviewWindowBuilder::new(app, window, Default::default()).build().unwrap()
-    });
-    let url = if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" };
-    let request = InvokeRequest {
-        cmd: command.into(),
-        callback: CallbackFn(0),
-        error: CallbackFn(1),
-        url: url.parse().unwrap(),
-        body: InvokeBody::Json(body),
-        headers: Default::default(),
-        invoke_key: INVOKE_KEY.to_string(),
-    };
-    get_ipc_response(&window, request).map(|body| body.deserialize().unwrap())
-}
-
-fn call(app: &App<MockRuntime>, command: &str, body: Value) -> Result<Value, Value> {
-    call_from(app, "main", command, body)
-}
 
 fn new_drive(folder: &std::path::Path, method: &str) -> Value {
     json!({ "new": {
@@ -56,7 +21,7 @@ fn new_drive(folder: &std::path::Path, method: &str) -> Value {
 
 #[test]
 fn a_drive_can_be_made_locked_and_opened_again() {
-    let app = app();
+    let (app, _data) = app();
     let stick = tempfile::tempdir().unwrap();
     std::fs::write(stick.path().join("already here.txt"), "still here").unwrap();
 
@@ -89,7 +54,7 @@ fn a_drive_can_be_made_locked_and_opened_again() {
 
 #[test]
 fn an_authenticator_drive_is_never_made_without_a_checked_code() {
-    let app = app();
+    let (app, _data) = app();
     let stick = tempfile::tempdir().unwrap();
     let new = || new_drive(stick.path(), "password-authenticator");
 
@@ -104,7 +69,7 @@ fn an_authenticator_drive_is_never_made_without_a_checked_code() {
 
 #[test]
 fn weak_passwords_are_refused_by_the_app_and_not_only_the_screen() {
-    let app = app();
+    let (app, _data) = app();
     let stick = tempfile::tempdir().unwrap();
     let mut new = new_drive(stick.path(), "password");
     new["new"]["password"] = "password1".into();
@@ -116,9 +81,20 @@ fn weak_passwords_are_refused_by_the_app_and_not_only_the_screen() {
 
 #[test]
 fn another_window_may_not_touch_the_drive() {
-    let app = app();
+    let (app, _data) = app();
     for command in ["drive_current", "drive_unlock", "drive_copy_out", "drive_new_recovery_code"] {
         let error = call_from(&app, "other", command, json!({})).unwrap_err();
         assert!(error.to_string().contains("not allowed"), "{command}: {error}");
     }
+}
+
+#[test]
+fn the_travelling_app_is_only_offered_when_there_is_one() {
+    // The app is added to the installer, and a test build has none.
+    let (app, _data) = app();
+    let stick = tempfile::tempdir().unwrap();
+    let body = json!({ "folder": stick.path() });
+    assert_eq!(call(&app, "drive_travel_app", body.clone()).unwrap(), Value::Null);
+    assert_eq!(call(&app, "drive_put_travel_app", body).unwrap_err()["code"], "no-travel-app");
+    assert_eq!(std::fs::read_dir(stick.path()).unwrap().count(), 0);
 }

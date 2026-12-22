@@ -28,6 +28,7 @@ pub mod path_serde;
 pub mod picked;
 pub mod recycle_bin;
 pub mod rules;
+pub mod survey;
 
 mod os;
 mod run;

@@ -3,7 +3,7 @@ import { moving, onMotion, loop } from './motion.js';
 
 const TYPES = {
   pass: ['Your password.', 'A lost or stolen stick, as long as the password is strong.', 'It already uses 256-bit encryption, which quantum computers aren’t expected to break.'],
-  totp: ['Your password and the six-digit code from your phone.', 'A stolen or copied stick, even if the thief knows your password.', 'The secret behind the codes is never stored on the stick. On a PC the drive hasn’t seen before, you also type the setup key from your recovery card.'],
+  totp: ['Your password and the six-digit code from your phone.', 'A stolen or copied stick, even if the thief knows your password.', 'This is the recommended choice. The secret behind the codes is never stored on the stick. On a PC the drive hasn’t seen before, you also type the setup key from your recovery card.'],
   pq: ['A key file you keep somewhere else, with its own passphrase.', 'Someone copying the drive today to attack it with a future quantum computer.', 'It pairs ML-KEM-768 with X25519, so it still holds if one of the two is ever broken.'],
   pqtotp: ['Your key file, its passphrase and the six-digit code from your phone.', 'Both of those at once: a copied drive, and a future quantum computer.', 'It’s the most to carry and the most to lose. Keep the recovery code somewhere safe.'],
 };

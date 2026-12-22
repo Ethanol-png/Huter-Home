@@ -31,6 +31,12 @@ This is a first version. It grows with each module.
 | Change an encrypted drive so that it harms the PC that opens it | Nothing is used before its check passes, limits stop a drive from asking for endless work, and names can't lead outside the folder the person picked. |
 | Use Hüter's firewall rules against another security program | Blocking always asks for an administrator, and Windows, Defender and Hüter itself can't be blocked. |
 | Trick the app with a device's name or answer | Names are cut, stripped of hidden characters and only ever shown as text. Answers have a size limit. |
+| Attack the scanner with a crafted file | Only `hu-scan-worker` looks inside files. It runs without the right to change anything or start programs, and its answers aren't trusted either. |
+| Get a harmless file quarantined | Quarantine takes only files the person picked, checks the fingerprint again, and can put them back. A rule that hits 20 files in one scan is doubted. |
+| Slip a bad rule into the threat data | Sources are pinned by commit, every bundle has to pass a scan of a clean Windows, and downloaded bundles need a signature. |
+| Swap the "Open Huter Drive" program on a stick for one that steals the password | The app compares it with its own copy when the stick is plugged in, and warns. On a PC without Hüter nothing can tell. |
+| Destroy a backup with ransomware | Hüter asks people to unplug the drive. While it is plugged in, only a second backup helps. |
+| Get the app's shredder to destroy other files | It takes only a list that was made from the person's own choice in the system's dialog, once. Links, system folders and changed files are left out. |
 | Hide a problem by breaking a check | A broken or failed check is shown as `Unknown`, and the app won't say "protected". |
 | Use the service to change a PC they shouldn't | The service checks who is asking, takes only a short list of requests with strict limits, and asks for an administrator for anything that isn't a plain strengthening. |
 | Pretend to be the service | The app talks only to a pipe that the system or the administrators own. |
@@ -45,4 +51,8 @@ This is a first version. It grows with each module.
 - There is no independent review. That includes the encrypted drive format.
 - Someone who can write to an encrypted drive can put back an older copy of all of
   it, and Hüter won't notice.
+- On Windows, a scanner worker that a crafted file has taken over could still read
+  the person's files and use the network. It can't change anything.
+- Someone who holds a stick can replace the program on it. Don't use it on a stick
+  that was out of your hands; open the drive with Hüter instead.
 - Builds aren't checked for being reproducible.

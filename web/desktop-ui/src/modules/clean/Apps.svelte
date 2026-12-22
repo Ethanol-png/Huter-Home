@@ -6,6 +6,7 @@
   import { apps } from './uninstall.svelte';
   import Done from './Done.svelte';
   import Leftovers from './Leftovers.svelte';
+  import Unused from './Unused.svelte';
   import Working from './Working.svelte';
 </script>
 
@@ -38,6 +39,7 @@
   <Leftovers found={apps.found} />
 {:else}
   <AppList />
+  <Unused />
 {/if}
 
 <style>

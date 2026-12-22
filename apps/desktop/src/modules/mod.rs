@@ -2,7 +2,9 @@
 //! the work belongs in the module's own crate.
 
 pub mod apps;
+pub mod backup;
 pub mod clean;
+pub mod deep;
 pub mod drive;
 pub mod files;
 pub mod fixes;
@@ -10,9 +12,14 @@ pub mod network;
 pub mod overview;
 pub mod passwords;
 pub mod protect;
+pub mod router;
+pub mod scan;
+pub mod secrets;
 pub mod settings_views;
+pub mod shred;
 pub mod speed;
 pub mod startup;
 pub mod this_pc;
 pub mod undo;
 pub mod updates;
+pub mod watch;

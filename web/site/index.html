@@ -29,7 +29,7 @@
     <a href="#cleanup">Cleanup</a>
     <a href="#drive">Drives</a>
     <a href="#router">Router</a>
-    <a href="#modules">Everything</a>
+    <a href="#modules">What's built</a>
     <a href="https://github.com/Ethanol-png/Huter-Home">GitHub</a>
   </nav>
   <button id="motion" class="motion" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>Pause motion</span></button>
@@ -44,9 +44,9 @@
     <p class="lead">Hüter Home protects your PC, cleans it up, encrypts your drives and secures your router. One app, free and open source.</p>
     <p class="actions">
       <a class="btn" href="https://github.com/Ethanol-png/Huter-Home">See the code on GitHub</a>
-      <a class="btn quiet" href="#modules">See what's being built</a>
+      <a class="btn quiet" href="#modules">See what's built</a>
     </p>
-    <p class="note"><b class="st building" aria-hidden="true"></b>In development. There is nothing to download yet.</p>
+    <p class="note"><b class="st built" aria-hidden="true"></b>Much of it is built. There is nothing to download yet.</p>
   </div>
   <div class="stage" id="stage"></div>
   <p class="sr">Animation: a pile of loose files falls into view, a scan line passes over it, the files settle into a tidy grid and nine harmful ones drop into the U of the Hüter mark.</p>
@@ -73,10 +73,18 @@
       <h2 id="h-app">Your PC, router and drives on one screen</h2>
       <p>Hüter works beside Microsoft Defender instead of replacing it, explains each finding in plain words, and changes nothing until you click.</p>
     </div>
-    <figure class="shot" data-reveal>
-      <img src="assets/dashboard.webp" width="2000" height="1250" alt="The Hüter Home overview screen: a safety score of 92, two things to fix, quick actions, and eight modules covering scanning, protection, cleanup, passwords, network, router, family and drives.">
-      <figcaption>Design preview with sample data. The app is being built to match it.</figcaption>
+    <div class="tabs" role="tablist" aria-label="Screens from the app">
+      <button type="button" role="tab" id="t-overview" aria-controls="shot-panel" aria-selected="true" data-src="assets/app-overview.webp" data-alt="The overview: a safety score of 92, two things to fix, quick actions and the eight modules.">Overview</button>
+      <button type="button" role="tab" id="t-clean" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-src="assets/app-deep-clean.webp" data-alt="The Deep Clean review: temporary files and crash records are ticked, website files and cookies are not, with a button to apply what is selected.">Deep Clean</button>
+      <button type="button" role="tab" id="t-drive" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-src="assets/app-drive.webp" data-alt="Drive and backups: an encrypted USB drive that can be opened, a second stick that can get one, and encrypted backups.">Drives &amp; backups</button>
+      <button type="button" role="tab" id="t-router" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-src="assets/app-router.webp" data-alt="The router screen: the devices at home, one of them new, each with a pause button.">Router</button>
+    </div>
+    <div id="shot-panel" role="tabpanel" aria-labelledby="t-overview">
+    <figure class="shot">
+      <div class="frame" tabindex="0" role="group" aria-label="Screen from the app"><img src="assets/app-overview.webp" width="2000" height="1250" alt="The overview: a safety score of 92, two things to fix, quick actions and the eight modules."></div>
+      <figcaption>The app as it is today, shown in a browser with sample data. There is no release to install yet.</figcaption>
     </figure>
+    </div>
   </div>
 </section>
 
@@ -84,9 +92,9 @@
   <div class="wrap two">
     <div>
       <h2 id="h-clean">It looks first. You decide what changes.</h2>
-      <p>Deep Clean &amp; Update runs every scan, cleanup and update from one button. The first pass only reads. Then it stops and shows you a list, and nothing is deleted, installed or switched until you approve it.</p>
-      <p>Cleaned files wait in a holding area for seven days, so you can put them back.</p>
-      <p class="note"><b class="st building" aria-hidden="true"></b>Cleanup tools are being built. The one-button run is planned.</p>
+      <p>Deep Clean scans your PC from one button. The scan only reads. Then it stops and shows you a list, and nothing is deleted or switched off until you tick it and apply.</p>
+      <p>Cleaned files wait in a holding area for seven days. Undo all puts them back.</p>
+      <p class="note"><b class="st built" aria-hidden="true"></b>Built, and run on Windows test machines: every file it moved was put back.</p>
     </div>
     <div class="panel" id="clean" data-stage="scan">
       <ol class="stages" aria-label="Stages">
@@ -95,13 +103,13 @@
       <p class="say" id="clean-say" role="status">Looking. Nothing is being changed.</p>
       <div class="bar" aria-hidden="true"><i id="clean-bar"></i></div>
       <ul class="rows" id="clean-rows">
-        <li data-ms="900" data-done="App caches moved to the holding area"><label><input type="checkbox" id="c-junk" checked disabled><span><b>Junk files</b><small data-found="3.2 GB of caches and temp files">Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
-        <li data-ms="700" data-done="7 apps updated"><label><input type="checkbox" id="c-apps" checked disabled><span><b>App updates</b><small data-found="7 updates, browsers first">Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
-        <li data-ms="1000" data-done="Moved to quarantine"><label><input type="checkbox" id="c-threat" checked disabled><span><b>Malware and adware</b><small data-found="1 unwanted toolbar" data-bad>Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
-        <li data-ms="600" data-done="Folder protection turned on"><label><input type="checkbox" id="c-ransom" checked disabled><span><b>Ransomware shield</b><small data-found="Folder protection is off">Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
-        <li data-ms="700" data-done="2 startup apps turned off"><label><input type="checkbox" id="c-start" disabled><span><b>Startup apps</b><small data-found="2 apps slow your start. Never ticked for you">Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
+        <li data-ms="900" data-done="Moved to the holding area"><label><input type="checkbox" id="c-temp" checked disabled><span><b>Temporary files</b><small data-found="2.3 GB that apps left behind">Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
+        <li data-ms="600" data-done="Moved to the holding area"><label><input type="checkbox" id="c-crash" checked disabled><span><b>App crash records</b><small data-found="412 MB">Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
+        <li data-ms="800" data-done="Moved to the holding area"><label><input type="checkbox" id="c-web" disabled><span><b>Saved website files</b><small data-found="860 MB. You stay signed in">Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
+        <li data-ms="600" data-done="Emptied"><label><input type="checkbox" id="c-bin" disabled><span><b>Recycle bin</b><small data-found="1.1 GB. Never ticked for you">Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
+        <li data-ms="700" data-done="2 start-up items turned off"><label><input type="checkbox" id="c-start" disabled><span><b>Slow start-up items</b><small data-found="2 slow your start. Never ticked for you">Waiting</small></span></label><i class="mark" aria-hidden="true"></i></li>
       </ul>
-      <p class="panel-actions"><button class="btn" type="button" id="clean-go" disabled>Apply 4 changes</button><button class="btn quiet" type="button" id="clean-again" disabled>Scan again</button></p>
+      <p class="panel-actions"><button class="btn" type="button" id="clean-go" disabled>Apply 2 changes</button><button class="btn quiet" type="button" id="clean-again" disabled>Scan again</button></p>
       <p class="tiny">Demo with sample data. It doesn't touch your device.</p>
     </div>
   </div>
@@ -115,8 +123,8 @@
       <div class="picks">
         <label class="pick" for="method">Encryption type
           <select id="method">
-            <option value="pass">Password</option>
             <option value="totp" selected>Password + Google Authenticator</option>
+            <option value="pass">Password</option>
             <option value="pq">Post-quantum key</option>
             <option value="pqtotp">Post-quantum key + Google Authenticator</option>
           </select>
@@ -132,10 +140,15 @@
       <dl class="explain" aria-live="polite">
         <div><dt>Opens with</dt><dd id="ex-open">Your password and the six-digit code from your phone.</dd></div>
         <div><dt>Protects against</dt><dd id="ex-good">A stolen or copied stick, even if the thief knows your password.</dd></div>
-        <div><dt>Good to know</dt><dd id="ex-know">The secret behind the codes is never stored on the stick. On a PC the drive hasn't seen before, you also type the setup key from your recovery card.</dd></div>
+        <div><dt>Good to know</dt><dd id="ex-know">This is the recommended choice. The secret behind the codes is never stored on the stick. On a PC the drive hasn't seen before, you also type the setup key from your recovery card.</dd></div>
       </dl>
-      <p>Your files go into an encrypted vault on the stick, so it doesn't need formatting. Every drive comes with a recovery code. Lose that and every other way in, and nobody can open it, including us.</p>
-      <p class="note"><b class="st building" aria-hidden="true"></b>Being built, and not independently audited yet. Don't trust real files to it.</p>
+      <p>Your files go into an encrypted folder on the stick, so nothing is formatted or erased. Every drive comes with a recovery code. Lose that and every other way in, and nobody can open it, including us.</p>
+      <ul class="also">
+        <li><b>Opens on any PC</b>A small app kept on the stick opens it where Hüter isn't installed.</li>
+        <li><b>Encrypted backups</b>Earlier versions of your files, kept and restorable.</li>
+        <li><b>File shredder</b>Overwrites and deletes, and says when that can't be guaranteed.</li>
+      </ul>
+      <p class="note"><b class="st built" aria-hidden="true"></b>Built and tested by machine. Not tried on a real USB stick or phone, and not independently audited, so don't trust real files to it yet.</p>
     </div>
     <div class="usb" id="usb" data-method="totp" data-locked="false">
       <div class="stick">
@@ -160,7 +173,7 @@
   <div class="wrap">
     <div class="router-head">
       <h2 id="h-router">Security that starts at the router</h2>
-      <p>Hüter puts standard <a href="https://openwrt.org">OpenWrt</a> on supported routers and adds a light layer on top, so you run it from the app. Phones, TVs and cameras are covered without installing anything on them.</p>
+      <p>Hüter puts standard <a href="https://openwrt.org">OpenWrt</a> on supported routers and adds a light layer on top. You run it from the app, or from a small page the router serves to your phone. TVs and cameras are covered without installing anything on them.</p>
     </div>
     <div class="map" id="map" role="img" aria-label="Diagram: traffic from the internet reaches the router first. Harmful traffic stops there. Safe traffic goes on to three separate networks for home, smart devices and guests.">
       <canvas id="map-canvas"></canvas>
@@ -170,7 +183,7 @@
       <div class="node zone" data-n="z2"><b>Smart devices</b><span>TV, camera, lights</span></div>
       <div class="node zone" data-n="z3"><b>Guests</b><span>Internet only</span></div>
     </div>
-    <p class="key-line"><span><i class="dot-ok"></i>Safe traffic passes</span><span><i class="dot-bad"></i>Known bad addresses stop at the router</span></p>
+    <p class="key-line"><span><i class="dot-ok"></i>Safe traffic passes</span><span><i class="dot-bad"></i>Known criminal networks stop at the router, once you switch that on</span></p>
     <div class="router-foot">
       <div>
         <h3>Flash without guessing</h3>
@@ -180,7 +193,7 @@
           <li>Verifies the OpenWrt image before writing it</li>
           <li>Flashes, then checks that the router came back</li>
         </ol>
-        <p class="note"><b class="st building" aria-hidden="true"></b>Being built and tested on a virtual router first.</p>
+        <p class="note"><b class="st built" aria-hidden="true"></b>Built and tested on a virtual router. Not yet tried on a real one.</p>
       </div>
       <div class="undo" id="undo" data-state="idle">
         <h3>A bad setting undoes itself</h3>
@@ -193,13 +206,33 @@
   </div>
 </section>
 
+<section class="guard" id="guard" aria-labelledby="h-guard">
+  <div class="wrap two">
+    <div>
+      <h2 id="h-guard">A guard in your browser</h2>
+      <p>Hüter Guard is an extension for Edge and Firefox. It stops known phishing, scam and malware sites, trackers and crypto miners, and says why on its own page.</p>
+      <p>It warns when an address imitates a well-known name, turns down cookie banners, and can check a pasted message for signs of a scam. The extension makes no internet requests of its own.</p>
+      <p class="note"><b class="st built" aria-hidden="true"></b>Built and tested in Edge, Chromium and Firefox. Not yet in the browser stores.</p>
+    </div>
+    <div class="panel">
+      <ul class="sites" id="sites">
+        <li class="ok"><i class="mark" aria-hidden="true"></i><span><b>example-bank.test</b><small>Opens as usual</small></span></li>
+        <li class="found"><i class="mark" aria-hidden="true"></i><span><b>examp1e-bank.test</b><small>Looks like example-bank.test. Check before you type anything</small></span></li>
+        <li class="found bad"><i class="mark" aria-hidden="true"></i><span><b>free-prize-login.test</b><small>Stopped: on a phishing list</small></span></li>
+        <li class="off"><i class="mark" aria-hidden="true"></i><span><b>ads.tracker.test</b><small>Tracker blocked</small></span></li>
+      </ul>
+      <p class="tiny">An illustration with made-up addresses.</p>
+    </div>
+  </div>
+</section>
+
 <section class="hash" aria-labelledby="h-hash">
   <div class="wrap two">
     <div>
       <h2 id="h-hash">Your password never leaves your PC</h2>
       <p>To check whether a password has leaked, Hüter turns it into a 40-character fingerprint and sends only the first five. The list of matches comes back, and the comparing happens on your side.</p>
-      <p>The same rule runs through the whole app: no account, no tracking, no server that holds your data.</p>
-      <p class="note"><b class="st planned" aria-hidden="true"></b>The password check is planned.</p>
+      <p>The same idea runs through the whole app: no account, no tracking, no server that holds your data.</p>
+      <p class="note"><b class="st building" aria-hidden="true"></b>The password check is being built.</p>
     </div>
     <div class="cells" id="cells" role="img" aria-label="The fingerprint of the word password. The first five characters, 5BAA6, are sent. The other 35 stay on the PC."></div>
   </div>
@@ -209,38 +242,82 @@
   <div class="wrap">
     <div class="mod-head">
       <h2 id="h-mod">Eight modules, one app</h2>
-      <p class="legend"><span><b class="st building"></b>Being built now</span><span><b class="st planned"></b>Planned</span><span><b class="st ready"></b>Ready to use (none yet)</span></p>
+      <p class="legend"><span><b class="st built"></b>Built, not released</span><span><b class="st building"></b>Being built</span><span><b class="st planned"></b>Planned</span></p>
     </div>
-    <!-- Move an item to a <p class="ready"> line only when it has shipped in a release. -->
+    <!-- Keep in step with the table in the root README.md. Add a "ready" state only when something ships in a release. -->
     <ul class="mods">
       <li><span class="tag" aria-hidden="true">01</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic scan"><circle cx="20" cy="20" r="13"/><path d="M30 30 43 43"/><path class="a" d="M12 20H28"/></svg>
         <h3>Scan &amp; remove</h3>
-        <p class="planned">Quick and full malware scans, adware removal, encrypted quarantine, download and startup watch</p></li>
+        <p class="building"><span class="sr">Being built: </span>Malware scanner and encrypted quarantine</p>
+        <p class="planned"><span class="sr">Planned: </span>Scan screen, adware removal, download and startup watch</p></li>
       <li><span class="tag" aria-hidden="true">02</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic protect"><path d="M6 16H15V33H33V16H42V42H6Z" class="f"/><circle cx="24" cy="10" r="5" class="b"/></svg>
         <h3>Protect</h3>
-        <p class="building">Security checkup, Microsoft Defender status, scam and phishing filter for your browser</p>
-        <p class="planned">One-click fixes with undo, ransomware shield</p></li>
+        <p class="built"><span class="sr">Built: </span>Security checkup, safety score by area, browser extension against phishing and scams</p>
+        <p class="building"><span class="sr">Being built: </span>One-click fixes with undo, Microsoft Defender's extra protections, ransomware shield</p></li>
       <li><span class="tag" aria-hidden="true">03</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic clean"><path class="f r1" d="M5 5H22V22H5Z"/><path class="f r2" d="M26 5H43V13H26Z"/><path class="f r3" d="M26 17H43V43H26Z"/><path class="f r4" d="M5 26H22V43H5Z"/></svg>
         <h3>Clean &amp; speed up</h3>
-        <p class="building">Junk and browser cleanup, duplicates, large files and disk map, startup apps, speed test, drive and battery health</p>
-        <p class="planned">App updates, one-button Deep Clean &amp; Update</p></li>
+        <p class="built"><span class="sr">Built: </span>Deep Clean, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, start-up items, speed test, drive and battery health, list of program folders nothing seems to use</p>
+        <p class="building"><span class="sr">Being built: </span>App updates</p>
+        <p class="planned"><span class="sr">Planned: </span>Driver updates through Windows</p></li>
       <li><span class="tag" aria-hidden="true">04</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic pass"><path d="M4 14H44V34H4Z"/><circle cx="14" cy="24" r="3" class="f"/><circle cx="24" cy="24" r="3" class="f"/><circle cx="34" cy="24" r="3" class="f"/></svg>
         <h3>Passwords &amp; accounts</h3>
-        <p class="planned">Leak check, strength meter, finder for files with secrets in them, two-factor guide</p></li>
+        <p class="building"><span class="sr">Being built: </span>Leak check, strength meter, two-step sign-in guide</p>
+        <p class="planned"><span class="sr">Planned: </span>Finder for files with secrets in them</p></li>
       <li><span class="tag" aria-hidden="true">05</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic net"><path d="M24 12 10 36M24 12 38 36M10 36H38"/><circle cx="24" cy="11" r="6" class="b"/><path class="f" d="M4 30H16V42H4Z"/><path class="f" d="M32 30H44V42H32Z"/></svg>
         <h3>Network</h3>
-        <p class="planned">Map of every device at home, new-device alerts, open port check, internet speed test, app firewall, travel mode</p></li>
+        <p class="building"><span class="sr">Being built: </span>Devices at home, open ports, speed test, app firewall, travel mode, safe DNS</p>
+        <p class="planned"><span class="sr">Planned: </span>Network map, new-device alerts</p></li>
       <li><span class="tag" aria-hidden="true">06</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic rout"><path class="f" d="M4 28H44V42H4Z"/><path d="M12 28V8M36 28V8"/><circle cx="14" cy="35" r="2.4" class="k"/><circle cx="22" cy="35" r="2.4" class="k"/><circle cx="30" cy="35" r="2.4" class="k"/></svg>
         <h3>Router</h3>
-        <p class="building">OpenWrt with a light Hüter layer, safe flashing, filtering for every device, guest and smart-device networks, home VPN, control of UPnP and FRITZ!Box routers</p></li>
+        <p class="built"><span class="sr">Built: </span>OpenWrt with a light Hüter layer, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, undo, open ports on other routers</p>
+        <p class="building"><span class="sr">Being built: </span>Home VPN</p></li>
       <li><span class="tag" aria-hidden="true">07</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic fam"><circle cx="16" cy="13" r="8" class="f"/><circle cx="35" cy="19" r="6" class="b"/><path d="M4 42V28H28V42M28 42V32H43V42"/></svg>
         <h3>Family</h3>
-        <p class="planned">Pause any device, bedtime schedules, safe search. No location tracking</p></li>
+        <p class="built"><span class="sr">Built: </span>Pause any device, bedtime schedules, safe search, all through the router</p>
+        <p class="planned"><span class="sr">Planned: </span>Categories of sites by family member</p></li>
       <li><span class="tag" aria-hidden="true">08</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic driv"><path d="M17 4H31V14H17Z"/><path class="f" d="M11 14H37V44H11Z"/><path class="k" d="M18 26H21V34H27V26H30V37H18Z"/></svg>
         <h3>Drive &amp; backups</h3>
-        <p class="building">Encrypted USB sticks, a menu of encryption types, Google Authenticator unlock, post-quantum drives</p>
-        <p class="planned">Encrypted backups you can restore from, file shredder</p></li>
+        <p class="built"><span class="sr">Built: </span>Encrypted USB drives, four encryption types, an opener for other PCs, encrypted backups, file shredder</p>
+        <p class="planned"><span class="sr">Planned: </span>Security key unlock, drive letter</p></li>
     </ul>
+  </div>
+</section>
+
+<section class="far" id="progress" aria-labelledby="h-far">
+  <div class="wrap">
+    <h2 id="h-far">How far it has got</h2>
+    <div class="cols">
+      <div>
+        <h3><b class="st built" aria-hidden="true"></b>Tested by machine</h3>
+        <ul>
+          <li>Screens and code, on every change</li>
+          <li>Checkup, cleanup and app removal on Windows test machines</li>
+          <li>The router layer on a virtual OpenWrt router</li>
+          <li>Encrypted drives on FAT32 and exFAT disk images</li>
+          <li>The browser extension, with none of the 1,000 most visited sites blocked</li>
+        </ul>
+      </div>
+      <div>
+        <h3><b class="st building" aria-hidden="true"></b>Not tried by hand yet</h3>
+        <ul>
+          <li>A real router</li>
+          <li>A real USB stick and phone</li>
+          <li>The app on a home PC that has been used for years</li>
+          <li>A screen reader</li>
+          <li>An outside review of the encryption</li>
+        </ul>
+      </div>
+      <div>
+        <h3><b class="st planned" aria-hidden="true"></b>Before a first release</h3>
+        <ul>
+          <li>Signing keys for updates, made by the maintainer</li>
+          <li>A signed installer</li>
+          <li>The browser extension in the stores</li>
+          <li>Fixes from people who try it on real hardware</li>
+        </ul>
+      </div>
+    </div>
+    <p class="actions"><a class="btn ink" href="https://github.com/Ethanol-png/Huter-Home/issues">Tried it? Tell us what broke</a></p>
   </div>
 </section>
 

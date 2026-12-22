@@ -7,6 +7,7 @@ export type LargeFile = { path: string, bytes: number,
  */
 bytes_on_disk: number, 
 /**
- * False for files in system and app folders, which Hüter only shows.
+ * False for files in system and app folders and in encrypted drives, which
+ * Hüter only shows.
  */
 can_be_picked: boolean, };

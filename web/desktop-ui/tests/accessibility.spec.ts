@@ -1,15 +1,19 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'network', 'drive', 'undo', 'helper', 'settings', 'clean', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates'];
+const PAGES = ['overview', 'to-fix', 'protect', 'network', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
-  { path: 'clean', button: 'Look for junk', shows: 'Temporary files' },
+  { path: 'clean', button: 'Start deep scan', shows: 'Deletions and cleanup' },
+  { path: 'clean/junk', button: 'Look for junk', shows: 'Temporary files' },
   { path: 'clean/big-files', button: 'Find big files', shows: 'GX010042.MP4' },
   { path: 'clean/duplicates', button: 'Find duplicates', shows: 'IMG_2204 (1).HEIC' },
   { path: 'clean/map', button: 'Measure folders', shows: 'Program Files' },
   { path: 'clean/apps', button: 'Remove Text Editor', shows: "Hüter can't bring the app back" },
+  { path: 'clean/apps', button: 'Look', shows: 'OldRecorder' },
+  { path: 'scan', button: 'Start the scan', shows: 'invoice.pdf.exe' },
+  { path: 'scan/secrets', button: 'Find secret files', shows: 'wallet backup.txt' },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
   { path: 'clean/updates', button: null, shows: 'Notes' },
   { path: 'protect', button: null, shows: 'Safe DNS' },
@@ -33,17 +37,35 @@ for (const theme of ['night', 'paper']) {
   }
 
   for (const { path, button, shows } of RESULTS) {
-    test(`the results of ${path} have no accessibility problems in ${theme}`, async ({ page: tab }) => {
+    test(`the results of ${path} have no accessibility problems in ${theme}${button ? ` after ${button}` : ''}`, async ({ page: tab }) => {
       await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
       await tab.goto(`/#/${path}`);
-      if (button) await tab.getByRole('button', { name: button }).click();
+      if (button) await tab.getByRole('button', { name: button, exact: true }).click();
       await expect(tab.getByText(shows).first()).toBeVisible();
       await expectNoProblems(tab);
     });
   }
+
+  test(`the report of a Deep Clean has no accessibility problems in ${theme}`, async ({ page: tab }) => {
+    await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
+    await tab.goto('/#/clean');
+    await tab.getByRole('button', { name: 'Start deep scan' }).click();
+    await tab.getByRole('button', { name: 'Apply selected' }).click();
+    await expect(tab.getByRole('button', { name: 'Undo all' })).toBeVisible();
+    await expectNoProblems(tab);
+  });
 }
 
-for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'clean/updates']) {
+test('the large text of a narrow window does not cut off a Deep Clean review', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto('/#/clean');
+  await page.addStyleTag({ content: 'html { font-size: 32px }' });
+  await page.getByRole('button', { name: 'Start deep scan' }).click();
+  await expect(page.getByRole('button', { name: 'Apply selected' })).toBeVisible();
+  expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

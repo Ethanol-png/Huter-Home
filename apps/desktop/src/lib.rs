@@ -4,6 +4,7 @@
 //! `web/desktop-ui` can only call what is listed in `commands.rs` and allowed
 //! in `capabilities/`.
 
+mod answer;
 pub mod checks;
 pub mod fixes;
 pub mod folders;
@@ -31,16 +32,33 @@ include!("commands.rs");
 
 /// Registers everything the app needs. Tests use it with Tauri's mock runtime.
 pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    configure_with(builder, modules::backup::record_file())
+}
+
+/// The same, with the backup record somewhere else. Tests use a temporary
+/// folder, so that they never touch the record of the PC they run on.
+pub fn configure_with<R: tauri::Runtime>(
+    builder: tauri::Builder<R>,
+    backup_record: Option<std::path::PathBuf>,
+) -> tauri::Builder<R> {
     builder
         .manage(checks::Checks::all())
         .manage(jobs::Jobs::default())
+        .manage(modules::deep::Deep::default())
         .manage(Shown::<Preview>::default())
         .manage(Shown::<LargeFiles>::default())
         .manage(Shown::<Duplicates>::default())
         .manage(modules::drive::Drives::default())
         .manage(modules::network::Running::default())
+        .manage(modules::backup::Backups::new(backup_record))
+        .manage(modules::shred::Shredder::default())
         .manage(Shown::<Leftovers>::default())
         .manage(Removing::default())
+        .manage(modules::router::Routers::default())
+        .manage(Shown::<hu_scan::Report>::default())
+        .manage(modules::scan::Picked::default())
+        .manage(modules::watch::Watch::default())
+        .manage(Shown::<hu_secrets::Search>::default())
         .invoke_handler(command_handler())
 }
 
@@ -59,8 +77,10 @@ fn housekeeping() {
 pub fn run() -> tauri::Result<()> {
     std::thread::spawn(housekeeping);
     configure(tauri::Builder::default())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             modules::network::watch(app.handle());
+            modules::watch::start(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())

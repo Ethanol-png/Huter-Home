@@ -22,7 +22,7 @@ const LAST = `${ROOT}/last-change.json`;
 const KEEP_BACKUPS = 10;
 const SETTLE_SECONDS = 5;
 
-const CONFIGS = [ 'network', 'wireless', 'firewall', 'dhcp', 'system', 'dropbear', 'uhttpd', 'upnpd', 'https-dns-proxy' ];
+const CONFIGS = [ 'network', 'wireless', 'firewall', 'dhcp', 'system', 'dropbear', 'uhttpd', 'upnpd', 'https-dns-proxy', 'hueter_block' ];
 
 function read_json(path) {
 	const text = readfile(path);
@@ -136,6 +136,8 @@ function start_pending(backup_id, seconds, bundle) {
 		boot: boot_id(),
 		deadline: uptime() + seconds,
 		seconds,
+		// The timer leaves the new settings alone until all of them are saved.
+		saved: false,
 		in_use_since: null,
 		bundle
 	};
@@ -195,11 +197,21 @@ function current_bundle() {
 	return read_json(BUNDLE);
 }
 
+// OpenWrt runs and removes this script on every start, so it has to be put
+// there again each time. It only does something after a firmware update.
+function prepare_return() {
+	const script = '/etc/uci-defaults/99-hueter-return';
+	if (access(script) || !access(`${ROOT}/packages/hueter-agent.apk`))
+		return;
+	writefile(script, readfile('/usr/share/hueter/return.sh'));
+	chmod(script, 0o755);
+}
+
 function last_change() {
 	return read_json(LAST);
 }
 
 export {
-	CONFIGS, ROOT, prepare, backup, backups, backup_info, put_back, pending, start_pending,
+	CONFIGS, ROOT, prepare, prepare_return, backup, backups, backup_info, put_back, pending, start_pending,
 	update_pending, seconds_left, keep, roll_back, interrupted, current_bundle, last_change, uptime, read_json
 };

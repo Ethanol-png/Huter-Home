@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use hu_app_updates::UpdatesCheck;
+use hu_backup::record::LastBackupCheck;
 use hu_checkup::Browsers;
 use hu_cleaner::Locations;
 use hu_core::{Check, Finding, run_checks};
@@ -12,7 +13,7 @@ use hu_sysinfo::speed::history::SpeedCheck;
 use hu_sysinfo::startup::{StartupCheck, list_this_pc};
 use hu_wifi::WifiCheck;
 
-use crate::{fixes, folders};
+use crate::{fixes, folders, modules::backup};
 
 /// Every check the overview runs. A module adds its own in [`Checks::all`].
 #[derive(Clone, Default)]
@@ -32,6 +33,7 @@ impl Checks {
                 Browsers { local_app_data, roaming_app_data }
             });
         let mut checks = hu_checkup::checks(&probe, browsers);
+        checks.push(Box::new(crate::modules::scan::LastScanCheck));
         checks.push(Box::new(DriveHealthCheck(Arc::clone(&probe))));
         checks.push(Box::new(FreeSpaceCheck(Arc::clone(&probe))));
         checks.push(Box::new(DevicesCheck(Arc::clone(&probe))));
@@ -44,6 +46,9 @@ impl Checks {
         checks.extend(folders::speed_history().map(|h| Box::new(SpeedCheck(h)) as Box<dyn Check>));
         checks.push(Box::new(OpenDoorsCheck));
         checks.extend(folders::devices().map(|d| Box::new(NewDevicesCheck(d)) as Box<dyn Check>));
+        // The overview covers Windows only so far, and says Unknown elsewhere.
+        let record = cfg!(windows).then(backup::record_file).flatten();
+        checks.push(Box::new(LastBackupCheck { record }));
         Self::new(checks)
     }
 
@@ -51,9 +56,18 @@ impl Checks {
     /// to answer. The results come back in the order of the list, with the offer of
     /// a fix where Hüter has one.
     pub fn run(&self) -> Vec<Finding> {
+        self.run_with(&[])
+    }
+
+    /// Also runs checks that only make sense on some PCs.
+    pub fn run_with(&self, more: &[Box<dyn Check>]) -> Vec<Finding> {
         let findings = std::thread::scope(|scope| {
-            let running: Vec<_> =
-                self.0.chunks(1).map(|check| scope.spawn(move || run_checks(check))).collect();
+            let running: Vec<_> = self
+                .0
+                .chunks(1)
+                .chain(more.chunks(1))
+                .map(|check| scope.spawn(move || run_checks(check)))
+                .collect();
             // `run_checks` turns a panic into a finding, so nothing gets lost.
             running.into_iter().flat_map(|check| check.join().unwrap_or_default()).collect()
         });
