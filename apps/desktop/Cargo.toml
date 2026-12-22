@@ -37,8 +37,8 @@ hu-fix.workspace = true
 hu-ipc.workspace = true
 hu-netscan = { path = "../../crates/hu-netscan" }
 hu-netspeed = { path = "../../crates/hu-netspeed" }
-hueterd.workspace = true
 hu-vault = { path = "../../crates/hu-vault" }
+hueterd.workspace = true
 rfd = "0.18"
 serde.workspace = true
 serde_json.workspace = true

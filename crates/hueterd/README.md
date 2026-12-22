@@ -11,6 +11,8 @@ so it is kept small: it does what is listed in `src/actions.rs`, and nothing els
 - It only installs from Program Files, where other programs can't replace it.
 - The program itself is `apps/desktop/src/bin/hueterd.rs`, so that the installer
   puts it next to the app. The installer calls `hueterd install` and
-  `hueterd uninstall`.
+  `hueterd uninstall`, and the uninstaller `hueterd remove`.
+- **To take something back when Hüter is removed**, add a function to `CLEAN_UP` in
+  `src/actions.rs`.
 
 `tests/windows/service.ps1` checks the installed service in CI.

@@ -5,10 +5,12 @@
 //! ask, and `hu-fix` keeps the way back.
 //!
 //! The program is `apps/desktop/src/bin/hueterd.rs`, so that the installer puts it
-//! next to the app. It has four commands:
+//! next to the app. It has five commands:
 //!
 //! - `hueterd run` is what Windows starts.
 //! - `hueterd install` and `hueterd uninstall` are for the installer.
+//! - `hueterd remove` is for the uninstaller. It is `uninstall`, and also takes back
+//!   what only makes sense with Hüter.
 //! - `hueterd approve <ticket>` runs behind Windows' prompt.
 
 mod actions;
@@ -17,7 +19,7 @@ mod windows;
 
 use std::process::ExitCode;
 
-pub use actions::actions;
+pub use actions::{CLEAN_UP, actions};
 
 /// Runs the program with its command-line arguments.
 pub fn main() -> ExitCode {
@@ -40,8 +42,14 @@ fn run(arguments: &[&str]) -> Outcome {
         ["run"] => windows::run(),
         ["install"] => windows::install(),
         ["uninstall"] => windows::uninstall(),
+        ["remove"] => {
+            windows::uninstall()?;
+            // One that fails doesn't stop the others.
+            let failed: Vec<_> = CLEAN_UP.iter().filter_map(|clean_up| clean_up().err()).collect();
+            failed.into_iter().next().map_or(Ok(()), |problem| Err(problem.into()))
+        }
         ["approve", ticket] => windows::approve(ticket),
-        _ => Err("use run, install, uninstall or approve".into()),
+        _ => Err("use run, install, uninstall, remove or approve".into()),
     }
 }
 
