@@ -5,6 +5,9 @@ apps/desktop            the app: runs as the signed-in user, no administrator ri
   └─ web/desktop-ui     its screens; can only call commands listed in capabilities/
 crates/hu-core          shared types, the health score, plain-words text
 crates/hu-update        checks signed releases and rule bundles
+crates/hu-crypto        all other cryptography
+crates/hu-vault         encrypted drives
+apps/hu-drive-cli       encrypted drives on the command line
 crates/hu-router        talks to the router: firmware, settings, open ports
 apps/router-cli         the same on the command line
 router/                 what runs on an OpenWrt router
@@ -38,6 +41,18 @@ This isn't built yet. `hu-core` already has the types. A privileged service will
 accept a fixed list of named actions over a named pipe, write an `UndoRecord`
 first, make the change, and check that it worked. There will be no way to ask it
 to run a command.
+
+## Encrypted drives
+
+`hu-vault` works in one folder and needs no administrator rights, so the app calls
+it directly. The open drive and its keys stay in the app's own process. The screen
+gets file names and sizes, never file contents or the drive key. It shows the
+recovery code and setup key once, when they are made. The drive locks itself after
+10 minutes without use. Files on the PC are picked in the system's own
+dialog, which the app opens, so a screen can't name a path to read or write.
+
+`web/desktop-ui/src/lib/encryption/EncryptionPicker.svelte` has the two menus. Use
+it for anything else that encrypts.
 
 ## The screens
 
