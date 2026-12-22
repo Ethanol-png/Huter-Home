@@ -208,6 +208,8 @@ const methods = {
 			if (system([ '/bin/cp', '/tmp/upload.apk', `/etc/hueter/packages/${name}.apk` ]) != 0)
 				return { error: 'write-failed' };
 			unlink('/tmp/upload.apk');
+			// At once: the firmware may be updated a moment from now.
+			store.prepare_return();
 			return { kept: true };
 		}
 	}
