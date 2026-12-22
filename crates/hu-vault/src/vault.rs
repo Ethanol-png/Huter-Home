@@ -24,6 +24,7 @@ use crate::{
     DriveId, Method, Result, VaultError, VaultPath, files,
     header::{Header, MAX_HEADER, NewLock, Opener, Slot},
     index::{FileEntry, FileId, Index},
+    local,
     trust::{TrustRecord, TrustStore},
 };
 
@@ -429,6 +430,8 @@ impl Vault {
                 vault.save_header()?;
                 vault.repairs.push(Repair::Header);
             }
+            // Some programs leave out empty folders when they copy a vault.
+            create_dir(&folder.join(FILES))?;
             vault.tidy()?;
         }
         Ok(vault)
@@ -485,6 +488,11 @@ impl Vault {
         all
     }
 
+    /// Whether there is a file with this name.
+    pub fn contains(&self, path: &VaultPath) -> bool {
+        self.index.files.contains_key(path)
+    }
+
     /// Encrypts everything `source` yields into the vault as `path`.
     pub fn add(
         &mut self,
@@ -515,18 +523,17 @@ impl Vault {
     ) -> Result<AddReport> {
         self.writable()?;
         let mut report = AddReport::default();
-        let mut found = Vec::new();
-        let own_folder = fs::canonicalize(&self.folder)?;
-        collect(source, &own_folder, &mut found, &mut report.skipped)?;
+        let found = local::walk(source, &[fs::canonicalize(&self.folder)?])?;
+        report.skipped = found.skipped;
         // A folder keeps its own name in the vault. A whole disk has none.
         let base = source.file_name().and(source.parent()).unwrap_or(source);
 
         let mut waiting = Vec::new();
-        for (local, is_folder) in found {
+        for (local, is_folder) in found.all {
             let path = local
                 .strip_prefix(base)
                 .ok()
-                .and_then(local_to_vault)
+                .and_then(local::to_vault)
                 .and_then(|p| into.map_or(Ok(p.clone()), |folder| p.inside(folder)).ok());
             let Some(path) = path else {
                 if local != base {
@@ -842,7 +849,8 @@ impl Vault {
         let id = FileId::random()?;
         let target = self.object_path(id);
         if let Some(dir) = target.parent() {
-            fs::create_dir_all(dir)?;
+            // Only this one. If the folders above are gone, the drive is too.
+            create_dir(dir)?;
         }
         let part = target.with_extension(PART);
         let mut write = || -> Result<(u64, [u8; 32])> {
@@ -908,7 +916,7 @@ impl Vault {
         let mut source = self.open(path)?;
         let folder = wanted.parent().ok_or(VaultError::BadName)?;
         fs::create_dir_all(folder)?;
-        let part = unused(&wanted.with_added_extension("huter-part"))?;
+        let part = local::unused(&wanted.with_added_extension("huter-part"))?;
         let mut copy = || -> Result<()> {
             let mut out = File::create_new(&part)?;
             let size = io::copy(&mut source, &mut out).map_err(|err| damaged(path, err.into()))?;
@@ -924,7 +932,7 @@ impl Vault {
         copy().inspect_err(|_| {
             let _ = files::remove(&part);
         })?;
-        let target = unused(wanted)?;
+        let target = local::unused(wanted)?;
         fs::rename(&part, &target)?;
         Ok(target)
     }
@@ -963,8 +971,8 @@ impl Vault {
         let known: HashMap<String, ()> =
             self.index.files.values().map(|entry| (entry.id.to_string(), ())).collect();
         let mut found = 0;
-        for dir in read_dir_or_empty(&self.folder.join(FILES))? {
-            for file in read_dir_or_empty(&dir)? {
+        for dir in local::read_dir_or_empty(&self.folder.join(FILES))? {
+            for file in local::read_dir_or_empty(&dir)? {
                 if file.extension().is_some_and(|e| e == PART) {
                     let _ = files::remove(&file);
                     continue;
@@ -1114,6 +1122,14 @@ fn file_context(id: FileId) -> Vec<u8> {
     format!("huter-drive/v1/file/{id}").into_bytes()
 }
 
+/// Makes a folder unless it's there already.
+fn create_dir(dir: &Path) -> io::Result<()> {
+    match fs::create_dir(dir) {
+        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        other => other,
+    }
+}
+
 /// Both copies of the header that can be read, the main one first. Identical
 /// copies are returned once.
 fn read_headers(folder: &Path) -> Result<Vec<(Vec<u8>, Header)>> {
@@ -1202,84 +1218,6 @@ fn parents(path: &VaultPath) -> Vec<VaultPath> {
         .match_indices('/')
         .filter_map(|(at, _)| VaultPath::new(&path.as_str()[..at]).ok())
         .collect()
-}
-
-fn local_to_vault(local: &Path) -> Option<VaultPath> {
-    let parts: Option<Vec<&str>> = local
-        .components()
-        .map(|part| match part {
-            std::path::Component::Normal(name) => name.to_str(),
-            _ => None,
-        })
-        .collect();
-    VaultPath::new(&parts?.join("/")).ok()
-}
-
-/// Folders that Windows and macOS put on every drive.
-const SYSTEM_FOLDERS: [&str; 5] =
-    ["System Volume Information", "$RECYCLE.BIN", ".Trashes", ".Spotlight-V100", ".fseventsd"];
-
-/// Lists files and folders under `source`, without following links.
-fn collect(
-    source: &Path,
-    own_folder: &Path,
-    found: &mut Vec<(PathBuf, bool)>,
-    skipped: &mut Vec<(PathBuf, String)>,
-) -> Result<()> {
-    let kind = fs::symlink_metadata(source)?.file_type();
-    if kind.is_symlink() {
-        skipped.push((source.to_path_buf(), "it is a link, not a file".into()));
-    } else if kind.is_file() {
-        found.push((source.to_path_buf(), false));
-    } else if kind.is_dir() {
-        let system = source
-            .file_name()
-            .is_some_and(|n| SYSTEM_FOLDERS.iter().any(|s| n.eq_ignore_ascii_case(s)));
-        if system || fs::canonicalize(source).is_ok_and(|real| real == own_folder) {
-            return Ok(());
-        }
-        found.push((source.to_path_buf(), true));
-        match read_dir_or_empty(source) {
-            Ok(entries) => {
-                for entry in entries {
-                    collect(&entry, own_folder, found, skipped)?;
-                }
-            }
-            Err(err) => skipped.push((source.to_path_buf(), err.to_string())),
-        }
-    } else {
-        skipped.push((source.to_path_buf(), "it isn't an ordinary file".into()));
-    }
-    Ok(())
-}
-
-/// What's in a folder, sorted; nothing if it isn't a folder.
-fn read_dir_or_empty(dir: &Path) -> Result<Vec<PathBuf>> {
-    let entries = match fs::read_dir(dir) {
-        Err(err)
-            if matches!(err.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) =>
-        {
-            return Ok(Vec::new());
-        }
-        other => other?,
-    };
-    let mut paths = entries.map(|e| Ok(e?.path())).collect::<io::Result<Vec<_>>>()?;
-    paths.sort();
-    Ok(paths)
-}
-
-/// `cat.jpg`, or `cat (2).jpg` if that is taken, and so on.
-fn unused(wanted: &Path) -> Result<PathBuf> {
-    if fs::symlink_metadata(wanted).is_err() {
-        return Ok(wanted.to_path_buf());
-    }
-    let stem = wanted.file_stem().and_then(|s| s.to_str()).unwrap_or("file");
-    let ending =
-        wanted.extension().and_then(|e| e.to_str()).map(|e| format!(".{e}")).unwrap_or_default();
-    (2u32..10_000)
-        .map(|n| wanted.with_file_name(format!("{stem} ({n}){ending}")))
-        .find(|path| fs::symlink_metadata(path).is_err())
-        .ok_or(VaultError::Exists(wanted.display().to_string()))
 }
 
 fn seconds(time: SystemTime) -> Option<u64> {

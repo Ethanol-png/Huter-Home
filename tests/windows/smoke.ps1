@@ -56,6 +56,7 @@ $entry = Get-UninstallEntry
 if (-not $entry) { throw 'The app is not in the list of installed apps' }
 $folder = $entry.InstallLocation.Trim('"')
 $exe = Join-Path $folder 'huter-home.exe'
+if (-not (Test-Path (Join-Path $folder 'huter-unlock.exe'))) { throw 'The app for USB drives is missing' }
 
 $app = Start-Process $exe -PassThru
 $deadline = (Get-Date).AddSeconds(60)

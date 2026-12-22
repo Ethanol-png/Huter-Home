@@ -6,8 +6,8 @@ export default {
   intro: 'Turns a USB stick into an encrypted drive, and keeps safe copies of your files.',
   features: [
     { label: 'Encrypted USB drive', ready: true },
-    { label: 'Encrypted backups', ready: false },
+    { label: 'Encrypted backups', ready: true },
     { label: 'Security key unlock', ready: false },
-    { label: 'File shredder', ready: false },
+    { label: 'File shredder', ready: true },
   ],
 } satisfies ModuleInfo;

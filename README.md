@@ -45,7 +45,7 @@ Hüter puts standard [OpenWrt](https://openwrt.org) on supported routers and add
 | Network | | Device map, new-device alerts, open port check, internet speed test, app firewall, travel mode |
 | Router | OpenWrt with a light Hüter layer, safe flashing, filtering for every device, guest and smart-device networks, home VPN, control of UPnP and FRITZ!Box routers | |
 | Family | | Pause any device, bedtime schedules, safe search |
-| Drive & backups | Encrypted USB sticks, a menu of encryption types, Google Authenticator unlock, post-quantum drives | Encrypted backups, file shredder |
+| Drive & backups | Encrypted USB sticks, a menu of encryption types, Google Authenticator unlock, post-quantum drives, encrypted backups with several versions, file shredder | Security key unlock |
 
 ## What it won't do
 

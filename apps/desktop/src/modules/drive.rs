@@ -23,16 +23,17 @@ use hu_vault::{
     },
     drives::{self, PluggedIn},
     menu::{self, Choice},
+    travel::{self, TravelApp},
     trust::{OsTrustStore, TrustStore},
 };
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, Runtime, State, ipc::Channel};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State, ipc::Channel, path::BaseDirectory};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::answer::{Answer, Problem, work};
 
 /// An open drive locks itself after this long without being used.
-const LOCK_AFTER: Duration = Duration::from_secs(10 * 60);
+pub(super) const LOCK_AFTER: Duration = Duration::from_secs(10 * 60);
 
 /// The open drive, and an authenticator that is being set up.
 #[derive(Default)]
@@ -47,7 +48,7 @@ struct Open {
     last_used: Instant,
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -162,6 +163,40 @@ pub async fn drive_list() -> Answer<Vec<PluggedIn>> {
     work(|| Ok(drives::plugged_in())).await
 }
 
+/// The app that travels on a stick, as shipped with this one. Missing when
+/// Hüter was built without it.
+fn travel_app<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+    let name = if cfg!(windows) { "huter-unlock.exe" } else { "huter-unlock" };
+    app.path().resolve(name, BaseDirectory::Resource).ok().filter(|path| path.is_file())
+}
+
+/// Whether the travelling app is on a stick. Returns nothing when this Hüter
+/// has none to put there.
+#[tauri::command]
+pub async fn drive_travel_app<R: Runtime>(
+    app: AppHandle<R>,
+    folder: String,
+) -> Answer<Option<TravelApp>> {
+    work(move || {
+        let Some(own) = travel_app(&app) else { return Ok(None) };
+        Ok(Some(travel::compare(&own, Path::new(&folder))?))
+    })
+    .await
+}
+
+/// Puts the travelling app on a stick that has an encrypted drive.
+#[tauri::command]
+pub async fn drive_put_travel_app<R: Runtime>(app: AppHandle<R>, folder: String) -> Answer<()> {
+    work(move || {
+        let own = travel_app(&app).ok_or_else(|| {
+            Problem::new("no-travel-app", "This version of Hüter comes without that app.")
+        })?;
+        travel::put(&own, Path::new(&folder))?;
+        Ok(())
+    })
+    .await
+}
+
 /// Lets the person pick a folder on this PC. Returns it with the vault in it,
 /// if there is one.
 #[tauri::command]
@@ -269,21 +304,27 @@ pub struct Made {
     setup_key: Option<String>,
 }
 
-/// Makes an encrypted drive. Only adds a folder; nothing is erased.
-#[tauri::command]
-pub async fn drive_create<R: Runtime>(app: AppHandle<R>, new: NewDrive) -> Answer<Made> {
-    let setup = if new.method.needs_authenticator() {
-        let setup = lock(&app.state::<Drives>().confirmed).clone();
-        Some(setup.ok_or_else(|| {
-            Problem::new("no-setup", "Set up the authenticator app and type its code first.")
-        })?)
-    } else {
-        None
-    };
-    work(move || {
-        let password = new.password.as_deref().unwrap_or("");
-        let public_key = if new.method.needs_key_file() {
-            Some(PublicKey::parse(new.public_key.as_deref().unwrap_or(""))?)
+impl NewDrive {
+    /// Makes a vault in `folder` inside the chosen place. `make` gets that
+    /// folder and the settings. Returns the setup key too, if there is one.
+    pub(super) fn make<R: Runtime, T>(
+        &self,
+        app: &AppHandle<R>,
+        folder: &str,
+        make: impl FnOnce(&Path, &NewVault<'_>) -> Result<T, VaultError>,
+    ) -> Answer<(T, Option<String>)> {
+        let drives = app.state::<Drives>();
+        let setup = if self.method.needs_authenticator() {
+            let setup = lock(&drives.confirmed).clone();
+            Some(setup.ok_or_else(|| {
+                Problem::new("no-setup", "Set up the authenticator app and type its code first.")
+            })?)
+        } else {
+            None
+        };
+        let password = self.password.as_deref().unwrap_or("");
+        let public_key = if self.method.needs_key_file() {
+            Some(PublicKey::parse(self.public_key.as_deref().unwrap_or(""))?)
         } else {
             None
         };
@@ -295,16 +336,25 @@ pub async fn drive_create<R: Runtime>(app: AppHandle<R>, new: NewDrive) -> Answe
                 NewMethod::PostQuantumAuthenticator { public_key, setup }
             }
         };
-        let settings =
-            NewVault { name: &new.name, cipher: new.cipher, method, kdf: KdfParams::RECOMMENDED };
-        let folder = Path::new(&new.folder).join(VAULT_FOLDER);
-        let made = Vault::create(&folder, &settings, &OsTrustStore, now())?;
-        let drives = app.state::<Drives>();
+        let kdf = KdfParams::RECOMMENDED;
+        let settings = NewVault { name: &self.name, cipher: self.cipher, method, kdf };
+        let made = make(&Path::new(&self.folder).join(folder), &settings)?;
         *lock(&drives.pending) = None;
         *lock(&drives.confirmed) = None;
+        Ok((made, setup.map(|s| s.setup_key().to_text().to_string())))
+    }
+}
+
+/// Makes an encrypted drive. Only adds a folder; nothing is erased.
+#[tauri::command]
+pub async fn drive_create<R: Runtime>(app: AppHandle<R>, new: NewDrive) -> Answer<Made> {
+    work(move || {
+        let (made, setup_key) = new.make(&app, VAULT_FOLDER, |folder, settings| {
+            Vault::create(folder, settings, &OsTrustStore, now())
+        })?;
         Ok(Made {
             recovery_code: made.recovery_code.to_text().to_string(),
-            setup_key: setup.map(|s| s.setup_key().to_text().to_string()),
+            setup_key,
             drive: keep_open(&app, made.vault),
         })
     })
@@ -327,30 +377,36 @@ pub struct Unlock {
     remember: bool,
 }
 
+impl Unlock {
+    /// Opens the vault in the folder that was named.
+    pub(super) fn open(&self) -> Answer<Vault> {
+        let secret = if let Some(code) = &self.recovery_code {
+            Secret::RecoveryCode(code)
+        } else if let Some(file) = &self.key_file {
+            Secret::KeyFile {
+                file: file.as_bytes(),
+                passphrase: self.passphrase.as_deref().unwrap_or(""),
+            }
+        } else {
+            Secret::Password(self.password.as_deref().unwrap_or(""))
+        };
+        let second = match (&self.setup_key, &self.code) {
+            (Some(key), _) => Some(SecondFactor::SetupKey { key, remember: self.remember }),
+            (None, Some(code)) => Some(SecondFactor::Code(code)),
+            (None, None) => None,
+        };
+        let folder = vault_in(Path::new(&self.folder));
+        Ok(Vault::unlock(&folder, &secret, second.as_ref(), &OsTrustStore, now())?)
+    }
+}
+
 /// Opens a drive.
 #[tauri::command]
 pub async fn drive_unlock<R: Runtime>(app: AppHandle<R>, unlock: Unlock) -> Answer<OpenDrive> {
     work(move || {
-        let secret = if let Some(code) = &unlock.recovery_code {
-            Secret::RecoveryCode(code)
-        } else if let Some(file) = &unlock.key_file {
-            Secret::KeyFile {
-                file: file.as_bytes(),
-                passphrase: unlock.passphrase.as_deref().unwrap_or(""),
-            }
-        } else {
-            Secret::Password(unlock.password.as_deref().unwrap_or(""))
-        };
-        let second = match (&unlock.setup_key, &unlock.code) {
-            (Some(key), _) => Some(SecondFactor::SetupKey { key, remember: unlock.remember }),
-            (None, Some(code)) => Some(SecondFactor::Code(code)),
-            (None, None) => None,
-        };
-        let folder = vault_in(Path::new(&unlock.folder));
         // Lets go of a drive that is still open, so that it can be reopened.
         *lock(&app.state::<Drives>().open) = None;
-        let vault = Vault::unlock(&folder, &secret, second.as_ref(), &OsTrustStore, now())?;
-        Ok(keep_open(&app, vault))
+        Ok(keep_open(&app, unlock.open()?))
     })
     .await
 }
@@ -495,7 +551,7 @@ fn write_private(path: &Path, content: &[u8]) -> std::io::Result<()> {
     file.sync_all()
 }
 
-fn now() -> u64 {
+pub(super) fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 

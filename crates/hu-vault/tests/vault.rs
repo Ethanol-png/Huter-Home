@@ -677,3 +677,25 @@ fn a_drive_can_be_made_for_someone_else() {
     let secret = Secret::Password(PASSWORD);
     assert!(matches!(stick.unlock_with(&secret, None), Err(VaultError::WrongKind(_))));
 }
+
+#[test]
+fn an_empty_drive_survives_a_copy_without_empty_folders() {
+    let stick = Stick::new();
+    drop(stick.with_password());
+    fs::remove_dir(stick.folder().join("files")).unwrap();
+    let mut vault = stick.unlock().unwrap();
+    add(&mut vault, "a.txt", b"a");
+    assert_eq!(read(&vault, "a.txt").unwrap(), b"a");
+}
+
+#[test]
+fn a_drive_that_is_gone_is_not_made_again() {
+    let stick = Stick::new();
+    let (mut vault, _) = stick.with_password();
+    // Windows doesn't let go of a folder with open files.
+    if fs::rename(stick.folder(), stick.dir.path().join("unplugged")).is_ok() {
+        let result = vault.add(&path("a.txt"), &b"a"[..], None, false);
+        assert!(matches!(result, Err(VaultError::Io(_))));
+        assert!(!stick.folder().exists());
+    }
+}

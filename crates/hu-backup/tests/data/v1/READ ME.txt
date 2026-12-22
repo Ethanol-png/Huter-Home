@@ -1,0 +1,8 @@
+This folder is a Huter Drive: an encrypted vault.
+
+To open it you need Huter Home, which is free and open source:
+https://github.com/Ethanol-png/Huter-Home
+
+Don't change, rename or delete anything in here by hand. The files are
+encrypted, and nobody can bring them back without the password, key file or
+recovery code. That includes the people who make Huter.
