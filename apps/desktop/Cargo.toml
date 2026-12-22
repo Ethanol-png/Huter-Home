@@ -40,8 +40,11 @@ bindings = [
 ]
 
 [dependencies]
+dirs = "7"
+gethostname = "1.1"
 hu-app-updates.workspace = true
 hu-apps = { path = "../../crates/hu-apps" }
+hu-backup = { path = "../../crates/hu-backup" }
 hu-breach.workspace = true
 hu-checkup = { path = "../../crates/hu-checkup" }
 hu-cleaner = { path = "../../crates/hu-cleaner" }
@@ -53,6 +56,7 @@ hu-fix.workspace = true
 hu-ipc.workspace = true
 hu-router = { path = "../../crates/hu-router" }
 hu-settings.workspace = true
+hu-shred = { path = "../../crates/hu-shred" }
 hu-sysinfo = { path = "../../crates/hu-sysinfo" }
 hu-vault = { path = "../../crates/hu-vault" }
 hu-wifi = { path = "../../crates/hu-wifi" }

@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use hu_app_updates::UpdatesCheck;
+use hu_backup::record::LastBackupCheck;
 use hu_checkup::Browsers;
 use hu_cleaner::Locations;
 use hu_core::{Check, Finding, run_checks};
@@ -11,7 +12,7 @@ use hu_sysinfo::speed::history::SpeedCheck;
 use hu_sysinfo::startup::{StartupCheck, list_this_pc};
 use hu_wifi::WifiCheck;
 
-use crate::{fixes, folders};
+use crate::{fixes, folders, modules::backup};
 
 /// Every check the overview runs. A module adds its own in [`Checks::all`].
 #[derive(Clone, Default)]
@@ -41,6 +42,9 @@ impl Checks {
         checks.push(Box::new(UpdatesCheck(fixes::app_updates())));
         checks.push(Box::new(WifiCheck::default()));
         checks.extend(folders::speed_history().map(|h| Box::new(SpeedCheck(h)) as Box<dyn Check>));
+        // The overview covers Windows only so far, and says Unknown elsewhere.
+        let record = cfg!(windows).then(backup::record_file).flatten();
+        checks.push(Box::new(LastBackupCheck { record }));
         Self::new(checks)
     }
 

@@ -1,6 +1,6 @@
 # hu-drive
 
-Encrypted drives on the command line. It opens the same drives as the app.
+Encrypted drives and backups on the command line. It opens the same ones as the app.
 
 ```sh
 hu-drive types                       # the encryption types and ciphers
@@ -10,6 +10,11 @@ hu-drive add E:\ C:\Users\me\Documents\Tax
 hu-drive ls E:\
 hu-drive get E:\ Tax --to C:\Users\me\Desktop
 hu-drive check E:\
+
+hu-drive backup create E:\ --name "Study PC" --type password-authenticator
+hu-drive backup run E:\ C:\Users\me\Documents C:\Users\me\Pictures
+hu-drive backup versions E:\
+hu-drive backup restore E:\ --only Documents/Tax --to C:\Users\me\Desktop
 ```
 
 It asks for passwords and codes. When its input isn't a terminal it reads one

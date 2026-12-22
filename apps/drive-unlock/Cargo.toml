@@ -1,0 +1,43 @@
+[package]
+name = "drive-unlock"
+description = "The small app on an encrypted drive that opens it on any PC"
+version.workspace = true
+edition.workspace = true
+# egui needs a newer Rust than the libraries do.
+rust-version = "1.95"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "drive_unlock"
+
+[[bin]]
+name = "huter-unlock"
+path = "src/main.rs"
+
+[dependencies]
+# All of eframe's usual parts except its fonts: the app brings Inter instead.
+eframe = { version = "0.38", default-features = false, features = [
+    "accesskit",
+    "clipboard",
+    "system_fonts",
+    "wayland",
+    "wgpu",
+    "x11",
+] }
+egui-winit = "0.38" # Turns on winit's own window frames for Linux.
+hu-vault = { path = "../../crates/hu-vault" }
+rfd = "0.18"
+zeroize = "1.9"
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["eframe"] }
+tempfile = "3"
+
+[features]
+# Lets the tests save pictures of the window. Needs a graphics driver.
+pictures = ["egui_kittest/wgpu"]
+
+[lints]
+workspace = true

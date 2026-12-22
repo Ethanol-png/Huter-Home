@@ -23,6 +23,8 @@ approved to a holding area. Also measures which folders take the space.
   more, and refuses if it no longer has the same content.
 - **Passwords, bookmarks and settings are never touched**, whichever folder they
   turn up in.
+- **Encrypted drives and backups are left whole.** Big files shows what is in them
+  but can't remove it.
 - The recycle bin is the exception: Windows empties it for good, so it is never
   ticked for the person, and the screen says so.
 

@@ -29,6 +29,9 @@ This is a first version. It grows with each module.
 | Open a stolen drive with its password | With an authenticator, the setup key is part of the lock and isn't on the drive. With a password alone, only the password's length helps. |
 | Guess a drive's password | Every guess costs 256 MiB of memory and about a second of processor time, and easy passwords are refused. |
 | Change an encrypted drive so that it harms the PC that opens it | Nothing is used before its check passes, limits stop a drive from asking for endless work, and names can't lead outside the folder the person picked. |
+| Swap the "Open Huter Drive" program on a stick for one that steals the password | The app compares it with its own copy when the stick is plugged in, and warns. On a PC without Hüter nothing can tell. |
+| Destroy a backup with ransomware | Hüter asks people to unplug the drive. While it is plugged in, only a second backup helps. |
+| Get the app's shredder to destroy other files | It takes only a list that was made from the person's own choice in the system's dialog, once. Links, system folders and changed files are left out. |
 | Hide a problem by breaking a check | A broken or failed check is shown as `Unknown`, and the app won't say "protected". |
 | Use the service to change a PC they shouldn't | The service checks who is asking, takes only a short list of requests with strict limits, and asks for an administrator for anything that isn't a plain strengthening. |
 | Pretend to be the service | The app talks only to a pipe that the system or the administrators own. |
@@ -42,4 +45,6 @@ This is a first version. It grows with each module.
 - There is no independent review. That includes the encrypted drive format.
 - Someone who can write to an encrypted drive can put back an older copy of all of
   it, and Hüter won't notice.
+- Someone who holds a stick can replace the program on it. Don't use it on a stick
+  that was out of your hands; open the drive with Hüter instead.
 - Builds aren't checked for being reproducible.

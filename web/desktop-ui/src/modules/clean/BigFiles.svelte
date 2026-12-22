@@ -40,7 +40,7 @@
         />
         <div>
           <FileName path={file.path} />
-          {#if !file.can_be_picked}<span class="why">Belongs to Windows or an app. Hüter only shows it.</span>{/if}
+          {#if !file.can_be_picked}<span class="why">Belongs to Windows, an app or an encrypted drive. Hüter only shows it.</span>{/if}
           {#if file.bytes_on_disk === 0}<span class="why">Only in the cloud. It takes no space here.</span>{/if}
         </div>
         <strong>{size(file.bytes)}</strong>

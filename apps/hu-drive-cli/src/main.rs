@@ -9,11 +9,13 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
+use hu_backup::{BACKUP_FOLDER, Backup};
 use hu_crypto::{
     Cipher,
     authenticator::PendingSetup,
     kdf::KdfParams,
     pq::{KeyPair, PublicKey},
+    recovery::RecoveryCode,
 };
 use hu_vault::{
     Method, NewMethod, NewVault, SecondFactor, Secret, VAULT_FOLDER, Vault, VaultError, VaultPath,
@@ -36,22 +38,7 @@ enum Command {
     /// List the encryption types and ciphers to choose from
     Types,
     /// Make a vault on a drive or in a folder. Nothing on the drive is erased
-    Create {
-        /// The drive, such as E:\ or /media/me/STICK
-        drive: PathBuf,
-        /// A name for it. Anyone holding the stick can read this
-        #[arg(long, default_value = "My drive")]
-        name: String,
-        /// The encryption type; see `hu-drive types`
-        #[arg(long = "type", default_value = "password")]
-        kind: String,
-        /// The cipher; see `hu-drive types`
-        #[arg(long, default_value = "xchacha20-poly1305")]
-        cipher: String,
-        /// For post-quantum types: a file with the public key that may open it
-        #[arg(long)]
-        public_key: Option<PathBuf>,
-    },
+    Create(New),
     /// Make a post-quantum key file. Keep it away from the drive it opens
     Keygen {
         /// Where to save the key file. The public key goes next to it, as .pub
@@ -112,6 +99,88 @@ enum Command {
     },
     /// Forget a drive's setup key on this PC
     Forget { drive: PathBuf },
+    /// Encrypted backups with several versions
+    #[command(subcommand)]
+    Backup(BackupCommand),
+}
+
+#[derive(Subcommand)]
+enum BackupCommand {
+    /// Make an empty backup on a drive or in a folder. Nothing is erased
+    Create(New),
+    /// Back up files or folders as a new version
+    Run {
+        #[command(flatten)]
+        unlock: Unlock,
+        /// Files and folders on this PC
+        #[arg(required = true)]
+        sources: Vec<PathBuf>,
+    },
+    /// List the versions
+    Versions {
+        #[command(flatten)]
+        unlock: Unlock,
+    },
+    /// List the files in a version
+    Ls {
+        #[command(flatten)]
+        unlock: Unlock,
+        #[command(flatten)]
+        which: Which,
+    },
+    /// Restore into a new folder. Nothing that is there is replaced
+    Restore {
+        #[command(flatten)]
+        unlock: Unlock,
+        #[command(flatten)]
+        which: Which,
+        /// One file or folder in the version, instead of everything
+        #[arg(long)]
+        only: Option<String>,
+        /// The folder on this PC to put the new folder in
+        #[arg(long, default_value = ".")]
+        to: PathBuf,
+    },
+    /// Read a whole version and report damage
+    Check {
+        #[command(flatten)]
+        unlock: Unlock,
+        #[command(flatten)]
+        which: Which,
+    },
+    /// Remove a version, and what only that version needs
+    Rm {
+        #[command(flatten)]
+        unlock: Unlock,
+        /// Its number, from `hu-drive backup versions`
+        version: u64,
+    },
+}
+
+#[derive(clap::Args)]
+struct Which {
+    /// Its number, from `hu-drive backup versions`. The newest one if left out
+    #[arg(long)]
+    version: Option<u64>,
+}
+
+/// What a new vault needs.
+#[derive(clap::Args)]
+struct New {
+    /// The drive, such as E:\ or /media/me/STICK
+    drive: PathBuf,
+    /// A name for it. Anyone holding the stick can read this
+    #[arg(long, default_value = "My drive")]
+    name: String,
+    /// The encryption type; see `hu-drive types`
+    #[arg(long = "type", default_value = "password")]
+    kind: String,
+    /// The cipher; see `hu-drive types`
+    #[arg(long, default_value = "xchacha20-poly1305")]
+    cipher: String,
+    /// For post-quantum types: a file with the public key that may open it
+    #[arg(long)]
+    public_key: Option<PathBuf>,
 }
 
 #[derive(clap::Args)]
@@ -136,9 +205,14 @@ fn main() -> Result<()> {
     match Cli::parse().command {
         Command::Drives => drives(),
         Command::Types => types(),
-        Command::Create { drive, name, kind, cipher, public_key } => {
-            create(&drive, &name, &kind, &cipher, public_key.as_deref())
+        Command::Create(new) => {
+            let made = new.make(VAULT_FOLDER, |folder, settings| {
+                Vault::create(folder, settings, &OsTrustStore, now())
+            })?;
+            show_card(&made.vault, &made.recovery_code);
+            Ok(())
         }
+        Command::Backup(command) => backup(command),
         Command::Keygen { file } => keygen(&file),
         Command::Info { drive } => {
             println!("{}", serde_json::to_string_pretty(&Vault::inspect(&vault_in(&drive))?)?);
@@ -235,56 +309,140 @@ fn types() -> Result<()> {
     Ok(())
 }
 
-fn create(
-    drive: &Path,
-    name: &str,
-    kind: &str,
-    cipher: &str,
-    public_key: Option<&Path>,
-) -> Result<()> {
-    let method = Method::from_id(kind).context("unknown type; see `hu-drive types`")?;
-    let cipher = Cipher::from_id(cipher).context("unknown cipher; see `hu-drive types`")?;
+impl New {
+    /// Asks for what the encryption type needs, then calls `make` with the
+    /// folder and the settings.
+    fn make<T>(
+        &self,
+        folder: &str,
+        make: impl FnOnce(&Path, &NewVault<'_>) -> Result<T, VaultError>,
+    ) -> Result<T> {
+        let method = Method::from_id(&self.kind).context("unknown type; see `hu-drive types`")?;
+        let cipher =
+            Cipher::from_id(&self.cipher).context("unknown cipher; see `hu-drive types`")?;
+        let public_key = match (method.needs_key_file(), &self.public_key) {
+            (true, Some(file)) => {
+                let text = fs::read_to_string(file).context("can't read the public key")?;
+                Some(PublicKey::parse(&text)?)
+            }
+            (true, None) => bail!("this type needs --public-key; make one with `hu-drive keygen`"),
+            (false, _) => None,
+        };
+        let password = if method.needs_key_file() {
+            Zeroizing::new(String::new())
+        } else {
+            new_password("Password")?
+        };
+        let setup = if method.needs_authenticator() {
+            let pending = PendingSetup::new(&self.name)?;
+            println!("{}", pending.qr_text().as_str());
+            println!("Scan this with Google Authenticator, or type in this setup key:");
+            println!("\n    {}\n", pending.setup_key().to_text().as_str());
+            println!("Write the setup key down too. You need it once on every new PC.");
+            Some(pending.confirm(&ask("6-digit code from the app")?, now())?)
+        } else {
+            None
+        };
+        let method = match (&public_key, &setup) {
+            (None, None) => NewMethod::Password { password: &password },
+            (None, Some(setup)) => NewMethod::PasswordAuthenticator { password: &password, setup },
+            (Some(public_key), None) => NewMethod::PostQuantum { public_key },
+            (Some(public_key), Some(setup)) => {
+                NewMethod::PostQuantumAuthenticator { public_key, setup }
+            }
+        };
+        let kdf = KdfParams::RECOMMENDED;
+        let settings = NewVault { name: &self.name, cipher, method, kdf };
+        Ok(make(&self.drive.join(folder), &settings)?)
+    }
+}
 
-    let public_key = match (method.needs_key_file(), public_key) {
-        (true, Some(file)) => {
-            let text = fs::read_to_string(file).context("can't read the public key")?;
-            Some(PublicKey::parse(&text)?)
-        }
-        (true, None) => bail!("this type needs --public-key; make one with `hu-drive keygen`"),
-        (false, _) => None,
-    };
-    let password = if method.needs_key_file() {
-        Zeroizing::new(String::new())
-    } else {
-        new_password("Password")?
-    };
-    let setup = if method.needs_authenticator() {
-        let pending = PendingSetup::new(name)?;
-        println!("{}", pending.qr_text().as_str());
-        println!("Scan this with Google Authenticator, or type in this setup key:");
-        println!("\n    {}\n", pending.setup_key().to_text().as_str());
-        println!("Write the setup key down too. You need it once on every new PC.");
-        Some(pending.confirm(&ask("6-digit code from the app")?, now())?)
-    } else {
-        None
-    };
-    let method = match (&public_key, &setup) {
-        (None, None) => NewMethod::Password { password: &password },
-        (None, Some(setup)) => NewMethod::PasswordAuthenticator { password: &password, setup },
-        (Some(public_key), None) => NewMethod::PostQuantum { public_key },
-        (Some(public_key), Some(setup)) => {
-            NewMethod::PostQuantumAuthenticator { public_key, setup }
-        }
-    };
-    let new = NewVault { name, cipher, method, kdf: KdfParams::RECOMMENDED };
-    let made = Vault::create(&drive.join(VAULT_FOLDER), &new, &OsTrustStore, now())?;
+fn show_card(vault: &Vault, recovery_code: &RecoveryCode) {
     println!("\nRecovery code (write it down and keep it away from the stick):");
-    println!("\n    {}\n", made.recovery_code.to_text().as_str());
-    if setup.is_some() && !made.vault.is_trusted_pc() {
+    println!("\n    {}\n", recovery_code.to_text().as_str());
+    if vault.info().method.needs_authenticator() && !vault.is_trusted_pc() {
         println!("This PC has no credential store, so open the drive with --setup-key here.");
     }
-    println!("Ready: {}", made.vault.folder().display());
+    println!("Ready: {}", vault.folder().display());
+}
+
+fn backup(command: BackupCommand) -> Result<()> {
+    let go_on = &mut |_| true;
+    match command {
+        BackupCommand::Create(new) => {
+            let made = new.make(BACKUP_FOLDER, |folder, settings| {
+                Backup::create(folder, settings, &OsTrustStore, now())
+            })?;
+            show_card(made.backup.vault(), &made.recovery_code);
+        }
+        BackupCommand::Run { unlock, sources } => {
+            let mut backup = unlock.open_backup()?;
+            // Two folders are only the same if they are written the same.
+            let sources = sources
+                .iter()
+                .map(std::path::absolute)
+                .collect::<io::Result<Vec<_>>>()
+                .context("can't find that folder")?;
+            let pc = gethostname::gethostname().to_string_lossy().into_owned();
+            let report = backup.run(&sources, &pc, now(), go_on)?;
+            if let Some(v) = report.version {
+                println!(
+                    "Version {}: {} files, {} bytes, of which {} new",
+                    v.made, v.files, v.bytes, v.new_bytes
+                );
+                for (path, why) in &v.skipped_list {
+                    eprintln!("Left out: {path}: {why}");
+                }
+            }
+            match report.tried {
+                Some(tried) if !tried.intact => bail!("{} came back damaged", tried.path),
+                Some(tried) => println!("Read back and compared: {}", tried.path),
+                None => {}
+            }
+        }
+        BackupCommand::Versions { unlock } => {
+            for v in unlock.open_backup()?.versions() {
+                println!("{}  {:>8} files  {:>14} bytes  {}", v.made, v.files, v.bytes, v.pc);
+            }
+        }
+        BackupCommand::Ls { unlock, which } => {
+            let backup = unlock.open_backup()?;
+            for entry in backup.files(which.in_backup(&backup)?)? {
+                let size = if entry.folder { "folder".into() } else { entry.size.to_string() };
+                println!("{size:>12}  {}", entry.path);
+            }
+        }
+        BackupCommand::Restore { unlock, which, only, to } => {
+            let backup = unlock.open_backup()?;
+            let only = only.map(|p| VaultPath::new(&p)).transpose()?;
+            let report = backup.restore(which.in_backup(&backup)?, only.as_ref(), &to, go_on)?;
+            println!("Restored {} files to {}", report.restored, report.folder.display());
+            report.failed.iter().for_each(|(p, why)| println!("Not restored: {p}: {why}"));
+            if !report.failed.is_empty() {
+                std::process::exit(2);
+            }
+        }
+        BackupCommand::Check { unlock, which } => {
+            let mut backup = unlock.open_backup()?;
+            let report = backup.check(which.in_backup(&backup)?, go_on)?;
+            println!("{} files are fine", report.intact);
+            report.damaged.iter().for_each(|p| println!("Damaged: {p}"));
+            if !report.damaged.is_empty() {
+                std::process::exit(2);
+            }
+        }
+        BackupCommand::Rm { unlock, version } => unlock.open_backup()?.remove_version(version)?,
+    }
     Ok(())
+}
+
+impl Which {
+    fn in_backup(&self, backup: &Backup) -> Result<u64> {
+        match self.version {
+            Some(version) => Ok(version),
+            None => Ok(backup.versions().first().context("there is no version yet")?.made),
+        }
+    }
 }
 
 fn keygen(file: &Path) -> Result<()> {
@@ -305,8 +463,17 @@ fn keygen(file: &Path) -> Result<()> {
 
 impl Unlock {
     fn open(&self) -> Result<Vault> {
-        let folder = vault_in(&self.drive);
-        let info = Vault::inspect(&folder)?;
+        self.open_in(&vault_in(&self.drive))
+    }
+
+    fn open_backup(&self) -> Result<Backup> {
+        let inside = self.drive.join(BACKUP_FOLDER);
+        let folder = if inside.is_dir() { &inside } else { &self.drive };
+        Ok(Backup::open(self.open_in(folder)?)?)
+    }
+
+    fn open_in(&self, folder: &Path) -> Result<Vault> {
+        let info = Vault::inspect(folder)?;
         let key_file;
         let typed;
         let secret = if self.recovery {
@@ -331,13 +498,14 @@ impl Unlock {
             answer = ask("6-digit code")?;
             Some(SecondFactor::Code(&answer))
         };
-        let vault = Vault::unlock(&folder, &secret, second.as_ref(), &OsTrustStore, now())
-            .map_err(|err| match err {
+        let vault = Vault::unlock(folder, &secret, second.as_ref(), &OsTrustStore, now()).map_err(
+            |err| match err {
                 VaultError::NewPc | VaultError::TrustStore(_) => {
                     anyhow::anyhow!("{err}\nAdd --setup-key, and --remember if you trust this PC.")
                 }
                 other => other.into(),
-            })?;
+            },
+        )?;
         for what in vault.repairs() {
             eprintln!("Repaired after a problem: {what}");
         }
