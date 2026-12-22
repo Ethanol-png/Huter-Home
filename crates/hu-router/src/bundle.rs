@@ -491,3 +491,84 @@ fn check_vpn(vpn: &Vpn, nets: &Networks, lan: &str, facts: &RouterFacts, p: &mut
         p.unless(free, at("address"), "vpn-address");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The same file that `router/bundle2uci/tests/run.uc` checks on the
+    /// router's side.
+    const SHARED: &str = include_str!("../../../router/bundle2uci/tests/invalid.json");
+
+    #[derive(Deserialize)]
+    struct Shared {
+        facts: serde_json::Value,
+        cases: Vec<Case>,
+    }
+
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        bundle: serde_json::Value,
+        #[serde(default)]
+        facts: serde_json::Value,
+        /// Things only the router knows, such as its list of time zones, or
+        /// that the PC reads in a harmless way and never sends.
+        #[serde(default)]
+        router_only: bool,
+        expect: Vec<Problem>,
+    }
+
+    #[test]
+    fn agrees_with_the_check_on_the_router() {
+        let shared: Shared = serde_json::from_str(SHARED).unwrap();
+        for case in shared.cases {
+            let fact = |name: &str| match case.facts.get(name) {
+                Some(value) => value.clone(),
+                None => shared.facts[name].clone(),
+            };
+            let facts = RouterFacts {
+                lan: serde_json::from_value(fact("lan")).unwrap(),
+                ports: serde_json::from_value(fact("ports")).unwrap(),
+                has_wifi: !fact("radios").as_array().unwrap().is_empty(),
+                wireguard: fact("wireguard").as_bool().unwrap(),
+                encrypted_dns: fact("encrypted_dns").as_bool().unwrap(),
+            };
+            let mut json = serde_json::json!({ "format": FORMAT, "version": VERSION });
+            let own = case.bundle.as_object().unwrap().clone();
+            json.as_object_mut().unwrap().extend(own);
+
+            let found = match serde_json::from_value::<Bundle>(json) {
+                Ok(bundle) => bundle.problems(&facts),
+                // The types already make these impossible on the PC.
+                Err(_) => {
+                    assert_eq!(case.expect.len(), 1, "{} can't be read", case.name);
+                    let code = case.expect[0].code.as_str();
+                    let impossible = [
+                        "type",
+                        "unknown",
+                        "address",
+                        "dns-provider",
+                        "wifi-security",
+                        "proto",
+                        "ssh",
+                    ];
+                    assert!(impossible.contains(&code), "{} can't be read", case.name);
+                    continue;
+                }
+            };
+            let expected = if case.router_only { Vec::new() } else { case.expect };
+            assert_eq!(found, expected, "{}", case.name);
+        }
+    }
+
+    #[test]
+    fn secrets_stay_out_of_debug_output() {
+        let wifi = WifiName {
+            name: "Home".into(),
+            password: "very secret words".into(),
+            security: WifiSecurity::default(),
+        };
+        assert!(!format!("{wifi:?}").contains("very secret"));
+    }
+}

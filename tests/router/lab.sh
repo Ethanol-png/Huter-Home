@@ -15,7 +15,8 @@
 #   lab.sh wait                wait until the router's web server answers
 #   lab.sh in <home|guest|internet> <command...>
 #   lab.sh power-cut           stop the router without warning, and start it again
-#   lab.sh console <text>      type a line on the router's serial console
+#   lab.sh console <text>      type a line on the router's serial console; what
+#                              it prints is in $HUETER_LAB/console.log
 #   lab.sh down
 set -euo pipefail
 
@@ -40,27 +41,39 @@ link() { # <namespace> <tap> <address or ->
 
 start_router() {
 	# The three network cards match the drawing above.
-	setsid ip netns exec hu-wires qemu-system-x86_64 -M q35 -cpu max -m 256 -smp 2 -display none \
-		-drive "file=$LAB/disk.qcow2,if=virtio,format=qcow2" \
-		-netdev tap,id=lan,ifname=hu-lan,script=no,downscript=no \
-		-device virtio-net-pci,netdev=lan,mac=52:54:00:aa:00:01 \
-		-netdev tap,id=wan,ifname=hu-wan,script=no,downscript=no \
-		-device virtio-net-pci,netdev=wan,mac=52:54:00:aa:00:02 \
-		-netdev tap,id=opt,ifname=hu-opt,script=no,downscript=no \
-		-device virtio-net-pci,netdev=opt,mac=52:54:00:aa:00:03 \
-		-serial "unix:$LAB/console.sock,server,nowait" \
-		-pidfile "$LAB/qemu.pid" > "$LAB/qemu.log" 2>&1 < /dev/null &
+	#
+	# A restart inside QEMU takes minutes without KVM, because the PC firmware
+	# runs from slow memory the second time. So QEMU ends when the router
+	# restarts (-no-reboot), and starts again. A power cut ends it with an error,
+	# which also ends the loop.
+	cat > "$LAB/router.sh" <<-EOF
+		while qemu-system-x86_64 -M q35 -cpu max -m 256 -smp 2 -display none -no-reboot \
+			-drive "file=$LAB/disk.qcow2,if=virtio,format=qcow2" \
+			-netdev tap,id=lan,ifname=hu-lan,script=no,downscript=no \
+			-device virtio-net-pci,netdev=lan,mac=52:54:00:aa:00:01 \
+			-netdev tap,id=wan,ifname=hu-wan,script=no,downscript=no \
+			-device virtio-net-pci,netdev=wan,mac=52:54:00:aa:00:02 \
+			-netdev tap,id=opt,ifname=hu-opt,script=no,downscript=no \
+			-device virtio-net-pci,netdev=opt,mac=52:54:00:aa:00:03 \
+			-chardev "socket,id=con,path=$LAB/console.sock,server=on,wait=off,logfile=$LAB/console.log,logappend=on" \
+			-serial chardev:con -pidfile "$LAB/qemu.pid"; do :; done
+	EOF
+	setsid ip netns exec hu-wires bash "$LAB/router.sh" > "$LAB/qemu.log" 2>&1 < /dev/null &
 }
 
 stop_router() {
 	[ -s "$LAB/qemu.pid" ] || return 0
-	kill -9 "$(cat "$LAB/qemu.pid")" 2>/dev/null || true
-	while kill -0 "$(cat "$LAB/qemu.pid")" 2>/dev/null; do sleep 0.2; done
+	local pid
+	pid=$(cat "$LAB/qemu.pid")
+	kill -9 "$pid" 2>/dev/null || true
+	while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
+	rm -f "$LAB/qemu.pid"
 }
 
 case "${1:-}" in
 up)
 	mkdir -p "$LAB"
+	rm -f "$LAB/console.log"
 	qemu-img create -q -f qcow2 -F "${3:-raw}" -b "$(realpath "$2")" "$LAB/disk.qcow2"
 	for n in wires home guest internet; do
 		ip netns add "hu-$n"
@@ -121,7 +134,7 @@ down)
 	done
 	;;
 *)
-	sed -n '3,22p' "$0"
+	sed -n '3,23p' "$0"
 	exit 2
 	;;
 esac

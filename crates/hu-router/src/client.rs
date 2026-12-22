@@ -303,8 +303,22 @@ impl Client {
         Ok(sum.into_bytes())
     }
 
-    /// The router's own settings backup, a `.tar.gz`.
+    /// The router's own settings backup, a `.tar.gz`. Only returns whole files.
     pub fn download_backup(&self) -> Result<Vec<u8>, ClientError> {
+        // The web server restarts shortly after some changes and cuts off
+        // whatever it was sending.
+        for _ in 0..2 {
+            match self.try_download_backup() {
+                Err(ClientError::NoAnswer(_) | ClientError::Unreadable) => {
+                    std::thread::sleep(Duration::from_secs(3));
+                }
+                other => return other,
+            }
+        }
+        self.try_download_backup()
+    }
+
+    fn try_download_backup(&self) -> Result<Vec<u8>, ClientError> {
         let session = self.new_session()?;
         let answer = self
             .http
@@ -315,9 +329,8 @@ impl Client {
             .send()?
             .error_for_status()?;
         let mut out = Vec::new();
-        answer.take(MAX_BACKUP + 1).read_to_end(&mut out)?;
-        // gzip files start with these two bytes. An error page doesn't.
-        if out.len() as u64 > MAX_BACKUP || !out.starts_with(&[0x1f, 0x8b]) {
+        answer.take(MAX_BACKUP + 1).read_to_end(&mut out).map_err(|_| ClientError::Unreadable)?;
+        if out.len() as u64 > MAX_BACKUP || !is_whole_gzip(&out) {
             return Err(ClientError::Unreadable);
         }
         Ok(out)
@@ -327,6 +340,12 @@ impl Client {
     pub(crate) fn exec(&self, command: &str, params: &[&str]) -> Result<Output, ClientError> {
         self.call("file", "exec", json!({ "command": command, "params": params }))
     }
+}
+
+/// Unpacks everything once, because the checksum is at the end.
+fn is_whole_gzip(data: &[u8]) -> bool {
+    std::io::copy(&mut flate2::read::GzDecoder::new(data), &mut std::io::sink())
+        .is_ok_and(|size| size > 0)
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -394,6 +413,18 @@ mod tests {
         for odd in [json!(null), json!({}), json!({"result": []}), json!({"result": ["x"]})] {
             assert!(matches!(read(odd), Err(ClientError::Unreadable)));
         }
+    }
+
+    #[test]
+    fn a_backup_that_was_cut_off_is_noticed() {
+        use std::io::Write;
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(b"settings").unwrap();
+        let whole = gz.finish().unwrap();
+        assert!(is_whole_gzip(&whole));
+        assert!(!is_whole_gzip(&whole[..whole.len() - 3]));
+        assert!(!is_whole_gzip(b"<html>error</html>"));
+        assert!(!is_whole_gzip(b""));
     }
 
     #[test]

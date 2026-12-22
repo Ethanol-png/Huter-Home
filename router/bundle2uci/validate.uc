@@ -103,12 +103,16 @@ function check_networks(networks, facts, fail) {
 	const seen = [];
 	const ports = {};
 
-	for (let zone in networks) {
+	for (let key in networks)
+		if (!(key in [ 'lan', 'guest', 'smart' ]))
+			fail(`networks.${key}`, 'unknown');
+
+	// Always in this order, so the home network is never the one to blame when
+	// two overlap.
+	for (let zone in [ 'lan', 'guest', 'smart' ]) {
 		const net = networks[zone];
-		if (!(zone in [ 'lan', 'guest', 'smart' ])) {
-			fail(`networks.${zone}`, 'unknown');
+		if (net == null)
 			continue;
-		}
 		if (!is_object(net)) {
 			fail(`networks.${zone}`, 'type');
 			continue;
