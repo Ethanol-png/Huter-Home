@@ -125,6 +125,9 @@ means = "This PC may be on another network, or the router is off. Hüter can't s
 ["router.bundle.address"]
 title = "That isn't an address for a home network"
 means = "Use one such as 192.168.50.1/24."
+["router.bundle.allow-address"]
+title = "One of the addresses never to block isn't an address"
+means = "Write them like 203.0.113.7 or 203.0.113.0/24, one per line."
 ["router.bundle.country"]
 title = "Choose your country"
 means = "Which Wi-Fi channels are allowed depends on it."

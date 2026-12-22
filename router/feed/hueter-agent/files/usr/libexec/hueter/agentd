@@ -1,14 +1,15 @@
 #!/usr/bin/ucode -S
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The one Hüter process that keeps running on the router. It does two things:
-// puts the old settings back when a change is not kept in time, and pauses
-// devices when their bedtime starts.
+// The one Hüter process that keeps running on the router. It puts the old
+// settings back when a change is not kept in time, pauses devices when their
+// bedtime starts, and keeps the list of blocked networks in the firewall.
 
 'use strict';
 
 import * as store from 'hueter.store';
 import * as devices from 'hueter.devices';
+import * as blocklist from 'hueter.blocklist';
 import { access, readfile, writefile, chmod } from 'fs';
 
 const RETURN_SCRIPT = '/etc/uci-defaults/99-hueter-return';
@@ -75,6 +76,15 @@ case 'sync-devices':
 	devices.sync(true);
 	break;
 
+case 'sync-blocklist':
+	// The same for the blocked networks.
+	blocklist.sync(true);
+	break;
+
+case 'fetch-blocklist':
+	blocklist.fetch();
+	break;
+
 default:
 	for (let tick = 0; true; tick++) {
 		// One bad file must not stop the timer that rescues the router.
@@ -85,6 +95,12 @@ default:
 				devices.sync(tick == 0);
 			if (tick % 60 == 0)
 				prepare_return();
+			if (tick % 10 == 0) {
+				blocklist.sync(tick == 0);
+				// Downloading takes a while, and this timer can't wait.
+				if (blocklist.due())
+					system('/usr/libexec/hueter/agentd fetch-blocklist >/dev/null 2>&1 &');
+			}
 		}
 		catch (e) {
 			warn(`hueter: ${e}\n`);

@@ -39,6 +39,8 @@ const wishes: Wishes = {
   block: [],
   https_only: true,
   upnp: true,
+  block_bad_addresses: true,
+  allow_addresses: [],
 };
 
 const here = (): Here => ({
@@ -47,6 +49,7 @@ const here = (): Here => ({
   address: '192.168.1.1',
   internet: true,
   capabilities: { wifi: true, wireguard: true, encrypted_dns: true, upnp: true },
+  blocklist: { on: true, active: true, entries: 1800, checked_at: NOW - 3600, blocked: 12 },
   ports: ['lan1', 'lan2', 'lan3'],
   findings: [
     weak('upnp-on', 'attention', 'Programs may open ports by themselves', 'This is made-up text that shows where the explanation goes.', 'Turn UPnP off.', 'Turn off'),
@@ -112,6 +115,8 @@ export function sampleRouter(): RouterApi {
     if (next.smart.on !== before.smart.on) topics.push('networks.smart');
     if (next.dns !== before.dns || next.safe_search !== before.safe_search || next.block.join() !== before.block.join()) topics.push('dns');
     if (next.upnp !== before.upnp) topics.push('security.upnp');
+    if (next.block_bad_addresses !== before.block_bad_addresses || next.allow_addresses.join() !== before.allow_addresses.join())
+      topics.push('security.block_bad_addresses');
     return topics;
   };
 
