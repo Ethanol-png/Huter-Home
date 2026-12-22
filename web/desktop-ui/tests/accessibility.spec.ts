@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'undo', 'helper', 'settings', 'clean', 'clean/speed', 'clean/this-pc'];
+const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/speed', 'clean/this-pc'];
 
 /** Screens that show more after a click. */
 const RESULTS = [

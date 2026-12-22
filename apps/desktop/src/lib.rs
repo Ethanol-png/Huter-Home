@@ -4,6 +4,7 @@
 //! `web/desktop-ui` can only call what is listed in `commands.rs` and allowed
 //! in `capabilities/`.
 
+mod answer;
 pub mod checks;
 pub mod folders;
 pub mod jobs;
@@ -50,6 +51,7 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(modules::shred::Shredder::default())
         .manage(Shown::<Leftovers>::default())
         .manage(Removing::default())
+        .manage(modules::router::Routers::default())
         .invoke_handler(command_handler())
 }
 

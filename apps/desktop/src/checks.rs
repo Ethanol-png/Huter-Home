@@ -47,9 +47,18 @@ impl Checks {
     /// Runs every check, each on its own thread: some wait seconds for Windows
     /// to answer. The results come back in the order of the list.
     pub fn run(&self) -> Vec<Finding> {
+        self.run_with(&[])
+    }
+
+    /// Also runs checks that only make sense on some PCs.
+    pub fn run_with(&self, more: &[Box<dyn Check>]) -> Vec<Finding> {
         std::thread::scope(|scope| {
-            let running: Vec<_> =
-                self.0.chunks(1).map(|check| scope.spawn(move || run_checks(check))).collect();
+            let running: Vec<_> = self
+                .0
+                .chunks(1)
+                .chain(more.chunks(1))
+                .map(|check| scope.spawn(move || run_checks(check)))
+                .collect();
             // `run_checks` turns a panic into a finding, so nothing gets lost.
             running.into_iter().flat_map(|check| check.join().unwrap_or_default()).collect()
         })

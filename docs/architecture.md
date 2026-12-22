@@ -89,5 +89,6 @@ Each one is added to this table with its reason before it ships.
 | Where to | What is sent | Why | When |
 | --- | --- | --- | --- |
 | `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
-| The router at home | The login and the settings | To show and change its settings | When the person opens or uses the router screen |
+| The router at home | The login and the settings | To show and change its settings, and its line on the overview | When the person opens or uses the router screen or the overview |
+| A FRITZ!Box at home | The user name and password the person typed, over an encrypted connection | To read its status | When the person asks for it |
 | Everybody at home (`239.255.255.250`) | "Which router offers UPnP?" | To list ports that devices have opened | When the person asks for it |

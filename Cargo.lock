@@ -3704,6 +3704,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "time",
+ "ts-rs",
  "zeroize",
 ]
 
@@ -3798,9 +3799,11 @@ dependencies = [
  "hu-checkup",
  "hu-cleaner",
  "hu-core",
+ "hu-router",
  "hu-shred",
  "hu-sysinfo",
  "hu-vault",
+ "keyring",
  "open",
  "rfd",
  "serde",

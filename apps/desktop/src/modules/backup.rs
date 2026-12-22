@@ -27,9 +27,12 @@ use hu_vault::{
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, ipc::Channel};
 
-use crate::folders::IDENTIFIER;
+use crate::{
+    answer::{Answer, Problem, work},
+    folders::IDENTIFIER,
+};
 
-use super::drive::{Answer, LOCK_AFTER, NewDrive, Problem, Unlock, lock, now, work};
+use super::drive::{LOCK_AFTER, NewDrive, Unlock, lock, now};
 
 /// Where this PC keeps its note about backups: folders, place and last date.
 pub fn record_file() -> Option<PathBuf> {
@@ -316,7 +319,7 @@ pub async fn backup_unlock<R: Runtime>(app: AppHandle<R>, unlock: Unlock) -> Ans
 #[tauri::command]
 pub async fn backup_current<R: Runtime>(app: AppHandle<R>) -> Answer<Option<OpenBackup>> {
     match with_open(&app, |open, _| Ok(OpenBackup::of(&open.backup))) {
-        Err(problem) if problem.is("locked") => Ok(None),
+        Err(problem) if problem.code == "locked" => Ok(None),
         other => other.map(Some),
     }
 }

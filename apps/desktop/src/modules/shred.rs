@@ -17,7 +17,8 @@ use hu_shred::{Kind, Preview, Progress, Report, ShredError};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime, State, ipc::Channel};
 
-use super::drive::{Answer, Problem, lock, work};
+use super::drive::lock;
+use crate::answer::{Answer, Problem, work};
 
 /// More files than this are only counted on the screen.
 const SHOWN: usize = 100;

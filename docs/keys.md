@@ -11,6 +11,15 @@ update. That is on purpose.
 They are separate so that a stolen rule key can't sign a program. A manifest also
 says which of the two it is for.
 
+## The router package key
+
+A build of the app can only set up a new router if it ships the router package
+in its `router/` folder, with the public key (`hueter.pem`) that verifies it. No
+such key exists yet, so released builds have no package and can only manage a
+router that is set up already. `router/build-packages.sh` builds and signs the
+package with a key the maintainer keeps, like the release key. The key in CI is
+made for each test run and must never ship.
+
 ## Make the release key
 
 Do this on a computer you trust, ideally disconnected from the internet. You need
