@@ -6,6 +6,9 @@ apps/desktop            the app: runs as the signed-in user, no administrator ri
 crates/hu-core          shared types, the health score, plain-words text
 crates/hu-fix           makes changes that can be taken back, and the undo history
 crates/hu-update        checks signed releases and rule bundles
+crates/hu-crypto        all other cryptography
+crates/hu-vault         encrypted drives
+apps/hu-drive-cli       encrypted drives on the command line
 web/design-system       colours, type, icons, components
 docs/copy               every sentence shown about a finding
 docs/formats            JSON Schemas and file formats
@@ -41,6 +44,18 @@ Protection check has an answer and nothing is urgent.
 
 There is no way to ask for anything that isn't in the engine's list of actions,
 and no action runs a command that it is given.
+
+## Encrypted drives
+
+`hu-vault` works in one folder and needs no administrator rights, so the app calls
+it directly. The open drive and its keys stay in the app's own process. The screen
+gets file names and sizes, never file contents or the drive key. It shows the
+recovery code and setup key once, when they are made. The drive locks itself after
+10 minutes without use. Files on the PC are picked in the system's own
+dialog, which the app opens, so a screen can't name a path to read or write.
+
+`web/desktop-ui/src/lib/encryption/EncryptionPicker.svelte` has the two menus. Use
+it for anything else that encrypts.
 
 ## The screens
 
