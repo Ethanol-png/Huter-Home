@@ -183,19 +183,20 @@ fn stop_stops() {
 fn the_sandbox_holds() {
     let pc = Pc::new(&[("mine.txt", b"mine")]);
     let mine = pc.files.join("mine.txt");
-    let output = Command::new(example("inside"))
-        .args([pc.files.join("new.txt"), mine.clone()])
-        .output()
-        .unwrap();
-    let said = String::from_utf8(output.stdout).unwrap();
+    let new = pc.files.join("new.txt");
+    let attempt = |what: &str, file: &Path| {
+        let output = Command::new(example("inside")).arg(what).arg(file).output().unwrap();
+        let said = String::from_utf8(output.stdout).unwrap();
+        assert!(said.starts_with("trying"), "{what}: {said:?} {:?}", output.status);
+        said.contains("worked")
+    };
+    assert!(!attempt("write", &new), "wrote a new file");
+    assert_eq!(fs::read(&new).unwrap_or_default(), b"");
+    assert!(!attempt("write", &mine), "changed a file");
     // macOS only stops files from growing.
-    let allowed: &[&str] =
-        if cfg!(target_os = "macos") { &["deleted a file", "started a program"] } else { &[] };
-    let worked: Vec<_> =
-        said.lines().filter(|l| *l != "finished" && !allowed.contains(l)).collect();
-    assert!(worked.is_empty(), "{worked:?}");
-    assert!(said.contains("finished"), "{said:?} {:?}", output.status);
     if !cfg!(target_os = "macos") {
+        assert!(!attempt("delete", &mine), "deleted a file");
+        assert!(!attempt("start", &mine), "started a program");
         assert_eq!(fs::read(mine).unwrap(), b"mine");
     }
 }

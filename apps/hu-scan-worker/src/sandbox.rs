@@ -4,7 +4,7 @@
 //! | --- | --- |
 //! | Windows | Change the person's files, settings or other programs (low integrity). Start programs, or use more than 2 GB of memory (job). |
 //! | Linux | Open any file or connection (Landlock, where the kernel has it). Write files, or start programs. |
-//! | macOS | Write files. |
+//! | macOS | Put anything into files. |
 //!
 //! On Windows a worker that a file has taken over could still read files and
 //! use the network.
