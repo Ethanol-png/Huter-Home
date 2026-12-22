@@ -32,6 +32,12 @@ Every command that changes something shows it first and asks.
 Once the router is claimed, `https://192.168.1.1/hueter/` manages it from a phone
 or any browser at home.
 
+## Blocking known criminal networks
+
+Off until turned on. The router then fetches Spamhaus's
+[DROP list](https://www.spamhaus.org/drop/) once a day and blocks traffic from
+and to those networks. See [ADR 5](../docs/adr/0005-blocking-bad-addresses.md).
+
 ## Tests
 
 ```sh

@@ -29,6 +29,7 @@ endef
 
 define Package/hueter-agent/conffiles
 /etc/config/hueter
+/etc/config/hueter_block
 endef
 
 define Build/Compile
