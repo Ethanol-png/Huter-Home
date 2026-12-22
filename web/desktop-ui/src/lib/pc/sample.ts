@@ -1,5 +1,10 @@
 // A made-up PC for looking at the screens in a browser. The app never loads
 // this file. Nothing here touches a real file.
+import type { DeepItemView } from '../bindings/deep/DeepItemView';
+import type { DeepProgress } from '../bindings/deep/DeepProgress';
+import type { DeepReport } from '../bindings/deep/DeepReport';
+import type { DeepRow } from '../bindings/deep/DeepRow';
+import type { DeepStep } from '../bindings/deep/DeepStep';
 import type { PlainWords } from '../bindings/PlainWords';
 import type { Change } from '../bindings/pc/Change';
 import type { DriveCard } from '../bindings/pc/DriveCard';
@@ -284,7 +289,222 @@ function hold(title: string, files: number, bytes: number): MovedView {
   return { batch, files, bytes, stopped: false, left_alone: 0, examples: [] };
 }
 
+let deepStopped = false;
+let deepSkipped = false;
+let deepPaused = false;
+let deepSaved: Map<string, boolean> | null = null;
+let deepLast: DeepReport | null = null;
+
+function deepItem(
+  key: string,
+  step: DeepStep,
+  group: DeepItemView['fix']['group'],
+  text: PlainWords,
+  count: number,
+  bytes: number,
+  more: Partial<DeepItemView> = {},
+): DeepItemView {
+  const ticked = group === 'cleanup';
+  return {
+    key,
+    step,
+    fix: {
+      id: `fix.deep.${step}`,
+      params: null,
+      group,
+      risk: ticked ? 'low' : 'medium',
+      undo: 'limited',
+      needs: { admin: false, restart: false, apps_closed: false },
+      bytes: null,
+    },
+    text: { id: key, params: {} },
+    words: text,
+    browser: null,
+    count,
+    bytes,
+    blocked: null,
+    settings: null,
+    ticked,
+    differing: [],
+    ...more,
+  };
+}
+
+function deepItems(): DeepItemView[] {
+  const bin = deepItem(
+    'recycle-bin',
+    'recycle-bin',
+    'cleanup',
+    words('Empty the recycle bin', "These are files you already threw away. Windows can't bring them back."),
+    212,
+    1.4 * GB,
+    { ticked: false },
+  );
+  bin.fix = { ...bin.fix, risk: 'high', undo: 'none' };
+  const fromJunk = junk.groups.map((found) =>
+    deepItem(
+      `${found.browser ? 'browser' : 'junk'}/${found.key}`,
+      found.browser ? 'browser-data' : 'junk',
+      'cleanup',
+      found.words,
+      found.items,
+      found.bytes,
+      { browser: found.browser, blocked: found.blocked, ticked: found.pre_ticked && found.blocked === null },
+    ),
+  );
+  const startup = deepItem(
+    'startup/UserRun/Teams',
+    'startup',
+    'startup-and-apps',
+    words('Stop Teams from starting with Windows', 'Windows measured that it slows the start.'),
+    1,
+    0,
+  );
+  const needsYou = deepItem(
+    'health/checkup.windows-update',
+    'health',
+    'needs-you',
+    { ...words('Windows has updates waiting', 'They close known holes.'), button: 'Open Windows Update' },
+    1,
+    0,
+    { settings: 'checkup.windows-update' },
+  );
+  return [startup, ...fromJunk, bin, needsYou];
+}
+
+/** Plays through the steps, a little at a time. */
+async function deepRun(
+  steps: DeepStep[],
+  result: (step: DeepStep) => { count: number; bytes: number },
+  tell: (progress: DeepProgress) => void,
+): Promise<DeepRow[]> {
+  deepStopped = false;
+  deepPaused = false;
+  const rows: DeepRow[] = steps.map((step) => ({
+    step,
+    state: { state: 'waiting' },
+    done: 0,
+    total: null,
+    seconds_left: 20,
+    count: 0,
+    bytes: 0,
+  }));
+  const show = () =>
+    tell({
+      rows: rows.map((row) => ({ ...row })),
+      seconds_left: rows.reduce((sum, row) => sum + (row.seconds_left ?? 0), 0),
+      paused: deepPaused ? 'asked' : null,
+    });
+  for (const row of rows) {
+    if (deepStopped) {
+      row.state = { state: 'skipped' };
+      row.seconds_left = null;
+      continue;
+    }
+    deepSkipped = false;
+    row.state = { state: 'running' };
+    for (let tick = 1; tick <= 4 && !deepStopped && !deepSkipped; ) {
+      show();
+      await new Promise((done) => setTimeout(done, 80));
+      if (deepPaused) continue;
+      row.done = tick;
+      row.total = 4;
+      row.seconds_left = 5 * (4 - tick);
+      tick += 1;
+    }
+    const skipped = deepStopped || deepSkipped;
+    row.state = { state: skipped ? 'skipped' : 'done' };
+    row.seconds_left = null;
+    if (!skipped) Object.assign(row, result(row.step));
+  }
+  show();
+  return rows;
+}
+
 export const samplePc: PcApi = {
+  deepFind: async (report) => {
+    const items = deepItems();
+    const sum = (step: DeepStep) => ({
+      count: items.filter((i) => i.step === step).reduce((all, i) => all + i.count, 0),
+      bytes: items.filter((i) => i.step === step).reduce((all, i) => all + i.bytes, 0),
+    });
+    const rows = await deepRun(['startup', 'junk', 'browser-data', 'recycle-bin', 'health'], sum, report);
+    // What can't be undone has to be ticked again.
+    for (const item of items) {
+      if (item.fix.undo !== 'none') item.ticked = deepSaved?.get(item.key) ?? item.ticked;
+    }
+    return {
+      items,
+      incomplete: rows.some((row) => row.state.state !== 'done'),
+      saved_at: deepSaved ? new Date().toISOString() : null,
+    };
+  },
+  deepFiles: async (key, from) => {
+    const found = deepItems().find((item) => item.key === key);
+    if (!found) return [];
+    return Array.from({ length: Math.min(100, found.count - from) }, (_, i) => ({
+      id: from + i,
+      paths: [`${HOME}\\AppData\\Local\\Temp\\file-${from + i + 1}.tmp`],
+      bytes: found.bytes / found.count,
+    }));
+  },
+  deepApply: async (choices, report) => {
+    const items = deepItems();
+    const chosen = choices.flatMap((choice) => {
+      const item = items.find((i) => i.key === choice.key);
+      if (!item || item.blocked || item.fix.group === 'needs-you') return [];
+      const count = choice.ticked ? item.count - choice.differing.length : choice.differing.length;
+      return count > 0 ? [{ item, count, bytes: (item.bytes / item.count) * count }] : [];
+    });
+    const sum = (step: DeepStep) => ({
+      count: chosen.filter((c) => c.item.step === step).reduce((all, c) => all + c.count, 0),
+      bytes: Math.round(chosen.filter((c) => c.item.step === step).reduce((all, c) => all + c.bytes, 0)),
+    });
+    const steps = (['startup', 'junk', 'browser-data', 'recycle-bin', 'health'] as const).filter(
+      (step) => step === 'health' || chosen.some((c) => c.item.step === step),
+    );
+    const rows = await deepRun([...steps], sum, report);
+    const bytes = rows.reduce((all, row) => all + row.bytes, 0);
+    const moved = rows.filter((row) => row.step === 'junk' || row.step === 'browser-data');
+    deepSaved = null;
+    deepLast = {
+      at: new Date().toISOString(),
+      rows,
+      count: rows.reduce((all, row) => all + row.count, 0),
+      bytes,
+      left_alone: 1,
+      stopped: deepStopped,
+      score_before: 82,
+      score_after: deepStopped ? null : 88,
+      batches: moved.some((row) => row.count > 0) ? ['00000000694b0001'] : [],
+      changes: rows.some((row) => row.step === 'startup' && row.count > 0) ? ['1'] : [],
+    };
+    return deepLast;
+  },
+  deepPause: async (paused) => {
+    deepPaused = paused;
+  },
+  deepSkip: async () => {
+    deepSkipped = true;
+  },
+  deepStop: async () => {
+    deepStopped = true;
+  },
+  deepKeepGoing: async () => {},
+  deepSave: async (choices) => {
+    deepSaved = new Map(choices.map((choice) => [choice.key, choice.ticked]));
+  },
+  deepForgetSaved: async () => {
+    deepSaved = null;
+  },
+  deepReport: async () => deepLast,
+  deepUndoAll: async () => {
+    const moved = deepLast?.rows.filter((row) => row.step === 'junk' || row.step === 'browser-data') ?? [];
+    const settings = deepLast?.changes.length ?? 0;
+    if (deepLast) deepLast = { ...deepLast, batches: [], changes: [] };
+    return { files: moved.reduce((all, row) => all + row.count, 0), settings, left: 0 };
+  },
+
   openSettings: async () => {
     throw 'The sample can’t open Windows settings.';
   },

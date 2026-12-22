@@ -1,0 +1,17 @@
+# hu-deepclean
+
+Deep Clean: one scan, one review, one click, and a way back.
+
+- `Engine::find` only reads. Each `Step` returns `Item`s.
+- Low-risk junk starts out ticked. The recycle bin, start-up items and anything
+  that needs the person never do.
+- `Engine::apply` does what was ticked, and only among what the scan offered.
+  Files move to the cleaner's holding area; settings changes are written down
+  first by the closure the app passes in.
+- Estimates come from the last runs on this PC (`History`), a cautious guess
+  before there are any.
+- `Switches` pause, skip and stop. A game, a film or a presentation pauses the
+  run unless the person says to keep going.
+
+Steps here need no administrator rights. Restore points, Windows' own clean-up
+and updates will go through the Hüter service.

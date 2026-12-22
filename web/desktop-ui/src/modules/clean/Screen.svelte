@@ -5,6 +5,7 @@
   import { href, route } from '../../lib/route.svelte';
   import Apps from './Apps.svelte';
   import BigFiles from './BigFiles.svelte';
+  import DeepClean from './DeepClean.svelte';
   import DiskMap from './DiskMap.svelte';
   import Duplicates from './Duplicates.svelte';
   import { job } from './job.svelte';
@@ -15,7 +16,8 @@
   import Updates from './Updates.svelte';
 
   const PARTS = [
-    { id: '', title: 'Junk', screen: Junk },
+    { id: '', title: 'Deep Clean', screen: DeepClean },
+    { id: 'junk', title: 'Junk', screen: Junk },
     { id: 'big-files', title: 'Big files', screen: BigFiles },
     { id: 'duplicates', title: 'Duplicates', screen: Duplicates },
     { id: 'map', title: 'Disk map', screen: DiskMap },
@@ -27,7 +29,7 @@
   ] as const;
 
   const GOES_TO: Record<string, string | undefined> = {
-    'clean.free-space': '',
+    'clean.free-space': 'junk',
     'clean.startup': 'startup',
     'clean.speed': 'speed',
     'clean.drive-health': 'this-pc',

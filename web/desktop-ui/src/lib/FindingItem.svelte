@@ -15,7 +15,7 @@
   const parts: Record<string, { page: 'clean' | 'router'; part: string; label: string } | undefined> = {
     'clean.startup': { page: 'clean', part: 'startup', label: 'See startup items' },
     'updates.apps': { page: 'clean', part: 'updates', label: 'See updates' },
-    'clean.free-space': { page: 'clean', part: '', label: 'Make room' },
+    'clean.free-space': { page: 'clean', part: 'junk', label: 'Make room' },
     'clean.speed': { page: 'clean', part: 'speed', label: 'See the speed test' },
     'router.settings': { page: 'router', part: '', label: 'See your router' },
   };

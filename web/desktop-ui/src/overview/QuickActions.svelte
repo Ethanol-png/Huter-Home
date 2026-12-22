@@ -11,12 +11,15 @@
     module: ModuleId;
     /** The module feature this opens. It has to be ready first. */
     feature: string;
+    /** The part of the module's page. */
+    part?: string;
   }
 
   const actions: readonly Action[] = [
+    { title: 'Deep Clean', detail: 'One scan, you approve', icon: 'clean', module: 'clean', feature: 'Deep Clean' },
     { title: 'Full scan', detail: 'Checks every file', icon: 'search', module: 'scan', feature: 'Malware and adware scan' },
     { title: 'Update all apps', detail: 'Browsers first', icon: 'updates', module: 'clean', feature: 'App updates in one click' },
-    { title: 'Clean junk files', detail: 'You see them first', icon: 'clean', module: 'clean', feature: 'Junk and browser cleanup' },
+    { title: 'Clean junk files', detail: 'You see them first', icon: 'clean', module: 'clean', feature: 'Junk and browser cleanup', part: 'junk' },
     { title: 'Check a password', detail: 'Only 5 hash characters leave', icon: 'password', module: 'passwords', feature: 'Breach check' },
     { title: 'Make an encrypted drive', detail: 'Any USB stick', icon: 'lock', module: 'drive', feature: 'Encrypted USB drive' },
   ];
@@ -32,7 +35,7 @@
   <ul>
     {#each actions as action (action.title)}
       <li>
-        <a href={href(action.module)}>
+        <a href={href(action.module, action.part)}>
           <span class="icon-circle"><Icon name={action.icon} size={17} /></span>
           <span class="text">
             <strong>{action.title}</strong>

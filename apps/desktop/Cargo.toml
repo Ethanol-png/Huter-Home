@@ -32,6 +32,7 @@ bindings = [
   "hu-apps/bindings",
   "hu-cleaner/bindings",
   "hu-core/bindings",
+  "hu-deepclean/bindings",
   "hu-defender/bindings",
   "hu-dns/bindings",
   "hu-router/bindings",
@@ -45,6 +46,7 @@ hu-breach.workspace = true
 hu-checkup = { path = "../../crates/hu-checkup" }
 hu-cleaner = { path = "../../crates/hu-cleaner" }
 hu-core.workspace = true
+hu-deepclean = { path = "../../crates/hu-deepclean" }
 hu-defender.workspace = true
 hu-dns.workspace = true
 hu-fix.workspace = true

@@ -5,6 +5,11 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import { inApp } from '../backend';
 import type { About } from '../bindings/pc/About';
 import type { Battery } from '../bindings/pc/Battery';
+import type { DeepChoice } from '../bindings/deep/DeepChoice';
+import type { DeepFound } from '../bindings/deep/DeepFound';
+import type { DeepProgress } from '../bindings/deep/DeepProgress';
+import type { DeepReport } from '../bindings/deep/DeepReport';
+import type { DeepUndone } from '../bindings/deep/DeepUndone';
 import type { Devices } from '../bindings/pc/Devices';
 import type { DriveCard } from '../bindings/pc/DriveCard';
 import type { History } from '../bindings/pc/History';
@@ -32,6 +37,21 @@ export interface PcApi {
   openSettings(check: string): Promise<void>;
   /** Ends the running search, clean or test early. */
   stop(): Promise<void>;
+
+  /** Deep Clean. The scan changes nothing. */
+  deepFind(report: (progress: DeepProgress) => void): Promise<DeepFound>;
+  /** Up to 100 files behind an item, biggest first, starting at `from`. */
+  deepFiles(key: string, from: number): Promise<JunkLine[]>;
+  deepApply(choices: DeepChoice[], report: (progress: DeepProgress) => void): Promise<DeepReport>;
+  deepPause(paused: boolean): Promise<void>;
+  deepSkip(): Promise<void>;
+  deepStop(): Promise<void>;
+  /** Whether to go on while a game or a film fills the screen. */
+  deepKeepGoing(keepGoing: boolean): Promise<void>;
+  deepSave(choices: DeepChoice[]): Promise<void>;
+  deepForgetSaved(): Promise<void>;
+  deepReport(): Promise<DeepReport | null>;
+  deepUndoAll(): Promise<DeepUndone>;
 
   junkFind(report: Report): Promise<JunkFound>;
   /** Up to 100 files of a group, biggest first, starting at `from`. */
@@ -82,6 +102,18 @@ const channel = <T>(listener: (message: T) => void) => new Channel<T>(listener);
 const app: PcApi = {
   openSettings: (check) => invoke('open_settings', { check }),
   stop: () => invoke('job_stop'),
+
+  deepFind: (report) => invoke('deep_find', { language, progress: channel(report) }),
+  deepFiles: (key, from) => invoke('deep_files', { key, from }),
+  deepApply: (choices, report) => invoke('deep_apply', { choices, progress: channel(report) }),
+  deepPause: (paused) => invoke('deep_pause', { paused }),
+  deepSkip: () => invoke('deep_skip'),
+  deepStop: () => invoke('deep_stop'),
+  deepKeepGoing: (keepGoing) => invoke('deep_keep_going', { keepGoing }),
+  deepSave: (choices) => invoke('deep_save', { choices }),
+  deepForgetSaved: () => invoke('deep_forget_saved'),
+  deepReport: () => invoke('deep_report'),
+  deepUndoAll: () => invoke('deep_undo_all'),
 
   junkFind: (report) => invoke('junk_find', { language, progress: channel(report) }),
   junkFiles: (group, from) => invoke('junk_files', { group, from }),
