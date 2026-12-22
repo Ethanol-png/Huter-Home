@@ -17,6 +17,8 @@ const PREFIX: &str = "urn:dslforum-org:service:";
 
 /// What the router told. `None` means it didn't say, not that all is well.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/", rename = "FritzboxStatus"))]
 pub struct Status {
     pub model: String,
     pub version: Option<String>,
@@ -30,6 +32,8 @@ pub struct Status {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct WifiStatus {
     pub name: String,
     pub on: bool,
@@ -38,6 +42,8 @@ pub struct WifiStatus {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub enum WifiProtection {
     /// Anybody can join and listen.
     None,

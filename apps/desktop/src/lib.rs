@@ -4,6 +4,7 @@
 //! `web/desktop-ui` can only call what is listed in `commands.rs` and allowed
 //! in `capabilities/`.
 
+mod answer;
 pub mod checks;
 pub mod folders;
 pub mod jobs;
@@ -33,12 +34,14 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
     builder
         .manage(checks::Checks::all())
         .manage(jobs::Jobs::default())
+        .manage(modules::deep::Deep::default())
         .manage(Shown::<Preview>::default())
         .manage(Shown::<LargeFiles>::default())
         .manage(Shown::<Duplicates>::default())
         .manage(modules::drive::Drives::default())
         .manage(Shown::<Leftovers>::default())
         .manage(Removing::default())
+        .manage(modules::router::Routers::default())
         .invoke_handler(command_handler())
 }
 

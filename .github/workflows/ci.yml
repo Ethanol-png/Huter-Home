@@ -48,7 +48,7 @@ jobs:
       - name: Generated types and schemas are current
         if: runner.os == 'Linux'
         run: |
-          cargo test -p hu-core -p hu-cleaner -p hu-sysinfo -p hu-apps -p huter-desktop --features bindings --locked
+          cargo test -p hu-core -p hu-cleaner -p hu-router -p hu-sysinfo -p hu-apps -p hu-deepclean -p huter-desktop --features bindings --locked
           git diff --exit-code
 
   msrv:
@@ -91,7 +91,9 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @huter/desktop-ui exec playwright install --with-deps chromium
       - name: Screens and accessibility
-        run: pnpm --filter @huter/desktop-ui e2e
+        run: |
+          pnpm --filter @huter/desktop-ui e2e
+          pnpm --filter @huter/router-ui e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

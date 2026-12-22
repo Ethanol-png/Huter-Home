@@ -6,8 +6,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use clap::{Args, Subcommand};
 use hu_router::claim::identify;
-use hu_router::device::{LabelError, check_label};
-use hu_router::firmware::{FactoryImage, Mirror, Source, TrustedKey, VerifiedImage};
+use hu_router::firmware::{Mirror, Source, TrustedKey, VerifiedImage, find_first};
 use hu_router::flash::{Direction, FlashPlan, Step};
 
 use crate::{ask, owner_session, saved};
@@ -153,42 +152,9 @@ fn update(from: &From, go_back: bool, only_check: bool) -> Result<()> {
 fn first(model: &str, from: &From, to: &Path) -> Result<()> {
     let mirror = from.mirror()?;
     let version = from.version(&mirror)?;
-    let models = mirror.models(&version)?;
-
-    let mut found = None;
-    let mut close = None;
-    for m in &models {
-        match check_label(model, &m.titles) {
-            Ok(()) => found = Some(m),
-            Err(LabelError::VersionMissing { .. }) => close = Some(m),
-            Err(LabelError::OtherModel { .. }) => {}
-        }
-    }
-    let Some(found) = found else {
-        if let Some(m) = close {
-            bail!(
-                "There are several hardware versions of this router. Look for the version on the \
-                 label under it, such as {:?}.",
-                m.titles.first().map(ToString::to_string).unwrap_or_default()
-            );
-        }
-        bail!(
-            "OpenWrt {version} has no router called {model:?}. Don't use an image for a similar one."
-        );
-    };
-
-    let release = mirror.release(&version, &found.target, &TrustedKey::openwrt()?)?;
-    let build = release.build(&found.id)?;
-    // The signed list has the last word about the name, not the overview.
-    check_label(model, build.titles())?;
-    let image = build.factory_image()?;
-    println!("Router:  {}", build.titles().first().map(ToString::to_string).unwrap_or_default());
-    println!(
-        "Release: OpenWrt {} {}, signature is OpenWrt's own",
-        release.version, release.revision
-    );
-    let path = mirror.download(&release, &image.name, to, &mut |_| {})?;
-    let image = FactoryImage::check(&path, &build)?;
+    let image = find_first(&mirror, &version, model, to, &mut |_| {})?;
+    println!("Router:  {}", image.titles.first().map(ToString::to_string).unwrap_or_default());
+    println!("Release: OpenWrt {version}, signature is OpenWrt's own");
     println!("Saved and checked: {}\n", image.file.path.display());
     println!("Next steps:");
     println!("  1. Compare the label under the router with the name above, letter by letter.");

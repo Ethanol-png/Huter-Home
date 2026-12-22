@@ -4,6 +4,8 @@
 //! the Hüter agent, and makes a separate login for this PC, so the main
 //! password doesn't have to be stored anywhere.
 
+use std::io;
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use hu_crypto::keys::random_array;
@@ -52,6 +54,27 @@ pub struct AgentPackages {
     pub web_page: Option<Vec<u8>>,
 }
 
+impl AgentPackages {
+    /// Reads a folder made by `router/build-packages.sh`.
+    pub fn from_folder(folder: &Path) -> io::Result<Self> {
+        let find = |name: &str| -> io::Result<Option<Vec<u8>>> {
+            for entry in std::fs::read_dir(folder)? {
+                let path = entry?.path();
+                let file = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+                if file.starts_with(name) && file.ends_with(".apk") {
+                    return std::fs::read(path).map(Some);
+                }
+            }
+            Ok(None)
+        };
+        Ok(Self {
+            key: std::fs::read_to_string(folder.join("hueter.pem"))?,
+            agent: find("hueter-agent-")?.ok_or(io::ErrorKind::NotFound)?,
+            web_page: find("hueter-webui-")?,
+        })
+    }
+}
+
 /// What this PC keeps to reach the router again. The secret belongs in the
 /// system's own password store.
 #[derive(Clone)]
@@ -64,6 +87,15 @@ pub struct Pairing {
 impl Pairing {
     pub fn connect(&self) -> Result<(Agent, Info), AgentError> {
         Agent::connect(Client::new(self.address, self.login.clone(), Some(self.fingerprint))?)
+    }
+
+    /// Logs in with the router's main password, for the few things that this
+    /// PC's own login may not do.
+    pub fn owner(&self, password: &str) -> Result<Client, ClientError> {
+        let login = Login::new("root", password);
+        let client = Client::new(self.address, login, Some(self.fingerprint))?;
+        client.log_in()?;
+        Ok(client)
     }
 }
 
@@ -105,6 +137,40 @@ impl std::fmt::Debug for Pairing {
             .field("fingerprint", &self.fingerprint)
             .field("username", &self.login.username)
             .finish()
+    }
+}
+
+/// What answers at an address, before anybody logs in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Found {
+    /// OpenWrt that nobody has set a password for yet.
+    Fresh {
+        router: RouterIdentity,
+        fingerprint: Option<Fingerprint>,
+    },
+    /// OpenWrt with a password.
+    Locked {
+        fingerprint: Option<Fingerprint>,
+    },
+    /// Something else, or an OpenWrt without a web page.
+    Other,
+    Nobody,
+}
+
+/// Looks without a password. Only a fresh OpenWrt lets anybody in like that.
+pub fn look(address: Address) -> Result<Found, ClientError> {
+    let client = Client::new(address, Login::new("root", ""), None)?;
+    match client.log_in() {
+        Ok(()) => {
+            let router = identify(&client)?;
+            Ok(Found::Fresh { router, fingerprint: client.fingerprint() })
+        }
+        Err(ClientError::WrongPassword | ClientError::NotAllowed) => {
+            Ok(Found::Locked { fingerprint: client.fingerprint() })
+        }
+        // It speaks HTTPS, or did something on the port, but not OpenWrt's way.
+        Err(_) if client.fingerprint().is_some() => Ok(Found::Other),
+        Err(_) => Ok(Found::Nobody),
     }
 }
 

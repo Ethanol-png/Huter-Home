@@ -3131,6 +3131,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-deepclean"
+version = "0.1.0"
+dependencies = [
+ "hu-checkup",
+ "hu-cleaner",
+ "hu-core",
+ "hu-sysinfo",
+ "proptest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
+ "ts-rs",
+]
+
+[[package]]
 name = "hu-drive-cli"
 version = "0.1.0"
 dependencies = [
@@ -3182,6 +3198,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "time",
+ "ts-rs",
  "zeroize",
 ]
 
@@ -3306,8 +3323,11 @@ dependencies = [
  "hu-checkup",
  "hu-cleaner",
  "hu-core",
+ "hu-deepclean",
+ "hu-router",
  "hu-sysinfo",
  "hu-vault",
+ "keyring",
  "open",
  "rfd",
  "serde",

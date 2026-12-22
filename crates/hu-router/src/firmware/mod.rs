@@ -16,9 +16,11 @@
 pub mod metadata;
 pub mod source;
 
+mod first;
 mod image;
 mod release;
 
+pub use first::{FirstError, find_first};
 pub use hu_update::openwrt::{SignatureError, TrustedKey};
 pub use image::{CheckedFile, FactoryImage, ImageError, VerifiedImage};
 pub use release::{Build, Checksums, Image, ImageKind, Release, ReleaseError, Title};

@@ -21,6 +21,24 @@ function Get-DefenderState {
   }
 }
 
+# A machine that has only just started can still be bringing Defender up, and
+# that would then look like the app's doing. Where it isn't running yet, or
+# doesn't answer yet, wait until it does and has stopped changing. After five minutes, compare with what
+# there is.
+function Get-SettledDefenderState {
+  $state = Get-DefenderState
+  $deadline = (Get-Date).AddMinutes(5)
+  while (($state -like '*"Mode":"Not running"*' -or $state -like "Defender can't be read*") -and (Get-Date) -lt $deadline) {
+    Write-Host 'Waiting for Windows to start Defender.'
+    do {
+      $last = $state
+      Start-Sleep -Seconds 15
+      $state = Get-DefenderState
+    } until ($state -eq $last -or (Get-Date) -ge $deadline)
+  }
+  $state
+}
+
 function Get-UninstallEntry {
   Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
     Get-ItemProperty |
@@ -29,14 +47,7 @@ function Get-UninstallEntry {
 
 $windows = Get-CimInstance Win32_OperatingSystem
 Write-Host "$($windows.Caption), build $($windows.BuildNumber)"
-# Right after a runner starts, Defender's service may not answer yet. A "before"
-# that couldn't be read would make every later reading look like a change.
-$deadline = (Get-Date).AddMinutes(3)
-do {
-  $before = Get-DefenderState
-  if ($before -notlike "Defender can't be read*") { break }
-  Start-Sleep -Seconds 5
-} until ((Get-Date) -gt $deadline)
+$before = Get-SettledDefenderState
 Write-Host "Defender before: $before"
 
 $install = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
