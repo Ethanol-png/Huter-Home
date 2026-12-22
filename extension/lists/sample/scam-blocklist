@@ -1,0 +1,1 @@
+[{"id":2,"priority":1,"action":{"type":"block"},"condition":{"urlFilter":"||fake-shop.test^","resourceTypes":["main_frame","sub_frame"]}}]

@@ -1,0 +1,171 @@
+@import '@huter/design-system/fonts.css';
+@import '@huter/design-system/tokens.css';
+@import '@huter/design-system/base.css';
+
+/* Shared by every page of the extension. Follows the app's components. */
+
+/* Chromium makes text in extension pages smaller unless told otherwise. */
+body {
+  font-size: 1rem;
+}
+
+h1,
+h2 {
+  font-family: var(--hu-font-display);
+  line-height: 1.15;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--hu-space-3);
+  font: 800 var(--hu-size-20) / 1 var(--hu-font-display);
+}
+
+.mark {
+  flex: none;
+}
+
+.mark .home {
+  fill: var(--hu-text);
+}
+
+.mark .person {
+  fill: var(--hu-info);
+}
+
+.mark .guard {
+  fill: var(--hu-brand-yellow);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hu-space-2);
+  min-height: 42px;
+  padding: var(--hu-space-2) var(--hu-space-5);
+  border: 1.5px solid var(--hu-border-strong);
+  border-radius: var(--hu-radius-control);
+  background: transparent;
+  color: var(--hu-text);
+  font: 700 0.9375rem / 1.15 var(--hu-font-display);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--hu-motion-fast);
+}
+
+.button:hover {
+  background: var(--hu-raised);
+}
+
+.button.primary {
+  border-color: transparent;
+  background: var(--hu-accent);
+  color: var(--hu-on-accent);
+}
+
+.button.primary:hover {
+  background: var(--hu-accent-hover);
+}
+
+.link {
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1.5px solid currentColor;
+  background: none;
+  color: var(--hu-accent-text);
+  font: 600 var(--hu-size-14) / 1.2 var(--hu-font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Every status has its own shape, so it never depends on colour alone. */
+.status {
+  flex: none;
+  width: var(--status-size, 28px);
+  height: var(--status-size, 28px);
+}
+
+.status.official,
+.status.unknown {
+  border-radius: 50%;
+  background: var(--hu-info);
+}
+
+.status.unknown {
+  border: 3px solid var(--hu-border-strong);
+  background: none;
+}
+
+.status.warning,
+.status.careful {
+  background: var(--hu-accent);
+  clip-path: polygon(50% 4%, 100% 96%, 0 96%);
+}
+
+.status.danger,
+.status.scam {
+  background: var(--hu-danger);
+}
+
+.status.nothing {
+  border: 3px solid var(--hu-border-strong);
+  border-radius: 50%;
+}
+
+@media (forced-colors: active) {
+  .status {
+    forced-color-adjust: none;
+  }
+}
+
+.switch {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--hu-space-1) var(--hu-space-4);
+  cursor: pointer;
+}
+
+.switch strong {
+  font-weight: 600;
+}
+
+.switch small {
+  grid-column: 1;
+  color: var(--hu-text-2);
+  font-size: var(--hu-size-14);
+}
+
+.switch input {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  appearance: none;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border: 1.5px solid var(--hu-border-strong);
+  border-radius: var(--hu-radius-pill);
+  background: radial-gradient(circle at 12px 50%, var(--hu-border-strong) 7px, transparent 7.5px) no-repeat;
+  cursor: pointer;
+}
+
+.switch input:checked {
+  border-color: var(--hu-accent);
+  background: radial-gradient(circle at 31px 50%, var(--hu-on-accent) 7px, transparent 7.5px) no-repeat var(--hu-accent);
+}
+
+[data-theme='paper'] .switch input:checked {
+  border-color: var(--hu-on-accent);
+}
+
+@media (forced-colors: active) {
+  .switch input {
+    appearance: auto;
+  }
+}

@@ -1,0 +1,104 @@
+@import './page.css';
+
+body {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--hu-space-6) var(--hu-space-5) var(--hu-space-8);
+}
+
+body.dropping::after {
+  position: fixed;
+  inset: var(--hu-space-4);
+  border: 4px dashed var(--hu-accent);
+  border-radius: var(--hu-radius-card);
+  content: '';
+  pointer-events: none;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--hu-space-7);
+}
+
+h1 {
+  font-size: var(--hu-size-44);
+  font-weight: 900;
+}
+
+.intro {
+  max-width: 60ch;
+  margin-top: var(--hu-space-3);
+  color: var(--hu-text-2);
+}
+
+textarea {
+  width: 100%;
+  margin-top: var(--hu-space-5);
+  padding: var(--hu-space-4);
+  border: 1.5px solid var(--hu-border-strong);
+  border-radius: var(--hu-radius-control);
+  background: var(--hu-card);
+  resize: vertical;
+}
+
+textarea::placeholder {
+  color: var(--hu-text-3);
+  opacity: 1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hu-space-3);
+  margin-top: var(--hu-space-3);
+}
+
+/* The real file input is hidden, so its label has to show the focus. */
+label:has(+ #file:focus-visible) {
+  outline: 2px solid var(--hu-focus);
+  outline-offset: 2px;
+}
+
+#result {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--hu-space-4);
+  margin-top: var(--hu-space-6);
+  padding: var(--hu-space-5);
+  border: 1px solid var(--hu-border);
+  border-radius: var(--hu-radius-card);
+  background: var(--hu-card);
+}
+
+#result .status {
+  --status-size: 44px;
+}
+
+h2 {
+  font-size: var(--hu-size-24);
+  font-weight: 800;
+}
+
+#advice {
+  margin-top: var(--hu-space-1);
+  color: var(--hu-text-2);
+}
+
+#reasons {
+  grid-column: 1 / -1;
+}
+
+#reasons li {
+  padding: var(--hu-space-3) 0;
+  border-top: 1px solid var(--hu-border);
+}
+
+#reasons q {
+  display: block;
+  margin-top: var(--hu-space-1);
+  color: var(--hu-text-2);
+  font: 400 var(--hu-size-14) / 1.5 var(--hu-font-mono);
+  overflow-wrap: anywhere;
+}
