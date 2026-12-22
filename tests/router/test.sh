@@ -47,6 +47,10 @@ finish() {
 		sleep 2
 		$lab console "grep -E '^(server|no-resolv|resolv-file|stop-dns)' /var/etc/dnsmasq.conf.*; uci -q get dhcp.@dnsmasq[0].server; uci -q get dhcp.@dnsmasq[0].noresolv; ls -l --full-time /var/etc/dnsmasq.conf.* /etc/config/dhcp /var/run/config.md5; ls -ld /proc/\$(pidof dnsmasq); date" \
 			> /dev/null 2>&1 || true
+		sleep 2
+		# Keys are public ones here; the private keys are never printed.
+		$lab console "wg show all peers; wg show all latest-handshakes; uci -q show network | grep -E 'public_key|allowed_ips'" \
+			> /dev/null 2>&1 || true
 		sleep 5
 		echo "--- the end of the router's console" >&2
 		tail -c 20000 "$HUETER_LAB/console.log" 2> /dev/null | tr -d '\r' >&2 || true
@@ -343,6 +347,12 @@ if [ "$PART" != firmware ]; then
 		check "and the internet, through the router" web away http://198.51.100.10/
 		is "with the router's safe names" \
 			"$(who_answers away "$(sed -n 's/^DNS = //p' "$work/phone.conf")")" family-safe
+
+		# A phone that is lost or sold has to stop working once it is taken off.
+		tool settings > "$work/with-phone.json"
+		jq '.vpn.peers = []' "$work/with-phone.json" > "$work/no-phone.json"
+		check "a phone is taken off the VPN" tool apply --yes "$work/no-phone.json"
+		check "and can't get in any more" soon 60 no_web away http://192.168.1.50:8000/
 	fi
 fi
 
