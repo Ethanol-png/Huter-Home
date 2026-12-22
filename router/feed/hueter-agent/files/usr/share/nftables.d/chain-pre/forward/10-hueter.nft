@@ -1,2 +1,3 @@
 # Before the rule for existing connections, so running streams stop too.
 ether saddr @hueter_paused counter jump handle_reject comment "Hueter: paused device"
+jump hueter_blocklist

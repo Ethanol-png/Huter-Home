@@ -1,0 +1,3 @@
+# Hüter's blocking of known criminal networks. Set by the app.
+config blocklist 'main'
+	option enabled '0'

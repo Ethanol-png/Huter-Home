@@ -35,6 +35,9 @@ pub struct Wishes {
     pub https_only: bool,
     /// Whether programs may open ports by themselves.
     pub upnp: bool,
+    /// Block known criminal networks, except the addresses listed.
+    pub block_bad_addresses: bool,
+    pub allow_addresses: Vec<String>,
 }
 
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -148,6 +151,8 @@ impl Wishes {
             block: dns.block,
             https_only: security.https_only.unwrap_or(false),
             upnp: security.upnp.unwrap_or(info.capabilities.upnp),
+            block_bad_addresses: security.block_bad_addresses.unwrap_or(false),
+            allow_addresses: security.allow_addresses.unwrap_or_default(),
         }
     }
 
@@ -193,6 +198,11 @@ impl Wishes {
         b.security = Some(Security {
             https_only: Some(self.https_only),
             upnp: info.capabilities.upnp.then_some(self.upnp),
+            block_bad_addresses: info.blocklist.is_some().then_some(self.block_bad_addresses),
+            allow_addresses: info.blocklist.is_some().then(|| {
+                let lines = self.allow_addresses.iter().map(|line| line.trim());
+                lines.filter(|line| !line.is_empty()).map(str::to_owned).collect()
+            }),
             ..security
         });
         b
