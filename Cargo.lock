@@ -2855,6 +2855,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "time",
+ "ts-rs",
  "zeroize",
 ]
 
@@ -2973,11 +2974,13 @@ dependencies = [
  "hu-dns",
  "hu-fix",
  "hu-ipc",
+ "hu-router",
  "hu-settings",
  "hu-sysinfo",
  "hu-vault",
  "hu-wifi",
  "hueterd",
+ "keyring",
  "open",
  "rfd",
  "serde",

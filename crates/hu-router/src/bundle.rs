@@ -148,6 +148,8 @@ pub struct Dns {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub enum DnsProvider {
     /// Whatever the internet provider hands out. No filtering.
     Isp,

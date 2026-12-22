@@ -11,19 +11,20 @@
 
   let { finding }: Props = $props();
 
-  /** Findings about cleaning are dealt with in the app itself. */
-  const parts: Record<string, { part: string; label: string } | undefined> = {
-    'clean.startup': { part: 'startup', label: 'See startup items' },
-    'updates.apps': { part: 'updates', label: 'See updates' },
-    'clean.free-space': { part: '', label: 'Make room' },
-    'clean.speed': { part: 'speed', label: 'See the speed test' },
+  /** Findings that are dealt with in the app itself. */
+  const parts: Record<string, { page: 'clean' | 'router'; part: string; label: string } | undefined> = {
+    'clean.startup': { page: 'clean', part: 'startup', label: 'See startup items' },
+    'updates.apps': { page: 'clean', part: 'updates', label: 'See updates' },
+    'clean.free-space': { page: 'clean', part: '', label: 'Make room' },
+    'clean.speed': { page: 'clean', part: 'speed', label: 'See the speed test' },
+    'router.settings': { page: 'router', part: '', label: 'See your router' },
   };
   const inside = $derived(finding.words.will_do ? parts[finding.id] : undefined);
 </script>
 
 {#snippet actions()}
   {#if inside}
-    <a href={href('clean', inside.part)}>{inside.label}</a>
+    <a href={href(inside.page, inside.part)}>{inside.label}</a>
   {:else}
     <FixButton {finding} />
   {/if}

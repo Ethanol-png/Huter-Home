@@ -9,6 +9,7 @@ pub mod fixes;
 pub mod overview;
 pub mod passwords;
 pub mod protect;
+pub mod router;
 pub mod settings_views;
 pub mod speed;
 pub mod startup;

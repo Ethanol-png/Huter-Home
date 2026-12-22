@@ -34,6 +34,7 @@ bindings = [
   "hu-core/bindings",
   "hu-defender/bindings",
   "hu-dns/bindings",
+  "hu-router/bindings",
   "hu-sysinfo/bindings",
 ]
 
@@ -48,11 +49,13 @@ hu-defender.workspace = true
 hu-dns.workspace = true
 hu-fix.workspace = true
 hu-ipc.workspace = true
+hu-router = { path = "../../crates/hu-router" }
 hu-settings.workspace = true
 hu-sysinfo = { path = "../../crates/hu-sysinfo" }
 hu-vault = { path = "../../crates/hu-vault" }
 hu-wifi = { path = "../../crates/hu-wifi" }
 hueterd.workspace = true
+keyring = "4.2"
 open = "5"
 rfd = "0.18"
 serde.workspace = true
