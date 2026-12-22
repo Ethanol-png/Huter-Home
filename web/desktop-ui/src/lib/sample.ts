@@ -69,7 +69,14 @@ function dashboard(
     .sort((a, b) => Number(b.status === 'urgent') - Number(a.status === 'urgent'))
     .slice(0, 3)
     .map((f) => f.id);
-  return { overview: { score, verdict, counts, areas: [], top }, findings };
+  // The same arithmetic as `hu_core::Overview`.
+  const areas = (['protection', 'updates', 'device', 'network', 'privacy', 'backups'] as const).map((area) => {
+    const own = { good: 0, info: 0, unknown: 0, attention: 0, urgent: 0 };
+    for (const f of findings) if (f.area === area) own[f.status] += 1;
+    const scored = own.good + own.attention + own.urgent;
+    return { area, counts: own, score: scored === 0 ? null : Math.max(0, 100 - 16 * own.attention - 50 * own.urgent) };
+  });
+  return { overview: { score, verdict, counts, areas, top }, findings };
 }
 
 export function sampleDashboard(name: string): Dashboard {

@@ -82,3 +82,11 @@ export function why(reason: SkipReason): string {
       return `It couldn't be moved: ${reason.message}`;
   }
 }
+
+/** Time left, never more exact than the estimate is. */
+export function about(seconds: number): string {
+  if (seconds < 45) return 'less than a minute';
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  if (minutes < 90) return `about ${number(minutes)} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  return `about ${number(minutes / 60)} hours`;
+}

@@ -14,6 +14,7 @@ apps/drive-unlock       opens a drive on PCs without Hüter; lies on the stick
 crates/hu-router        talks to the router: firmware, settings, open ports
 apps/router-cli         the same on the command line
 router/                 what runs on an OpenWrt router
+web/router-ui           the router's own page at /hueter/; talks only to that router
 web/design-system       colours, type, icons, components
 docs/copy               every sentence shown about a finding
 docs/formats            JSON Schemas and file formats

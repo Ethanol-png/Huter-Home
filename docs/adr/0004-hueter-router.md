@@ -3,7 +3,7 @@
 Hüter could build its own firmware, or add as little as possible to OpenWrt.
 
 **Decision.** Routers run OpenWrt's own, unchanged images. Hüter adds one signed
-package of scripts (`hueter-agent`, about 20 KB) and talks to it from the PC
+package of scripts (`hueter-agent`, about 50 KB with its own web page) and talks to it from the PC
 through the interface that OpenWrt's own web page uses. LuCI stays where it is.
 
 **What follows.**
