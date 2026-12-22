@@ -5,17 +5,20 @@
 // Pausing uses one nftables set that sits in front of the rule for existing
 // connections, so a running video stops too, and nobody else on the network
 // notices anything: the firewall is not reloaded.
+//
+// That stops what a device sends. A stream that needs no answer would still
+// arrive, so the router also forgets the device's open connections.
 
 'use strict';
 
 import { cursor } from 'uci';
-import { popen, readfile, access } from 'fs';
+import { popen, readfile, writefile, access } from 'fs';
 import { as_list } from 'hueter.facts';
 
 const MAX_DEVICES = 300;
 const DAYS = [ 'sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat' ];
 
-let last_paused = null;
+let last_paused = null;     // the addresses in the set, or null if unsure
 
 function clean_mac(mac) {
 	const m = type(mac) == 'string' ? lc(mac) : '';
@@ -65,10 +68,21 @@ function paused_now(now) {
 	return sort(paused);
 }
 
+// Writing an address to this file ends its connections. OpenWrt adds that to
+// the kernel.
+function end_connections(macs) {
+	const p = popen('/sbin/ip -4 -o neigh show 2>/dev/null; /sbin/ip -6 -o neigh show 2>/dev/null', 'r');
+	for (let line = p?.read('line'); length(line); line = p.read('line')) {
+		const m = match(line, /^([0-9a-f.:]+) dev .*lladdr ([0-9a-f:]{17})/);
+		if (m && m[2] in macs)
+			writefile('/proc/net/nf_conntrack', m[1]);
+	}
+	p?.close();
+}
+
 function sync(force) {
 	const paused = paused_now(localtime());
-	const key = join(' ', paused);
-	if (!force && key === last_paused)
+	if (!force && last_paused && join(' ', paused) == join(' ', last_paused))
 		return true;
 
 	const p = popen('/usr/sbin/nft -f - 2>/dev/null', 'w');
@@ -76,8 +90,12 @@ function sync(force) {
 	if (length(paused))
 		p.write(`add element inet fw4 hueter_paused { ${join(', ', paused)} }\n`);
 	const ok = p.close() == 0;
+	const before = force ? [] : last_paused ?? [];
+	const added = filter(paused, (mac) => !(mac in before));
+	if (ok && length(added))
+		end_connections(added);
 	// The firewall may still be starting. Try again on the next round.
-	last_paused = ok ? key : null;
+	last_paused = ok ? paused : null;
 	return ok;
 }
 

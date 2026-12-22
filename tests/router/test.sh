@@ -6,7 +6,9 @@
 # firmware. Takes about five minutes. Needs root, Docker (to build the
 # packages), QEMU, dnsmasq, busybox (for udhcpc), jq, dig and openssl.
 #
-#   sudo tests/router/test.sh
+#   sudo tests/router/test.sh [all | settings | firmware]
+#
+# With a part, only that one is run. Both start with a fresh router.
 #
 #   HUETER_ROUTER   the command-line tool      (target/debug/hueter-router)
 #   OPENWRT_MIRROR  a folder with OpenWrt's layout, instead of its server
@@ -14,6 +16,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+PART=${1:-all}
+case $PART in all | settings | firmware) ;; *)
+	sed -n '3,20p' "$0"
+	exit 2
+	;;
+esac
 VERSION=25.12.7
 IMAGE=openwrt-$VERSION-x86-64-generic-squashfs-combined.img.gz
 SERVER=https://downloads.openwrt.org
@@ -172,86 +180,94 @@ is "safe search is on" "$(asked home 192.168.1.1 www.google.com)" 216.239.38.120
 is "a blocked name has no address" "$(asked home 192.168.1.1 blocked.hueter-lab.org)" ""
 is "other names still work" "$(asked home 192.168.1.1 site.hueter-lab.org)" 9.9.9.9
 
-section "Guests"
-# shellcheck disable=SC2016 # udhcpc fills these in
-printf '%s\n' '#!/bin/sh' '[ "$1" = bound ] || exit 0' 'ip addr flush dev "$interface"' \
-	'ip addr add "$ip/$mask" dev "$interface"' 'ip route replace default via "$router"' > "$work/lease"
-chmod +x "$work/lease"
-check "a guest gets an address" soon 40 guest busybox udhcpc -i eth0 -n -q -t 4 -s "$work/lease"
-(cd "$work/share" && setsid ip netns exec hu-home python3 -m http.server 8000 \
-	> /dev/null 2>&1 < /dev/null & echo $! > "$HUETER_LAB/share.pid")
-check "guests reach the internet" web guest http://198.51.100.10/
-check "a PC at home shares something" soon 10 web home http://192.168.1.50:8000/
-check "guests can't reach it" no_web guest http://192.168.1.50:8000/
-check "guests can't reach the router's page" no_web guest https://192.168.1.1/
-check "not on their own side either" no_web guest https://192.168.50.1/
-is "guests get the safe names too" "$(asked guest 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
+if [ "$PART" != firmware ]; then
+	section "Guests"
+	# shellcheck disable=SC2016 # udhcpc fills these in
+	printf '%s\n' '#!/bin/sh' '[ "$1" = bound ] || exit 0' 'ip addr flush dev "$interface"' \
+		'ip addr add "$ip/$mask" dev "$interface"' 'ip route replace default via "$router"' > "$work/lease"
+	chmod +x "$work/lease"
+	check "a guest gets an address" soon 40 guest busybox udhcpc -i eth0 -n -q -t 4 -s "$work/lease"
+	(cd "$work/share" && setsid ip netns exec hu-home python3 -m http.server 8000 \
+		> /dev/null 2>&1 < /dev/null & echo $! > "$HUETER_LAB/share.pid")
+	check "guests reach the internet" web guest http://198.51.100.10/
+	check "a PC at home shares something" soon 10 web home http://192.168.1.50:8000/
+	check "guests can't reach it" no_web guest http://192.168.1.50:8000/
+	check "guests can't reach the router's page" no_web guest https://192.168.1.1/
+	check "not on their own side either" no_web guest https://192.168.50.1/
+	is "guests get the safe names too" "$(asked guest 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
 
-section "Pausing a device"
-mac=$(tool devices --json | jq -r '.[] | select(.ip == "192.168.1.50").mac')
-home curl -s --noproxy '*' --limit-rate 20k -o "$work/slow" http://198.51.100.10/big &
-slow=$!
-check "a download is running" soon 10 test -s "$work/slow"
-check "pause" tool device "$mac" --name "Test PC" --known true --pause
-check "a paused device has no internet" no_web home http://198.51.100.10/
-before=$(stat -c %s "$work/slow")
-sleep 4
-is "the running download has stopped" "$(stat -c %s "$work/slow")" "$before"
-kill $slow 2> /dev/null || true
-is "the device can still reach the router" \
-	"$(tool devices --json | jq -r '.[] | select(.name == "Test PC").paused')" true
-check "resume" tool device "$mac" --resume
-check "a resumed device is back" soon 5 web home http://198.51.100.10/
-check "bedtime now" tool device "$mac" --bedtime 00:00-23:59
-check "takes the internet away" soon 5 no_web home http://198.51.100.10/
-check "no bedtime" tool device "$mac" --bedtime off
-check "gives it back" soon 5 web home http://198.51.100.10/
+	section "Pausing a device"
+	mac=$(tool devices --json | jq -r '.[] | select(.ip == "192.168.1.50").mac')
+	streams=()
+	for kind in tcp udp; do
+		home python3 tests/router/stream.py watch $kind 198.51.100.10 "$work/$kind" &
+		streams+=($!)
+	done
+	check "a download is running" soon 10 test -s "$work/tcp"
+	check "a call is running" soon 10 test -s "$work/udp"
+	check "pause" tool device "$mac" --name "Test PC" --known true --pause
+	check "a paused device has no internet" no_web home http://198.51.100.10/
+	before=$(stat -c %s "$work/tcp" "$work/udp")
+	sleep 3
+	is "the running download and call have stopped" "$(stat -c %s "$work/tcp" "$work/udp")" "$before"
+	kill "${streams[@]}" 2> /dev/null || true
+	is "the device can still reach the router" \
+		"$(tool devices --json | jq -r '.[] | select(.name == "Test PC").paused')" true
+	check "resume" tool device "$mac" --resume
+	check "a resumed device is back" soon 5 web home http://198.51.100.10/
+	check "bedtime now" tool device "$mac" --bedtime 00:00-23:59
+	check "takes the internet away" soon 5 no_web home http://198.51.100.10/
+	check "no bedtime" tool device "$mac" --bedtime off
+	check "gives it back" soon 5 web home http://198.51.100.10/
 
-section "Going back"
-jq '.networks.lan = {address: "192.168.77.1/24"}' "$work/home.json" > "$work/away.json"
-refuse "a change that cuts off this PC is taken back" "went back to the old settings" \
-	tool apply --yes "$work/away.json" --seconds 30
-is "by the router itself" "$(info '.last_change.result + " " + .last_change.why')" "went-back no-answer"
-home ip addr add 192.168.77.50/24 dev eth0
-check "the router moves when this PC can follow" tool apply --yes "$work/away.json" --seconds 60
-is "and the tool knows the new address" "$(info .lan)" 192.168.77.1/24
-check "undo" tool undo --yes
-is "brings the old address back" "$(info .lan)" 192.168.1.1/24
-home ip addr del 192.168.77.50/24 dev eth0
+	section "Going back"
+	jq '.networks.lan = {address: "192.168.77.1/24"}' "$work/home.json" > "$work/away.json"
+	refuse "a change that cuts off this PC is taken back" "went back to the old settings" \
+		tool apply --yes "$work/away.json" --seconds 30
+	is "by the router itself" "$(info '.last_change.result + " " + .last_change.why')" "went-back no-answer"
+	home ip addr add 192.168.77.50/24 dev eth0
+	check "the router moves when this PC can follow" tool apply --yes "$work/away.json" --seconds 60
+	is "and the tool knows the new address" "$(info .lan)" 192.168.77.1/24
+	check "undo" tool undo --yes
+	is "brings the old address back" "$(info .lan)" 192.168.1.1/24
+	home ip addr del 192.168.77.50/24 dev eth0
 
-(home timeout 12 "$TOOL" apply --yes "$work/away.json" --seconds 600 > /dev/null 2>&1 || true) &
-moving=$!
-gone() { ! home ping -c 1 -W 1 192.168.1.1 > /dev/null; }
-check "a new address nobody has confirmed is in use" soon 11 gone
-$lab power-cut
-wait $moving
-check "after a power cut the router starts" $lab wait 150
-check "its agent answers" soon 30 tool info
-is "and it never used the new address again" \
-	"$(info '.lan + " " + .last_change.why')" "192.168.1.1/24 restart"
+	(home timeout 12 "$TOOL" apply --yes "$work/away.json" --seconds 600 > /dev/null 2>&1 || true) &
+	moving=$!
+	gone() { ! home ping -c 1 -W 1 192.168.1.1 > /dev/null; }
+	check "a new address nobody has confirmed is in use" soon 11 gone
+	$lab power-cut
+	wait $moving
+	check "after a power cut the router starts" $lab wait 150
+	check "its agent answers" soon 30 tool info
+	is "and it never used the new address again" \
+		"$(info '.lan + " " + .last_change.why')" "192.168.1.1/24 restart"
+fi
 
-section "Firmware"
-root=$(session root "$PASSWORD")
-head -c 300000 /dev/urandom | gzip > "$work/wrong.bin"
-home curl -sk --noproxy '*' -o /dev/null https://192.168.1.1/cgi-bin/cgi-upload \
-	-F "sessionid=$root" -F filename=/tmp/firmware.bin -F filemode=0600 -F "filedata=@$work/wrong.bin"
-is "the router refuses a file that is no firmware" \
-	"$(rpc "$root" system validate_firmware_image '{"path":"/tmp/firmware.bin"}' | jq '.result[1].valid')" false
+if [ "$PART" != settings ]; then
+	section "Firmware"
+	root=$(session root "$PASSWORD")
+	head -c 300000 /dev/urandom | gzip > "$work/wrong.bin"
+	home curl -sk --noproxy '*' -o /dev/null https://192.168.1.1/cgi-bin/cgi-upload \
+		-F "sessionid=$root" -F filename=/tmp/firmware.bin -F filemode=0600 -F "filedata=@$work/wrong.bin"
+	is "the router refuses a file that is no firmware" \
+		"$(rpc "$root" system validate_firmware_image '{"path":"/tmp/firmware.bin"}' | jq '.result[1].valid')" false
 
-update() { tool firmware update --version $VERSION "$@" <<< "$PASSWORD"$'\n'FLASH; }
-printf X | dd of="$real/$IMAGE" bs=1 seek=5000 conv=notrunc status=none
-refuse "an image with one changed byte is refused" "checksum" update --from "$work/mirror"
-sum=$(sha256sum "$real/$IMAGE" | cut -d ' ' -f 1)
-sed -i "s/^[0-9a-f]* \*$IMAGE\$/$sum *$IMAGE/" "$real/sha256sums"
-refuse "a changed list is refused" "signature" update --from "$work/mirror"
+	update() { tool firmware update --version $VERSION "$@" <<< "$PASSWORD"$'\n'FLASH; }
+	printf X | dd of="$real/$IMAGE" bs=1 seek=5000 conv=notrunc status=none
+	refuse "an image with one changed byte is refused" "damaged or was changed" update --from "$work/mirror"
+	sum=$(sha256sum "$real/$IMAGE" | cut -d ' ' -f 1)
+	sed -i "s/^[0-9a-f]* \*$IMAGE\$/$sum *$IMAGE/" "$real/sha256sums"
+	refuse "a changed list is refused" "signature" update --from "$work/mirror"
 
-check "OpenWrt's own image passes every check" update "${from[@]}" --only-check
-check "and is installed" update "${from[@]}"
-is "a backup is on this PC" \
-	"$(find "$HUETER_CONFIG_DIR/backups" -name '*.tar.gz' -size +1k | wc -l)" 1
-is "the agent put itself back, with the settings from before" \
-	"$(tool settings | jq -r .router.hostname)" lab-router
-check "names work" soon 60 names_work
-is "names are still safe" "$(asked home 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
+	check "OpenWrt's own image passes every check" update "${from[@]}" --only-check
+	check "and is installed" update "${from[@]}"
+	is "a backup is on this PC" \
+		"$(find "$HUETER_CONFIG_DIR/backups" -name '*.tar.gz' -size +1k | wc -l)" 1
+	is "the agent put itself back, with the settings from before" \
+		"$(tool settings | jq -r .router.hostname)" lab-router
+	check "names work" soon 60 names_work
+	is "names are still safe" "$(asked home 9.9.9.9 whoami.hueter-lab.org)" 1.1.1.3
+fi
 
 printf '\nAll %s checks passed.\n' "$passed"

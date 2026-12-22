@@ -24,7 +24,7 @@ use serde_json::Value;
 use zeroize::Zeroizing;
 
 #[derive(Parser)]
-#[command(name = "hueter-router", version, about, propagate_version = true)]
+#[command(name = "hueter-router", version, about)]
 struct Cli {
     /// Answer yes to every question except the one before flashing.
     #[arg(long, global = true)]
@@ -468,3 +468,22 @@ fn print_json(value: &impl serde::Serialize) -> Result<()> {
 }
 
 type Secret = Zeroizing<String>;
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+
+    use super::*;
+
+    #[test]
+    fn no_two_options_clash() {
+        // clap only finds this in a debug build, and only for the command in use.
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn a_version_can_be_chosen_for_a_firmware_update() {
+        let cli = Cli::parse_from(["hueter-router", "firmware", "update", "--version", "25.12.7"]);
+        assert!(matches!(cli.command, Command::Firmware(_)));
+    }
+}

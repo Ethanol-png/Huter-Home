@@ -46,9 +46,13 @@ jobs:
             openwrt/rootfs:x86-64-25.12.7 ucode /usr/share/ucode/hueter/tests/run.uc
 
   virtual-router:
-    name: Virtual router
+    name: Virtual router (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [settings, firmware]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,5 +64,4 @@ jobs:
             qemu-system-x86 qemu-utils dnsmasq-base bind9-dnsutils busybox-static jq
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo build -p hueter-router --locked
-      - name: From a fresh router to a firmware update
-        run: sudo tests/router/test.sh
+      - run: sudo tests/router/test.sh ${{ matrix.part }}

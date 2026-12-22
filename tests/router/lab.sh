@@ -20,6 +20,7 @@
 #   lab.sh down
 set -euo pipefail
 
+HERE=$(dirname "$(realpath "$0")")
 LAB=${HUETER_LAB:-/tmp/hueter-lab}
 RESOLVERS="9.9.9.9 149.112.112.112 1.1.1.2 1.0.0.2 1.1.1.3 1.0.0.3"
 
@@ -102,9 +103,11 @@ up)
 	done
 	mkdir -p "$LAB/www"
 	echo "hello from the internet" > "$LAB/www/index.html"
-	truncate -s 50M "$LAB/www/big"
 	(cd "$LAB/www" && setsid ip netns exec hu-internet python3 -m http.server 80 \
 		> /dev/null 2>&1 < /dev/null & echo $! > "$LAB/www.pid")
+	setsid ip netns exec hu-internet python3 "$HERE/stream.py" serve 198.51.100.10 \
+		> /dev/null 2>&1 < /dev/null &
+	echo $! > "$LAB/stream.pid"
 	start_router
 	;;
 wait)
@@ -133,6 +136,7 @@ down)
 		[ -s "$f" ] && kill "$(cat "$f")" 2>/dev/null || true
 	done
 	for n in wires home guest internet; do
+		ip netns pids "hu-$n" 2>/dev/null | xargs -r kill 2>/dev/null || true
 		ip netns del "hu-$n" 2>/dev/null || true
 	done
 	;;
