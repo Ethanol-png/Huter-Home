@@ -10,9 +10,6 @@
 import * as store from 'hueter.store';
 import * as devices from 'hueter.devices';
 import * as blocklist from 'hueter.blocklist';
-import { access, readfile, writefile, chmod } from 'fs';
-
-const RETURN_SCRIPT = '/etc/uci-defaults/99-hueter-return';
 
 // OpenWrt can lose the signal that restarts its name server when two changes
 // reach it close together. It then takes the new settings to be running while
@@ -54,15 +51,6 @@ function watch_change() {
 	}
 }
 
-// OpenWrt runs and removes this script on every start, so it has to be put
-// there again each time. It only does something after a firmware update.
-function prepare_return() {
-	if (access(RETURN_SCRIPT) || !access('/etc/hueter/packages/hueter-agent.apk'))
-		return;
-	writefile(RETURN_SCRIPT, readfile('/usr/share/hueter/return.sh'));
-	chmod(RETURN_SCRIPT, 0o755);
-}
-
 switch (ARGV[0]) {
 case 'boot':
 	// The router restarted before anybody kept the change. This runs before the
@@ -94,7 +82,7 @@ default:
 			if (tick % 10 == 0)
 				devices.sync(tick == 0);
 			if (tick % 60 == 0)
-				prepare_return();
+				store.prepare_return();
 			if (tick % 10 == 0) {
 				blocklist.sync(tick == 0);
 				// Downloading takes a while, and this timer can't wait.
