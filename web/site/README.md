@@ -1,0 +1,33 @@
+# Hüter Home website
+
+The animated page at https://ethanol-png.github.io/Huter-Home/. It's plain HTML, CSS and JavaScript with no build step and no requests to other servers.
+
+## Preview it
+
+```sh
+cd web/site
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. Opening `index.html` as a file won't work, because browsers block JavaScript modules there.
+
+## Publishing
+
+`.github/workflows/pages.yml` publishes this folder to GitHub Pages when a change to it reaches `main`.
+
+## When a feature moves on
+
+Update these together, so the site and the repository never disagree:
+
+- the module list in `index.html` (`building`, `planned`, and `ready` once it has shipped in a release)
+- the "What's being built" table in the root `README.md`
+
+If the encryption menu changes, also update `drive.js` and `docs/assets/readme/build.py`, then run `build.py` to redraw the README pictures.
+
+## Rules for this page
+
+- Every animation goes through `motion.js`, so the visitor's reduced-motion setting and the Pause motion button both work.
+- Colours, type and shapes follow the project's design language. Red is only for harm.
+- No other product is named as a competitor, and nothing is called ready before it ships.
+
+Saira and Inter are used under the SIL Open Font License. The licence texts are in `assets/fonts`.
