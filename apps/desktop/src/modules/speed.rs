@@ -1,5 +1,6 @@
 //! The PC speed test. Results stay on this PC.
 
+use hu_sysinfo::drives;
 use hu_sysinfo::speed::history::{History, Run, Slower, slower_parts};
 use hu_sysinfo::speed::whole::{self, NoResult, Part};
 use hu_sysinfo::speed::{Length, Stopped};
@@ -50,15 +51,19 @@ pub async fn speed_test(
         let folder = folders::data().ok_or("This only works on Windows so far.")?;
         std::fs::create_dir_all(&folder)
             .map_err(|error| format!("Hüter can't write to its own folder: {error}"))?;
-        let drives = hu_sysinfo::drives::list(&*hu_sysinfo::probe::this_pc())
-            .map_err(|error| format!("Hüter can't see this PC's drives: {error}"))?;
+        let probe = hu_sysinfo::probe::this_pc();
+        let unseen = |error| format!("Hüter can't see this PC's drives: {error}");
+        let drives = drives::list(&*probe).map_err(unseen)?;
+        let mut not_tested =
+            NoResult::without_a_drive(&drives::volumes(&*probe).map_err(unseen)?, &drives);
         let on_part = |part| send(&progress, part);
         let tested = whole::measure(&drives, &folder, &Length::NORMAL, stop, &on_part)
             .map_err(|Stopped| "The test was stopped, so there is no result.".to_owned())?;
         history
             .add(&tested.run)
             .map_err(|error| format!("The test ran, but its result can't be saved: {error}"))?;
-        view(&history, tested.not_tested)
+        not_tested.extend(tested.not_tested);
+        view(&history, not_tested)
     })
     .await
 }

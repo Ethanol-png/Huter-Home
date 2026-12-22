@@ -33,7 +33,7 @@ const OWN: &str = "own";
 fn places_of(cleaner: &Cleaner) -> BTreeMap<String, Vec<PathBuf>> {
     let mut places = BTreeMap::from([(OWN.to_owned(), cleaner.locations.personal.clone())]);
     let probe = hu_sysinfo::probe::this_pc();
-    for volume in hu_sysinfo::drives::list(&*probe).into_iter().flatten().flat_map(|d| d.volumes) {
+    for volume in hu_sysinfo::drives::volumes(&*probe).unwrap_or_default() {
         let drive = format!("{}:", volume.letter);
         places.insert(drive.clone(), vec![PathBuf::from(format!("{drive}\\"))]);
     }

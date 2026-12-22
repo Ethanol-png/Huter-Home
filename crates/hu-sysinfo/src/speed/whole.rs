@@ -9,7 +9,7 @@ use time::OffsetDateTime;
 use super::disk::{self, DiskError};
 use super::history::Run;
 use super::{Length, Stopped, cpu, memory};
-use crate::drives::Drive;
+use crate::drives::{Drive, Volume};
 
 /// What is being tested right now.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -35,6 +35,24 @@ pub struct NoResult {
 pub struct Tested {
     pub run: Run,
     pub not_tested: Vec<NoResult>,
+}
+
+impl NoResult {
+    /// Volumes that belong to none of the drives, such as those of a storage
+    /// pool. Whether the drives below them are healthy isn't known.
+    pub fn without_a_drive(volumes: &[Volume], drives: &[Drive]) -> Vec<Self> {
+        let known = |volume: &&Volume| {
+            drives.iter().flat_map(|drive| &drive.volumes).any(|v| v.letter == volume.letter)
+        };
+        volumes
+            .iter()
+            .filter(|volume| !known(volume))
+            .map(|volume| Self {
+                volume: format!("{}:", volume.letter),
+                reason: "Hüter can't tell which drive it is on".to_owned(),
+            })
+            .collect()
+    }
 }
 
 /// Tests the PC. `own_folder` is where the temporary file goes on its own
@@ -89,7 +107,7 @@ fn folder_on(letter: char, own_folder: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::drives::{Health, Kind, Volume};
+    use crate::drives::{Health, Kind};
     use std::sync::Mutex;
     use std::time::Duration;
 
@@ -130,6 +148,22 @@ mod tests {
             assert_eq!(volumes[0], "Q:");
         }
         assert!(tested.not_tested[0].reason.contains("healthy"));
+    }
+
+    #[test]
+    fn a_volume_on_an_unknown_drive_is_named() {
+        let volume = |letter| Volume { letter, bytes: 100 << 30, free: 50 << 30 };
+        let drive = Drive {
+            number: 0,
+            name: "Drive".to_owned(),
+            kind: Kind::NvmeSsd,
+            bytes: 100 << 30,
+            health: Health::Good,
+            volumes: vec![volume('C')],
+        };
+        let left_out = NoResult::without_a_drive(&[volume('C'), volume('P')], &[drive]);
+        assert_eq!(left_out.len(), 1);
+        assert_eq!(left_out[0].volume, "P:");
     }
 
     #[test]

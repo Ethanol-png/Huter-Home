@@ -92,14 +92,15 @@ pub fn list(probe: &dyn Probe) -> Read<Vec<Drive>> {
     Ok(drives)
 }
 
-/// Everything on local drives that has a letter.
-fn volumes(probe: &dyn Probe) -> Read<Vec<Volume>> {
+/// Everything on local drives that has a letter. Card readers without a card
+/// have one too, but no size.
+pub fn volumes(probe: &dyn Probe) -> Read<Vec<Volume>> {
     let rows = probe.query(
         r"ROOT\CIMV2",
         "SELECT DeviceID, Size, FreeSpace FROM Win32_LogicalDisk \
          WHERE DriveType = 2 OR DriveType = 3",
     )?;
-    Ok(rows.iter().filter_map(volume).collect())
+    Ok(rows.iter().filter_map(volume).filter(|volume| volume.bytes > 0).collect())
 }
 
 fn kind(disk: &Row) -> Kind {
@@ -233,10 +234,9 @@ impl Check for FreeSpaceCheck {
             .flat_map(|drive| drive.volumes.iter().map(|volume| volume.letter))
             .collect();
         let volumes: Vec<Volume> = match volumes(&*self.0) {
-            Ok(volumes) => volumes
-                .into_iter()
-                .filter(|volume| volume.bytes > 0 && !on_usb.contains(&volume.letter))
-                .collect(),
+            Ok(volumes) => {
+                volumes.into_iter().filter(|volume| !on_usb.contains(&volume.letter)).collect()
+            }
             Err(error) => {
                 return finding(Status::Unknown, "clean.free-space.unknown".into())
                     .with_evidence(Evidence::new("Reason", error.to_string()));
