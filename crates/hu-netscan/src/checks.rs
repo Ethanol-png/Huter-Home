@@ -74,7 +74,9 @@ impl Check for OpenDoorsCheck {
         Area::Network
     }
     fn run(&self) -> Finding {
-        doors_finding(self, on_this_pc())
+        // The overview is about Windows. Elsewhere its checks say "unknown".
+        let doors = if cfg!(windows) { on_this_pc() } else { Err(LookError::Unsupported) };
+        doors_finding(self, doors)
     }
 }
 
