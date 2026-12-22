@@ -1,4 +1,4 @@
-use hu_fix::{Actions, Reach};
+use hu_fix::{Actions, Problem, Reach};
 
 /// Everything the service can do. A module adds its list with a line here.
 ///
@@ -11,3 +11,8 @@ pub fn actions() -> Actions {
         .and(hu_dns::actions(&hu_dns::this_pc()))
         .only(Reach::Pc)
 }
+
+/// What to take back when Hüter is removed for good: things that only make sense
+/// with it, such as firewall rules of its own. Windows' own protection stays on.
+/// A module adds its function here. An update of Hüter doesn't run these.
+pub const CLEAN_UP: &[fn() -> Result<(), Problem>] = &[];

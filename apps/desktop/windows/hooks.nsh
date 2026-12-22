@@ -4,14 +4,15 @@
 ; the app still works for everything that needs no administrator rights, and says
 ; that the service is missing.
 
-!macro HUETERD_REMOVE
-  IfFileExists "$INSTDIR\hueterd.exe" 0 +3
-    nsExec::Exec '"$INSTDIR\hueterd.exe" uninstall'
+!macro HUETERD COMMAND
+  ${If} ${FileExists} "$INSTDIR\hueterd.exe"
+    nsExec::Exec '"$INSTDIR\hueterd.exe" ${COMMAND}'
     Pop $0
+  ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
-  !insertmacro HUETERD_REMOVE
+  !insertmacro HUETERD uninstall
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
@@ -21,5 +22,10 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  !insertmacro HUETERD_REMOVE
+  ; An update runs the uninstaller too.
+  ${If} $UpdateMode = 1
+    !insertmacro HUETERD uninstall
+  ${Else}
+    !insertmacro HUETERD remove
+  ${EndIf}
 !macroend

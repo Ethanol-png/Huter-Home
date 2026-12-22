@@ -2143,6 +2143,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
+name = "hu-app-updates"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-fix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ts-rs",
+ "windows 0.62.2",
+ "windows-collections 0.3.2",
+ "windows-core 0.62.2",
+ "windows-future 0.3.2",
+]
+
+[[package]]
 name = "hu-core"
 version = "0.1.0"
 dependencies = [

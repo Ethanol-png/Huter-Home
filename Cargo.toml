@@ -18,6 +18,7 @@ publish = false
 # Shared versions. A crate that needs something else lists it in its own
 # Cargo.toml, so that parallel work doesn't collide here.
 [workspace.dependencies]
+hu-app-updates = { path = "crates/hu-app-updates" }
 hu-core = { path = "crates/hu-core" }
 hu-defender = { path = "crates/hu-defender" }
 hu-dns = { path = "crates/hu-dns" }

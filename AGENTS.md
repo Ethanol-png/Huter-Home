@@ -49,7 +49,8 @@ versions that several crates share.
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo test -p hu-core --features bindings   # rewrites the TypeScript types
+# Rewrites the TypeScript types. Add your crate if it has a `bindings` feature.
+cargo test --all-features -p hu-core -p hu-app-updates -p hu-defender -p hu-dns
 cargo deny --workspace check
 pnpm install
 pnpm check && pnpm test && pnpm build
