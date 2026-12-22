@@ -4,3 +4,4 @@
 pub mod backup;
 pub mod drive;
 pub mod overview;
+pub mod shred;

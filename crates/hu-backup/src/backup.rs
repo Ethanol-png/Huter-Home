@@ -648,7 +648,7 @@ impl Plan {
             Some(old) if old.size == meta.len() && old.modified.proves_same(modified) => {
                 self.version.take(path, old, known);
             }
-            _ if only_in_cloud(&meta) => {
+            _ if local::only_in_cloud(&meta) => {
                 let why = "it's only in the cloud, not on this PC".to_owned();
                 let why = keep_earlier(&path, known, &mut self.version, why);
                 self.skipped.push((local, why));
@@ -880,20 +880,6 @@ fn vault_path(local: &Path, source: &VaultPath, source_folder: &Path) -> Option<
         return Some(source.clone());
     }
     local::to_vault(rest)?.inside(source).ok()
-}
-
-/// Reading a file that a sync app keeps online would download it.
-#[cfg(windows)]
-fn only_in_cloud(meta: &fs::Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt as _;
-    const RECALL_ON_OPEN: u32 = 0x0004_0000;
-    const RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
-    meta.file_attributes() & (RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS) != 0
-}
-
-#[cfg(not(windows))]
-fn only_in_cloud(_: &fs::Metadata) -> bool {
-    false
 }
 
 fn name(text: &str) -> Result<VaultPath> {

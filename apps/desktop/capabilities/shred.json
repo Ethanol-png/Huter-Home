@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "shred",
+  "description": "The file shredder. Files are picked in the system's dialog, and only what was picked and shown can be shredded.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-shred-pick",
+    "allow-shred-run",
+    "allow-shred-stop"
+  ]
+}

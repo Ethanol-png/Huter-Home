@@ -4,8 +4,10 @@
 
 mod common;
 
-use common::{PASSWORD, app, call, call_from};
+use common::{app, call, call_from};
 use serde_json::{Value, json};
+
+const PASSWORD: &str = "otter-lamp-gravel-sunday";
 
 fn new_drive(folder: &std::path::Path, method: &str) -> Value {
     json!({ "new": {

@@ -97,3 +97,18 @@ pub fn unused(wanted: &Path) -> Result<PathBuf> {
         .find(|path| fs::symlink_metadata(path).is_err())
         .ok_or(VaultError::Exists(wanted.display().to_string()))
 }
+
+/// Whether a sync app keeps the content online. Reading it would download it.
+#[cfg(windows)]
+pub fn only_in_cloud(meta: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt as _;
+    const RECALL_ON_OPEN: u32 = 0x0004_0000;
+    const RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
+    meta.file_attributes() & (RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS) != 0
+}
+
+/// Whether a sync app keeps the content online. Reading it would download it.
+#[cfg(not(windows))]
+pub fn only_in_cloud(_: &fs::Metadata) -> bool {
+    false
+}

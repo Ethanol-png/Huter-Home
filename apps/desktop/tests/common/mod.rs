@@ -9,8 +9,6 @@ use tauri::{
 };
 use tempfile::TempDir;
 
-pub const PASSWORD: &str = "otter-lamp-gravel-sunday";
-
 /// The app, with its settings in a temporary folder that must outlive it.
 pub fn app() -> (App<MockRuntime>, TempDir) {
     let data = tempfile::tempdir().unwrap();

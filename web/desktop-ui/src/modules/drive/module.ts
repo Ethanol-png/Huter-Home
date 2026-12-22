@@ -8,6 +8,6 @@ export default {
     { label: 'Encrypted USB drive', ready: true },
     { label: 'Encrypted backups', ready: true },
     { label: 'Security key unlock', ready: false },
-    { label: 'File shredder', ready: false },
+    { label: 'File shredder', ready: true },
   ],
 } satisfies ModuleInfo;

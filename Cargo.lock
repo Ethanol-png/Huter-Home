@@ -3137,6 +3137,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-shred"
+version = "0.1.0"
+dependencies = [
+ "dirs",
+ "getrandom 0.4.4",
+ "hu-vault",
+ "serde",
+ "sysinfo",
+ "tempfile",
+ "thiserror 2.0.21",
+ "winapi-util",
+]
+
+[[package]]
 name = "hu-update"
 version = "0.1.0"
 dependencies = [
@@ -3176,6 +3190,7 @@ dependencies = [
  "gethostname",
  "hu-backup",
  "hu-core",
+ "hu-shred",
  "hu-vault",
  "rfd",
  "serde",

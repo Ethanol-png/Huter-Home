@@ -43,4 +43,7 @@ commands! {
     backup::backup_remove_version,
     backup::backup_change_password,
     backup::backup_new_recovery_code,
+    shred::shred_pick,
+    shred::shred_run,
+    shred::shred_stop,
 }

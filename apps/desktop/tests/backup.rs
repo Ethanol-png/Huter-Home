@@ -6,8 +6,10 @@ mod common;
 
 use std::{fs, path::Path};
 
-use common::{PASSWORD, app, call, call_from};
+use common::{app, call, call_from};
 use serde_json::{Value, json};
+
+const PASSWORD: &str = "otter-lamp-gravel-sunday";
 
 /// What a page passes for a `Channel`.
 const PROGRESS: &str = "__CHANNEL__:7";

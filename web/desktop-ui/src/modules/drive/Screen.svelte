@@ -22,6 +22,7 @@
   import type { CardWords } from './card';
   import module from './module';
   import { folderPlace, stickPlace, type Place } from './place';
+  import Shredder from './shred/Shredder.svelte';
 
   type Step =
     | { at: 'pick' }
@@ -250,6 +251,7 @@
     {/if}
     <Backups driveApi={api} {menus} bind:active={inBackup} />
     {#if !inBackup}
+      <Shredder />
       <Card title="Coming later">
         <ul class="later">
           {#each later as feature (feature.label)}<li>{feature.label} <Pill>Soon</Pill></li>{/each}
