@@ -9,7 +9,7 @@
   import { job } from '../clean/job.svelte';
   import Start from '../clean/Start.svelte';
   import Working from '../clean/Working.svelte';
-  import { secretSearch as search } from './secrets.svelte';
+  import { secretSearch as search } from './search.svelte';
 
   const KINDS: Record<Secret, { title: string; means: string }> = {
     'seed-phrase': {
