@@ -126,7 +126,7 @@
     {onkeydown}
     onclick={() => (open ? (open = false) : show())}
   >
-    <span id="{id}-value" class:placeholder={!selected}>{selected?.label ?? placeholder}</span>
+    <span id="{id}-value" class={{ placeholder: !selected }}>{selected?.label ?? placeholder}</span>
     <Icon name="chevron-down" size={16} />
   </button>
   <ul id="{id}-list" role="listbox" aria-labelledby="{id}-label" hidden={!open} bind:this={list}>
@@ -138,7 +138,7 @@
         role="option"
         aria-selected={option.value === value}
         aria-disabled={option.unavailable ? 'true' : undefined}
-        class:active={index === active}
+        class={{ active: index === active }}
         onclick={() => pick(index)}
         onpointermove={() => (active = index)}
       >

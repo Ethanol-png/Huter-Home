@@ -1,0 +1,80 @@
+// Made-up results for looking at the screens in a browser. The app never loads
+// this file, and the title bar says "Sample data" whenever it is used.
+import type { Area } from './bindings/Area';
+import type { Dashboard } from './bindings/Dashboard';
+import type { FindingView } from './bindings/FindingView';
+import type { Module } from './bindings/Module';
+import type { Status } from './bindings/Status';
+
+function finding(
+  id: string,
+  module: Module,
+  area: Area,
+  status: Status,
+  label: string,
+  short: string,
+  willDo: string | null = null,
+): FindingView {
+  return {
+    schema: 1,
+    id,
+    module,
+    area,
+    status,
+    text: { id, params: {} },
+    evidence: [{ label: 'Source', value: 'Sample data', private: false }],
+    fix: null,
+    found_at: '2026-12-22T07:30:00Z',
+    words: {
+      title: `${label}: ${short}`,
+      label,
+      short,
+      means: 'This is made-up text that shows where the explanation goes.',
+      will_do: willDo,
+      button: null,
+    },
+  };
+}
+
+const good: FindingView[] = [
+  finding('antivirus', 'protect', 'protection', 'good', 'Real-time antivirus', 'Microsoft Defender, on'),
+  finding('web', 'protect', 'protection', 'good', 'Web and scam filter', 'On for every device'),
+  finding('scan', 'scan', 'protection', 'good', 'Last scan', 'Today 7:30 am, 0 threats'),
+  finding('backup', 'drive', 'backups', 'good', 'Backup', 'Yesterday, encrypted'),
+];
+
+const small: FindingView[] = [
+  finding('ransomware', 'protect', 'protection', 'attention', 'Ransomware shield', 'Folder protection off', 'Turn folder protection on. You can undo this.'),
+  finding('apps', 'protect', 'updates', 'attention', 'App updates', '4 apps out of date', 'Update the 4 apps.'),
+];
+
+const urgent = finding('defender-off', 'protect', 'protection', 'urgent', 'Real-time antivirus', 'Off', 'Turn Microsoft Defender back on.');
+const unknown = finding('firewall', 'network', 'network', 'unknown', 'Firewall', "Couldn't be read");
+
+function dashboard(
+  score: number | null,
+  verdict: Dashboard['overview']['verdict'],
+  findings: FindingView[],
+): Dashboard {
+  const counts = { good: 0, info: 0, unknown: 0, attention: 0, urgent: 0 };
+  for (const f of findings) counts[f.status] += 1;
+  const top = findings
+    .filter((f) => f.status === 'urgent' || f.status === 'attention')
+    .sort((a, b) => Number(b.status === 'urgent') - Number(a.status === 'urgent'))
+    .slice(0, 3)
+    .map((f) => f.id);
+  return { overview: { score, verdict, counts, areas: [], top }, findings };
+}
+
+export function sampleDashboard(name: string): Dashboard {
+  switch (name) {
+    case 'empty':
+      return dashboard(null, 'not-checked', []);
+    case 'partial':
+      return dashboard(100, 'partial', [...good, unknown]);
+    case 'urgent':
+      return dashboard(49, 'needs-you', [urgent, ...good.slice(1), ...small]);
+    default:
+      return dashboard(92, 'protected', [...good.slice(0, 3), ...small, ...good.slice(3)]);
+  }
+}

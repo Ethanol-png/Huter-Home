@@ -1,0 +1,23 @@
+name: Hüter was wrong about a file, site or setting
+description: Report a false alarm
+labels: [false-positive]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out anything private, such as your name in a path. Never attach the file itself.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did Hüter say?
+      description: The title of the finding, and the rule name under Details.
+    validations: { required: true }
+  - type: input
+    id: hash
+    attributes:
+      label: SHA-256 of the file, or the address of the site
+  - type: textarea
+    id: why
+    attributes:
+      label: Why do you think it is fine?
+      description: For example, where you got it.
+    validations: { required: true }
