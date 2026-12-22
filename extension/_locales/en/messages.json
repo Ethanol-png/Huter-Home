@@ -1,0 +1,389 @@
+{
+  "name": {
+    "message": "Hüter Guard: safe browsing"
+  },
+  "name_short": {
+    "message": "Hüter Guard"
+  },
+  "description": {
+    "message": "Blocks known phishing, malware and scam sites, trackers and crypto miners. Free and open source. Nothing you do leaves your browser."
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "version": {
+    "message": "Version $1"
+  },
+  "lists_from": {
+    "message": "Lists from $1"
+  },
+  "lists_sample": {
+    "message": "sample data (development build, gives no protection)"
+  },
+  "what_this_means": {
+    "message": "What this means"
+  },
+  "what_we_did": {
+    "message": "What we did"
+  },
+  "go_back": {
+    "message": "Go back"
+  },
+  "go_to_official": {
+    "message": "Go to $1"
+  },
+  "site_is_fine": {
+    "message": "This site is fine, open it"
+  },
+  "wrong_summary": {
+    "message": "Did we get this wrong?"
+  },
+  "wrong_text": {
+    "message": "If you know this site and trust it, you can open it. We'll remember that $1 is fine, in this browser only. You can change it later in Settings."
+  },
+  "wrong_report": {
+    "message": "Also open a public report on GitHub, so it can be fixed for everyone. It names the site and nothing else. You need a GitHub account to send it."
+  },
+  "blocked_phishing_title": {
+    "message": "This site is known for stealing passwords"
+  },
+  "blocked_phishing_means": {
+    "message": "It's on a public list of phishing sites. Those copy a real site to get your password, card number or codes."
+  },
+  "blocked_malware_title": {
+    "message": "This site is known for harmful downloads"
+  },
+  "blocked_malware_means": {
+    "message": "It's on a public list of sites that push harmful or fake software."
+  },
+  "blocked_scam_title": {
+    "message": "This site is known for scams"
+  },
+  "blocked_scam_means": {
+    "message": "It's on a public list of scam sites, such as shops that take the money and send nothing."
+  },
+  "blocked_did": {
+    "message": "We stopped the page before it opened. It didn't receive anything from you."
+  },
+  "lookalike_title": {
+    "message": "This isn't the real $1 site"
+  },
+  "lookalike_swapped_letters": {
+    "message": "The address swaps letters for others that look the same, so it can pass for $1."
+  },
+  "lookalike_typo": {
+    "message": "The address is one letter away from the real one for $1."
+  },
+  "lookalike_added_word": {
+    "message": "The address adds an extra word to the name $1."
+  },
+  "lookalike_hidden_in_address": {
+    "message": "The address starts like the real one for $1, but the part that counts comes last and belongs to someone else."
+  },
+  "lookalike_odd_ending": {
+    "message": "The address uses the name $1 with an ending the company doesn't use, as far as we know."
+  },
+  "lookalike_means": {
+    "message": "It may be harmless, but it's a common way to trick people into typing their password."
+  },
+  "lookalike_did": {
+    "message": "We stopped here so you can check the address first. The page may already have started to load."
+  },
+  "lookalike_real": {
+    "message": "The real address is $1."
+  },
+  "popup_none_title": {
+    "message": "Nothing to check here"
+  },
+  "popup_none_note": {
+    "message": "This page belongs to your browser."
+  },
+  "popup_unknown_title": {
+    "message": "Not on any danger list"
+  },
+  "popup_unknown_note": {
+    "message": "That's a good sign, not a guarantee. New scam sites take a while to be listed."
+  },
+  "popup_official_title": {
+    "message": "The real $1 site"
+  },
+  "popup_official_note": {
+    "message": "This address belongs to the company it says it does."
+  },
+  "popup_allowed_title": {
+    "message": "You said this site is fine"
+  },
+  "popup_allowed_danger": {
+    "message": "It's on a public danger list. We don't block it because you allowed it."
+  },
+  "popup_allowed_warning": {
+    "message": "The address resembles a well-known one. We don't warn about it because you allowed it."
+  },
+  "popup_undo_allow": {
+    "message": "Protect me here again"
+  },
+  "popup_signs_title": {
+    "message": "Take care on this page"
+  },
+  "popup_signs_note": {
+    "message": "It uses wording that scam pages often use:"
+  },
+  "popup_trackers": {
+    "message": "Block trackers on this site"
+  },
+  "popup_tracker_one": {
+    "message": "1 blocked on this page"
+  },
+  "popup_tracker_count": {
+    "message": "$1 blocked on this page"
+  },
+  "popup_check": {
+    "message": "Check a message for scams"
+  },
+  "welcome_title": {
+    "message": "Hüter Guard is on"
+  },
+  "welcome_text": {
+    "message": "There's nothing to set up. If a site ever stops working, open Hüter Guard and turn off tracker blocking for that site."
+  },
+  "switch_threats": {
+    "message": "Block dangerous sites"
+  },
+  "switch_threats_text": {
+    "message": "Stops known phishing, malware and scam sites before they open."
+  },
+  "switch_lookalikes": {
+    "message": "Warn about copied addresses"
+  },
+  "switch_lookalikes_text": {
+    "message": "Speaks up when an address imitates a well-known one, such as paypa1.com."
+  },
+  "switch_trackers": {
+    "message": "Block trackers"
+  },
+  "switch_trackers_text": {
+    "message": "Stops companies from following you from site to site."
+  },
+  "switch_miners": {
+    "message": "Block crypto miners"
+  },
+  "switch_miners_text": {
+    "message": "Stops pages that use your computer to make money for someone else."
+  },
+  "switch_cookies": {
+    "message": "Say no to cookie banners"
+  },
+  "switch_cookies_text": {
+    "message": "Answers cookie questions for you with the least tracking on offer."
+  },
+  "switch_search": {
+    "message": "Mark search results"
+  },
+  "switch_search_text": {
+    "message": "Shows which results are dangerous, copied or the real thing on Google, Bing, DuckDuckGo and Brave Search."
+  },
+  "switch_loginHint": {
+    "message": "Point out new sign-in pages"
+  },
+  "switch_loginHint_text": {
+    "message": "Shows you the address the first time a site asks for your password."
+  },
+  "options_sites": {
+    "message": "Your exceptions"
+  },
+  "options_sites_text": {
+    "message": "Sites you said are fine, or where you turned tracker blocking off."
+  },
+  "options_no_sites": {
+    "message": "None yet."
+  },
+  "options_allowed": {
+    "message": "never blocked"
+  },
+  "options_paused": {
+    "message": "trackers allowed"
+  },
+  "options_forget": {
+    "message": "Remove"
+  },
+  "options_forget_site": {
+    "message": "Remove $1"
+  },
+  "options_ads": {
+    "message": "Ads"
+  },
+  "options_ads_text": {
+    "message": "Hüter Guard blocks trackers, not ads. For ads we suggest uBlock Origin, which is free, open source and works well next to it."
+  },
+  "options_ads_link": {
+    "message": "Get uBlock Origin"
+  },
+  "options_lists": {
+    "message": "What's in the lists"
+  },
+  "options_list_facts": {
+    "message": "$1 entries, licence $2"
+  },
+  "options_privacy": {
+    "message": "Your privacy"
+  },
+  "options_privacy_text": {
+    "message": "Every check happens inside this browser. Hüter Guard has no account and no server, and it doesn't collect anything."
+  },
+  "check_title": {
+    "message": "Is this a scam?"
+  },
+  "check_intro": {
+    "message": "Paste a message you're not sure about, or drop a saved email here. It's checked on this computer and isn't sent anywhere."
+  },
+  "check_label": {
+    "message": "The message to check"
+  },
+  "check_placeholder": {
+    "message": "Paste the text message, email or chat here"
+  },
+  "check_button": {
+    "message": "Check it"
+  },
+  "check_file": {
+    "message": "Open an email file"
+  },
+  "check_bad_file": {
+    "message": "We couldn't read that file"
+  },
+  "check_bad_file_text": {
+    "message": "Save the email as an .eml file and try again, or paste its text above."
+  },
+  "verdict_scam": {
+    "message": "This looks like a scam"
+  },
+  "verdict_scam_text": {
+    "message": "Don't reply, open links or pay. If it claims to be from someone you know or a company you use, contact them the way you normally do."
+  },
+  "verdict_careful": {
+    "message": "Be careful with this one"
+  },
+  "verdict_careful_text": {
+    "message": "Some things don't add up. Check with the sender another way before you do what it asks."
+  },
+  "verdict_nothing": {
+    "message": "We found no warning signs"
+  },
+  "verdict_nothing_text": {
+    "message": "That doesn't prove it's safe. If it asks for money, a password or a code, check with the sender another way first."
+  },
+  "scam_link_listed": {
+    "message": "It links to a site on a public danger list."
+  },
+  "scam_link_lookalike": {
+    "message": "It links to an address that imitates a well-known one."
+  },
+  "scam_link_mismatch": {
+    "message": "A link shows one address but goes to another."
+  },
+  "scam_link_number": {
+    "message": "It links to a bare number instead of a name. Real companies don't do that."
+  },
+  "scam_link_hidden_host": {
+    "message": "A link hides its real address behind an @ sign."
+  },
+  "scam_link_shortened": {
+    "message": "It uses a shortened link, which hides where it goes."
+  },
+  "scam_sender_brand": {
+    "message": "The sender uses a company's name, but writes from an address that isn't theirs."
+  },
+  "scam_sender_forged": {
+    "message": "Your mail provider couldn't confirm that the sender is who they say."
+  },
+  "scam_reply_elsewhere": {
+    "message": "Replies would go to a different address than the sender's."
+  },
+  "scam_file_program": {
+    "message": "The attachment is a program, not a document."
+  },
+  "scam_file_double": {
+    "message": "The attachment is a program dressed up as a document."
+  },
+  "scam_file_page": {
+    "message": "The attachment is a web page. Fake sign-in pages are often sent this way."
+  },
+  "scam_asks_code": {
+    "message": "It asks for a password or a code. Nobody honest needs those from you."
+  },
+  "scam_asks_seed": {
+    "message": "It asks for a wallet's recovery phrase or key. Whoever has it can take everything in the wallet."
+  },
+  "scam_asks_gift_card": {
+    "message": "It asks for gift cards. No real company or office takes payment that way."
+  },
+  "scam_asks_crypto": {
+    "message": "It asks for a payment in crypto, which can't be reversed."
+  },
+  "scam_asks_remote": {
+    "message": "It asks you to install a tool that lets someone else control your computer."
+  },
+  "scam_asks_bank_change": {
+    "message": "It gives new bank details. Call a number you already have before you pay."
+  },
+  "scam_family_new_number": {
+    "message": "It claims to be family with a new or broken phone. Call their old number first."
+  },
+  "scam_parcel_fee": {
+    "message": "It asks for a fee or details for a parcel. Look the parcel up on the carrier's own site."
+  },
+  "scam_prize": {
+    "message": "It says you've won something."
+  },
+  "scam_easy_job": {
+    "message": "It offers easy money for simple work."
+  },
+  "scam_sure_investment": {
+    "message": "It promises a sure profit. No real investment can."
+  },
+  "scam_fake_support": {
+    "message": "It says your computer has a problem and gives a number to call. Real warnings never do that."
+  },
+  "scam_extortion": {
+    "message": "It threatens to share videos or data unless you pay. These are nearly always sent in bulk, with nothing behind them."
+  },
+  "scam_account_threat": {
+    "message": "It threatens to close an account or take legal action."
+  },
+  "scam_rush": {
+    "message": "It pushes you to act quickly."
+  },
+  "scam_keep_secret": {
+    "message": "It asks you not to tell anyone."
+  },
+  "badge_phishing": {
+    "message": "Dangerous: steals passwords"
+  },
+  "badge_malware": {
+    "message": "Dangerous: harmful downloads"
+  },
+  "badge_scam": {
+    "message": "Dangerous: known scam"
+  },
+  "badge_lookalike": {
+    "message": "Not the real $1"
+  },
+  "badge_official": {
+    "message": "The real $1"
+  },
+  "hint_title": {
+    "message": "First time signing in here"
+  },
+  "hint_before": {
+    "message": "This page belongs to"
+  },
+  "hint_after": {
+    "message": "If that's not the site you meant, close it."
+  },
+  "hint_fine": {
+    "message": "It's right"
+  },
+  "hint_never": {
+    "message": "Don't show these"
+  }
+}

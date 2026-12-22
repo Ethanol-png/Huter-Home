@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hüter Guard</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"></div>
+      <a class="link" href="options.html" target="_blank" data-t="settings"></a>
+    </header>
+    <main>
+      <section class="page" aria-live="polite">
+        <div class="status" id="shape"></div>
+        <div>
+          <h1 id="title"></h1>
+          <p class="address" id="address"></p>
+        </div>
+        <p class="note" id="note"></p>
+        <ul class="signs" id="signs" hidden></ul>
+        <button class="link" id="undo" type="button" hidden data-t="popup_undo_allow"></button>
+      </section>
+      <section class="site" id="site" hidden>
+        <label class="switch">
+          <strong data-t="popup_trackers"></strong>
+          <small id="tracker-count"></small>
+          <input type="checkbox" id="trackers" role="switch" />
+        </label>
+      </section>
+      <a class="button primary" href="check.html" target="_blank" data-t="popup_check"></a>
+    </main>
+    <footer id="footer"></footer>
+  </body>
+</html>

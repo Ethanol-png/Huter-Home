@@ -1,0 +1,4 @@
+[
+  {"id":2,"priority":1,"action":{"type":"block"},"condition":{"urlFilter":"||malware.test^","resourceTypes":["main_frame"]}},
+  {"id":3,"priority":1,"action":{"type":"block"},"condition":{"urlFilter":"||hosting.test/bad/page^","resourceTypes":["main_frame"]}}
+]
