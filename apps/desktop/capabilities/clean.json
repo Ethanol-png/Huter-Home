@@ -7,6 +7,7 @@
   ],
   "permissions": [
     "allow-apps-installed",
+    "allow-apps-unused",
     "allow-app-uninstall",
     "allow-app-is-installed",
     "allow-app-leftovers",

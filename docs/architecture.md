@@ -72,6 +72,21 @@ with its own copy when the stick is plugged in.
 `web/desktop-ui/src/lib/encryption/EncryptionPicker.svelte` has the two menus. Use
 it for anything else that encrypts.
 
+## The scanner
+
+`hu-scan` walks folders, compares fingerprints, and sends the bytes of each file to
+`hu-scan-worker`, a separate process that gave up its rights before it read anything.
+The worker matches YARA rules and answers with their names. It never learns a file's
+name. If a file makes it crash or hang, that file is reported as not checked and a new
+worker takes over.
+
+Files the person picks go to `hu-quarantine`, which stores them encrypted and can put
+them back. Both run as the signed-in user.
+
+`apps/hu-rules` builds the threat data from the sources in `rules/`. It is a tool for
+maintainers and isn't part of the app. `docs/adr/0004-threat-data.md` says which sources
+are used, and why others aren't.
+
 ## Backups and the shredder
 
 A backup is an encrypted drive with a fixed layout inside, so it opens the same way.

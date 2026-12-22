@@ -1,0 +1,38 @@
+[package]
+name = "hu-scan-worker"
+description = "Matches rules against file contents in a process without rights, so that a hostile file can't harm the PC"
+version.workspace = true
+edition.workspace = true
+# yara-x needs it. The libraries in `crates/` stay on the workspace's version.
+rust-version = "1.95"
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+hu-scan = { path = "../../crates/hu-scan" }
+thiserror.workspace = true
+yara-x = "1.25.0"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_JobObjects",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+landlock = "0.4.8"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

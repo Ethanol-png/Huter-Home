@@ -16,6 +16,7 @@ import type { History } from '../bindings/pc/History';
 import type { DuplicateChoice } from '../bindings/pc/DuplicateChoice';
 import type { Duplicates } from '../bindings/pc/Duplicates';
 import type { InstalledApp } from '../bindings/pc/InstalledApp';
+import type { UnusedSearch } from '../bindings/pc/UnusedSearch';
 import type { JunkChoice } from '../bindings/pc/JunkChoice';
 import type { JunkFound } from '../bindings/pc/JunkFound';
 import type { JunkLine } from '../bindings/pc/JunkLine';
@@ -67,6 +68,8 @@ export interface PcApi {
   diskMap(place: string, report: Report): Promise<MapFolder[]>;
 
   appsInstalled(): Promise<InstalledApp[]>;
+  /** Program folders nothing seems to use. Only looks. */
+  appsUnused(): Promise<UnusedSearch>;
   /** Starts the app's own uninstaller. The next three are about the app this was last called for. */
   appUninstall(id: string): Promise<void>;
   appIsInstalled(): Promise<boolean>;
@@ -128,6 +131,7 @@ const app: PcApi = {
   diskMap: (place, report) => invoke('disk_map', { place, progress: channel(report) }),
 
   appsInstalled: () => invoke('apps_installed'),
+  appsUnused: () => invoke('apps_unused'),
   appUninstall: (id) => invoke('app_uninstall', { id }),
   appIsInstalled: () => invoke('app_is_installed'),
   appLeftovers: (report) => invoke('app_leftovers', { progress: channel(report) }),
