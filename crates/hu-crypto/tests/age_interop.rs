@@ -1,6 +1,8 @@
 //! Post-quantum keys are plain `age` keys. These files were made with the
 //! official `age` 1.3.2 command line tool, not with this crate.
 
+#![allow(clippy::unwrap_used)] // Helpers in test files aren't recognised as tests.
+
 use hu_crypto::{Key32, pq::KeyPair};
 
 #[test]

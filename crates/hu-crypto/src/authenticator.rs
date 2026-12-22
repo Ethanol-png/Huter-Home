@@ -17,7 +17,10 @@
 //! that PC and knows the password. It doesn't stop malware running there.
 
 use data_encoding::BASE32_NOPAD;
-use qrcode::{EcLevel, QrCode, render::svg};
+use qrcode::{
+    EcLevel, QrCode,
+    render::{svg, unicode},
+};
 use totp_rs::{Builder, Secret, Totp};
 use zeroize::Zeroizing;
 
@@ -181,6 +184,20 @@ impl PendingSetup {
         let code = QrCode::with_error_correction_level(link.as_bytes(), EcLevel::M)
             .expect("the link is far below a QR code's limit");
         Zeroizing::new(code.render::<svg::Color<'_>>().min_dimensions(240, 240).build())
+    }
+
+    /// The same QR code drawn with block characters, for a terminal.
+    pub fn qr_text(&self) -> Zeroizing<String> {
+        let link = self.link();
+        let code = QrCode::with_error_correction_level(link.as_bytes(), EcLevel::L)
+            .expect("the link is far below a QR code's limit");
+        // Inverted, so that it scans on the usual dark terminal.
+        Zeroizing::new(
+            code.render::<unicode::Dense1x2>()
+                .dark_color(unicode::Dense1x2::Light)
+                .light_color(unicode::Dense1x2::Dark)
+                .build(),
+        )
     }
 
     /// The setup key, to type into the app when scanning isn't possible.

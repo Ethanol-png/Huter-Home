@@ -1,6 +1,8 @@
 //! Whole-drive tests. Everything happens in temporary folders; no test ever
 //! touches a real drive.
 
+#![allow(clippy::unwrap_used)] // Helpers in test files aren't recognised as tests.
+
 use std::{
     collections::BTreeMap,
     fs,

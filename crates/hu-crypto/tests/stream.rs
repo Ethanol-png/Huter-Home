@@ -1,5 +1,7 @@
 //! Round trips and tampering for the file encryption, on every cipher.
 
+#![allow(clippy::unwrap_used)] // Helpers in test files aren't recognised as tests.
+
 use std::io::{Read, Write};
 
 use hu_crypto::{
