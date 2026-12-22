@@ -1,0 +1,32 @@
+{
+  "name": "@huter/extension",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "lists": "node scripts/fetch-lists.ts",
+    "build": "node scripts/build.ts --lists sample",
+    "build:release": "node scripts/build.ts --lists cache",
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/unit/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "test:firefox": "node --test test/firefox/firefox.test.ts",
+    "lint:firefox": "pnpm dlx addons-linter@10.18.0 dist/firefox --warnings-as-errors"
+  },
+  "dependencies": {
+    "@duckduckgo/autoconsent": "19.5.0",
+    "@huter/design-system": "workspace:*",
+    "postal-mime": "4.2.2",
+    "punycode": "2.3.1",
+    "tldts": "7.6.10"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.19.1",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

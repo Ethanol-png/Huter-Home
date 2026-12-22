@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Hüter Guard</title>
+    <link rel="stylesheet" href="blocked.css" />
+    <script type="module" src="blocked.js"></script>
+  </head>
+  <body>
+    <header class="brand"></header>
+    <main>
+      <div class="status" id="shape"></div>
+      <h1 id="title"></h1>
+      <p class="address" id="address"></p>
+
+      <h2 data-t="what_this_means"></h2>
+      <p id="means"></p>
+      <h2 data-t="what_we_did"></h2>
+      <p id="did"></p>
+
+      <div class="actions">
+        <a class="button primary" id="official" hidden></a>
+        <button class="button" id="back" type="button" data-t="go_back"></button>
+      </div>
+
+      <details>
+        <summary data-t="wrong_summary"></summary>
+        <p id="wrong"></p>
+        <label class="report">
+          <input type="checkbox" id="report" />
+          <span data-t="wrong_report"></span>
+        </label>
+        <button class="button" id="fine" type="button" data-t="site_is_fine"></button>
+      </details>
+    </main>
+    <footer id="footer"></footer>
+  </body>
+</html>

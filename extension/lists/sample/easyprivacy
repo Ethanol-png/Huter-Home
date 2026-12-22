@@ -1,0 +1,6 @@
+[Adblock Plus 2.0]
+! A few lines in the format of EasyPrivacy, for tests and development builds.
+||tracker.test^
+||analytics.test^$third-party
+/collect-stats.js?$script
+@@||tracker.test/needed.js$script,domain=shop.test
