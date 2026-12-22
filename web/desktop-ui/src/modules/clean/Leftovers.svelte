@@ -5,7 +5,7 @@
   import type { LeftoversFound } from '../../lib/bindings/pc/LeftoversFound';
   import { files, number, size } from '../../lib/pc/words';
   import ActionBar from './ActionBar.svelte';
-  import { apps } from './apps.svelte';
+  import { apps } from './uninstall.svelte';
   import FileName from './FileName.svelte';
   import Tick from './Tick.svelte';
 

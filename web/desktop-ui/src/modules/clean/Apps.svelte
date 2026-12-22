@@ -3,7 +3,7 @@
 
   import { href } from '../../lib/route.svelte';
   import AppList from './AppList.svelte';
-  import { apps } from './apps.svelte';
+  import { apps } from './uninstall.svelte';
   import Done from './Done.svelte';
   import Leftovers from './Leftovers.svelte';
   import Working from './Working.svelte';

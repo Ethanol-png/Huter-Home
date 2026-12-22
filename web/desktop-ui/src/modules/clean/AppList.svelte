@@ -4,7 +4,7 @@
 
   import type { InstalledApp } from '../../lib/bindings/pc/InstalledApp';
   import { date, size } from '../../lib/pc/words';
-  import { apps } from './apps.svelte';
+  import { apps } from './uninstall.svelte';
   import Confirm from './Confirm.svelte';
 
   onMount(apps.load);
