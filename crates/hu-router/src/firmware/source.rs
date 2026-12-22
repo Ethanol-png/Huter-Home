@@ -8,8 +8,8 @@ use std::time::Duration;
 use serde::Deserialize;
 use time::OffsetDateTime;
 
+use super::TrustedKey;
 use super::release::{Checksums, Release, ReleaseError, Title};
-use super::signature::TrustedKey;
 
 /// The lists of the biggest folders are well under this.
 const MAX_LIST: u64 = 16 * 1024 * 1024;

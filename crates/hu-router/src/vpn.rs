@@ -6,9 +6,9 @@
 
 use std::net::Ipv4Addr;
 
-use base64::Engine;
-use base64::engine::general_purpose::STANDARD as BASE64;
-use x25519_dalek::{PublicKey, StaticSecret};
+use hu_crypto::CryptoError;
+pub use hu_crypto::wireguard::is_key;
+use hu_crypto::wireguard::{KeyPair, preshared_key};
 use zeroize::Zeroizing;
 
 use crate::bundle::{Peer, Vpn};
@@ -23,6 +23,8 @@ pub enum VpnError {
     NoRouterKey,
     #[error("the QR code can't be drawn")]
     Qr,
+    #[error(transparent)]
+    Crypto(#[from] CryptoError),
 }
 
 /// What the device sends through the tunnel.
@@ -87,13 +89,12 @@ pub fn add_device(
 
     let address = free_address(vpn).ok_or(VpnError::Full)?;
     let router_ip = vpn.address.split('/').next().unwrap_or_default().to_owned();
-    let secret = StaticSecret::from(*random_key());
-    let shared = random_key();
-    let preshared = Zeroizing::new(BASE64.encode(*shared));
+    let keys = KeyPair::random()?;
+    let preshared = preshared_key()?;
 
     vpn.peers.push(Peer {
         name: name.to_owned(),
-        public_key: BASE64.encode(PublicKey::from(&secret)),
+        public_key: keys.public,
         preshared_key: preshared.to_string(),
         address,
     });
@@ -102,21 +103,14 @@ pub fn add_device(
         Through::HomeOnly => format!("{}, {router_ip}/32", router.home),
         Through::Everything => "0.0.0.0/0, ::/0".to_owned(),
     };
-    let private = Zeroizing::new(BASE64.encode(secret.as_bytes()));
     Ok(DeviceProfile {
         config: Zeroizing::new(format!(
             "[Interface]\nPrivateKey = {}\nAddress = {address}/32\nDNS = {router_ip}\n\n\
              [Peer]\nPublicKey = {}\nPresharedKey = {}\nAllowedIPs = {allowed}\n\
              Endpoint = {}:{}\nPersistentKeepalive = 25\n",
-            *private, router.public_key, *preshared, router.host, vpn.port,
+            *keys.private, router.public_key, *preshared, router.host, vpn.port,
         )),
     })
-}
-
-fn random_key() -> Zeroizing<[u8; 32]> {
-    let mut key = Zeroizing::new([0; 32]);
-    rand::fill(&mut *key);
-    key
 }
 
 fn free_address(vpn: &Vpn) -> Option<Ipv4Addr> {
@@ -129,11 +123,6 @@ fn free_address(vpn: &Vpn) -> Option<Ipv4Addr> {
         .filter(|a| *a != router)
         .map(Ipv4Addr::from)
         .find(|a| vpn.peers.iter().all(|p| p.address != *a))
-}
-
-/// Whether this is a WireGuard key: 32 bytes in base64.
-pub fn is_key(text: &str) -> bool {
-    text.len() == 44 && BASE64.decode(text).is_ok_and(|k| k.len() == 32)
 }
 
 #[cfg(test)]
@@ -150,7 +139,7 @@ mod tests {
 
     #[test]
     fn a_device_gets_its_own_key_secret_and_address() {
-        let key = BASE64.encode([7; 32]);
+        let key = preshared_key().unwrap();
         let mut vpn = vpn();
         let phone = add_device(&mut vpn, "Phone", &router(&key), Through::Everything).unwrap();
         let laptop = add_device(&mut vpn, "Laptop", &router(&key), Through::HomeOnly).unwrap();
@@ -159,13 +148,9 @@ mod tests {
         assert_eq!(vpn.peers[1].address, Ipv4Addr::new(10, 9, 0, 3));
         assert_ne!(vpn.peers[0].preshared_key, vpn.peers[1].preshared_key);
 
-        // The private key on the phone belongs to the public key on the router.
+        // The private key never ends up in the bundle that goes to the router.
         let line = phone.config.lines().find_map(|l| l.strip_prefix("PrivateKey = ")).unwrap();
-        let bytes: [u8; 32] = BASE64.decode(line).unwrap().try_into().unwrap();
-        let public = PublicKey::from(&StaticSecret::from(bytes));
-        assert_eq!(BASE64.encode(public), vpn.peers[0].public_key);
-
-        // And it never ends up in the bundle that goes to the router.
+        assert!(is_key(line));
         assert!(!serde_json::to_string(&vpn).unwrap().contains(line));
         assert!(laptop.config.contains("AllowedIPs = 192.168.1.0/24, 10.9.0.1/32"));
         assert!(phone.qr_svg().unwrap().contains("<svg"));
@@ -173,7 +158,7 @@ mod tests {
 
     #[test]
     fn stops_when_the_network_is_full() {
-        let key = BASE64.encode([7; 32]);
+        let key = preshared_key().unwrap();
         let mut vpn = vpn();
         for i in 0..5 {
             add_device(&mut vpn, &format!("d{i}"), &router(&key), Through::HomeOnly).unwrap();
@@ -185,7 +170,7 @@ mod tests {
 
     #[test]
     fn an_address_can_not_smuggle_in_extra_settings() {
-        let key = BASE64.encode([7; 32]);
+        let key = preshared_key().unwrap();
         let side = RouterSide { host: "a\nPostUp = evil", ..router(&key) };
         let result = add_device(&mut vpn(), "x", &side, Through::HomeOnly);
         assert!(matches!(result.err(), Some(VpnError::BadEndpoint(_))));

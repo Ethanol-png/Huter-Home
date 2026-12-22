@@ -13,10 +13,12 @@ pub mod cipher;
 mod error;
 pub mod kdf;
 pub mod keys;
+pub mod login;
 pub mod password;
 pub mod pq;
 pub mod recovery;
 pub mod stream;
+pub mod wireguard;
 pub mod wrap;
 
 pub use cipher::Cipher;

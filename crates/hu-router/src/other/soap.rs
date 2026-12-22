@@ -6,7 +6,8 @@ use std::io::Read;
 use std::net::IpAddr;
 use std::time::Duration;
 
-use md5::{Digest, Md5};
+use hu_crypto::keys::random_array;
+use hu_crypto::login::digest_login_md5 as md5;
 use reqwest::blocking::{Client, ClientBuilder};
 use reqwest::{StatusCode, Url};
 
@@ -32,6 +33,8 @@ pub enum SoapError {
     /// standard.
     #[error("the router said no (code {code})")]
     Refused { code: u32 },
+    #[error(transparent)]
+    Crypto(#[from] hu_crypto::CryptoError),
 }
 
 #[derive(Debug, Clone)]
@@ -149,7 +152,7 @@ impl Device {
                 .filter_map(|v| v.to_str().ok())
                 .find_map(Challenge::parse)
                 .ok_or(SoapError::Unreadable)?;
-            let nonce: [u8; 8] = rand::random();
+            let nonce: [u8; 8] = random_array()?;
             let header = challenge.answer(login, "POST", service.control.path(), &hex(&nonce));
             answer = send(Some(header))?;
             // One try. Routers lock people out after a few wrong passwords.
@@ -278,22 +281,21 @@ impl Challenge {
     }
 
     fn answer(&self, login: &Login, method: &str, path: &str, cnonce: &str) -> String {
-        let md5 = |text: String| hex(&Md5::digest(text));
         let user = login.username.replace(['"', '\\'], "");
-        let who = md5(format!("{user}:{}:{}", self.realm, *login.password));
-        let what = md5(format!("{method}:{path}"));
+        let who = md5(&format!("{user}:{}:{}", self.realm, *login.password));
+        let what = md5(&format!("{method}:{path}"));
         let mut header = format!(
             "Digest username=\"{user}\", realm=\"{}\", nonce=\"{}\", uri=\"{path}\", ",
             self.realm, self.nonce
         );
         if self.qop {
-            let proof = md5(format!("{who}:{}:00000001:{cnonce}:auth:{what}", self.nonce));
+            let proof = md5(&format!("{who}:{}:00000001:{cnonce}:auth:{what}", self.nonce));
             let _ = write!(
                 header,
                 "qop=auth, nc=00000001, cnonce=\"{cnonce}\", response=\"{proof}\", algorithm=MD5"
             );
         } else {
-            let proof = md5(format!("{who}:{}:{what}", self.nonce));
+            let proof = md5(&format!("{who}:{}:{what}", self.nonce));
             let _ = write!(header, "response=\"{proof}\", algorithm=MD5");
         }
         if let Some(opaque) = &self.opaque {

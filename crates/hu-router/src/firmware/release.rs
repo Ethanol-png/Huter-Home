@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use time::OffsetDateTime;
 
-use super::signature::{SignatureError, TrustedKey};
+use super::{SignatureError, TrustedKey};
 use crate::device::RouterIdentity;
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]

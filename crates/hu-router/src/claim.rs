@@ -6,9 +6,10 @@
 
 use std::time::{Duration, Instant};
 
+use hu_crypto::keys::random_array;
+use hu_crypto::{CryptoError, login};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sha_crypt::{PasswordHasher, ShaCrypt};
 use zeroize::Zeroizing;
 
 use crate::agent::{Agent, AgentError, Info};
@@ -26,6 +27,8 @@ pub enum ClaimError {
     Client(#[from] ClientError),
     #[error(transparent)]
     Agent(#[from] AgentError),
+    #[error(transparent)]
+    Crypto(#[from] CryptoError),
     #[error("a router password needs at least {MIN_PASSWORD} characters")]
     ShortPassword,
     #[error("this router has no password yet; choose one")]
@@ -239,22 +242,9 @@ pub fn pair(root: &Client, label: &str) -> Result<Pairing, ClaimError> {
         #[serde(default)]
         paired: bool,
     }
-    let id: [u8; 4] = rand::random();
-    let username = format!("hueter-{:08x}", u32::from_be_bytes(id));
-    let mut secret = Zeroizing::new([0u8; 32]);
-    rand::fill(&mut *secret);
-    let password = {
-        use base64::Engine;
-        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(*secret)
-    };
-    // The secret is random and long, so the hash doesn't need to be slow. The
-    // router's small processor computes it at every login.
-    let params = sha_crypt::Params::new(1000).map_err(|_| ClaimError::PairingRefused)?;
-    let hash = ShaCrypt::new(sha_crypt::Algorithm::Sha512Crypt, params)
-        // 12 bytes become the 16 characters that this format uses.
-        .hash_password_with_salt(password.as_bytes(), &rand::random::<[u8; 12]>())
-        .map_err(|_| ClaimError::PairingRefused)?
-        .to_string();
+    let username = format!("hueter-{:08x}", u32::from_be_bytes(random_array()?));
+    let secret = login::random_secret()?;
+    let hash = login::hash_random_secret(&secret)?;
 
     let label: String = label.chars().filter(|c| !c.is_control()).take(20).collect();
     let args = json!({ "username": username, "password_hash": hash, "label": label });
@@ -263,7 +253,11 @@ pub fn pair(root: &Client, label: &str) -> Result<Pairing, ClaimError> {
     if !reply.paired {
         return Err(ClaimError::PairingRefused);
     }
-    Ok(Pairing { address: root.address(), fingerprint, login: Login::new(username, password) })
+    Ok(Pairing {
+        address: root.address(),
+        fingerprint,
+        login: Login::new(username, secret.as_str()),
+    })
 }
 
 /// Compares `25.12.7` with `(25, 12)`. Snapshots are always new enough.

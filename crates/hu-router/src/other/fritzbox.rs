@@ -133,7 +133,7 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU32, Ordering};
 
-    use md5::{Digest, Md5};
+    use hu_crypto::login::digest_login_md5;
 
     const SERVICES: [&str; 5] = [
         "DeviceInfo:1",
@@ -254,8 +254,7 @@ mod tests {
 
         assert!(encrypted, "asked for {action} without encryption");
         let path = head.split(' ').nth(1).unwrap();
-        let hash =
-            |t: String| -> String { Md5::digest(t).iter().map(|b| format!("{b:02x}")).collect() };
+        let hash = |t: String| digest_login_md5(&t);
         let sent = head.lines().find(|l| l.to_ascii_lowercase().starts_with("authorization:"));
         let Some(sent) = sent else {
             let ask = "www-authenticate: Digest realm=\"HTTPS Access\",nonce=\"4F1D\",\

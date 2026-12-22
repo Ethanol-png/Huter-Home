@@ -6,9 +6,12 @@
 //! else, too old, or expired. [`VerifiedManifest::check_file`] then checks each
 //! file. Downloading is somebody else's job: this crate has no network access.
 //!
+//! [`openwrt`] does the same for the signature on OpenWrt's own releases.
+//!
 //! If anything is wrong, the answer is an error and the installed version stays.
 
 mod manifest;
+pub mod openwrt;
 mod verify;
 
 pub use manifest::{FileEntry, Kind, Manifest};

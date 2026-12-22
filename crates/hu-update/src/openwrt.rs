@@ -148,8 +148,8 @@ mod tests {
     use std::io::Read;
 
     // The real files from downloads.openwrt.org/releases/25.12.7/targets/x86/64.
-    const SUMS: &[u8] = include_bytes!("../../tests/data/openwrt-25.12.7-x86-64.sha256sums.gz");
-    const SIGNATURE: &str = include_str!("../../tests/data/openwrt-25.12.7-x86-64.sha256sums.asc");
+    const SUMS: &[u8] = include_bytes!("../tests/data/openwrt-25.12.7-x86-64.sha256sums.gz");
+    const SIGNATURE: &str = include_str!("../tests/data/openwrt-25.12.7-x86-64.sha256sums.asc");
 
     fn sums() -> Vec<u8> {
         let mut out = Vec::new();
