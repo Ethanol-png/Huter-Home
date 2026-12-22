@@ -15,7 +15,7 @@ import { pc, type PcApi, type Report } from '../../lib/pc/api';
 import { job } from './job.svelte';
 
 /** Look, choose, move away: the steps the first three parts share. */
-abstract class Search<Found> {
+export abstract class Search<Found> {
   found = $state.raw<Found | null>(null);
   moved = $state.raw<MovedView | null>(null);
   error = $state<string | null>(null);

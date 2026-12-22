@@ -4,6 +4,8 @@ use hu_backup::record::LastBackupCheck;
 use hu_checkup::Browsers;
 use hu_cleaner::Locations;
 use hu_core::{Check, Finding, run_checks};
+use hu_sysinfo::battery::BatteryCheck;
+use hu_sysinfo::devices::DevicesCheck;
 use hu_sysinfo::drives::{DriveHealthCheck, FreeSpaceCheck};
 use hu_sysinfo::speed::history::SpeedCheck;
 use hu_sysinfo::startup::{StartupCheck, list_this_pc};
@@ -29,7 +31,11 @@ impl Checks {
             });
         let mut checks = hu_checkup::checks(&probe, browsers);
         checks.push(Box::new(DriveHealthCheck(Arc::clone(&probe))));
-        checks.push(Box::new(FreeSpaceCheck(probe)));
+        checks.push(Box::new(FreeSpaceCheck(Arc::clone(&probe))));
+        checks.push(Box::new(DevicesCheck(Arc::clone(&probe))));
+        if !matches!(probe.battery(), Ok(None)) {
+            checks.push(Box::new(BatteryCheck(probe)));
+        }
         checks.push(Box::new(StartupCheck(list_this_pc)));
         checks.extend(folders::speed_history().map(|h| Box::new(SpeedCheck(h)) as Box<dyn Check>));
         // The overview covers Windows only so far, and says Unknown elsewhere.

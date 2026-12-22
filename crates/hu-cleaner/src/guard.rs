@@ -123,6 +123,8 @@ pub struct Guard {
     /// Off limits for files the user picked, on top of `protected`. The junk
     /// rules have narrow, named exceptions in here.
     system: Vec<PathBuf>,
+    /// Where the user's apps keep their files.
+    app_data: Vec<PathBuf>,
 }
 
 impl Guard {
@@ -162,6 +164,7 @@ impl Guard {
             protected: resolve(protected),
             personal: resolve(locations.personal.clone()),
             system: resolve(system),
+            app_data: resolve(locations.app_data()),
         }
     }
 
@@ -207,14 +210,7 @@ impl Guard {
         if self.is_off_limits_for_rules(path) || has_protected_name(path) {
             return Err(SkipReason::Protected);
         }
-        let mut parent = folder.0.clone();
-        for part in below.parent().into_iter().flatten() {
-            parent.push(part);
-            let found = fs::symlink_metadata(&parent)?;
-            if os::is_link(&found) || !found.is_dir() {
-                return Err(SkipReason::Link);
-            }
-        }
+        only_real_folders_between(folder, below)?;
         checked_file(path.to_owned())
     }
 
@@ -236,11 +232,63 @@ impl Guard {
         checked_file(path)
     }
 
+    /// Checks a folder that an uninstalled app left behind. Such folders lie
+    /// below the user's own app data, next to those of every other app, so the
+    /// shared ones are refused by name.
+    pub fn check_left_behind(&self, folder: &Path) -> Result<CheckedFolder, SkipReason> {
+        if !folder.is_absolute() || !is_plain_after_root(folder) {
+            return Err(SkipReason::NotAllowed);
+        }
+        let found = fs::symlink_metadata(folder)?;
+        if os::is_link(&found) {
+            return Err(SkipReason::Link);
+        }
+        if !found.is_dir() {
+            return Err(SkipReason::NotAllowed);
+        }
+        let path = fs::canonicalize(folder)?;
+        let below = self
+            .app_data
+            .iter()
+            .find_map(|base| below(&path, base))
+            .filter(|below| !below.is_empty())
+            .ok_or(SkipReason::NotAllowed)?;
+        let shared = |name: &str, list: &[&str]| list.iter().any(|s| s.eq_ignore_ascii_case(name));
+        let is_shared = shared(&below[0], SHARED_WITH_EVERYTHING_BELOW)
+            || (below.len() == 1 && shared(&below[0], SHARED));
+        let holds_others =
+            self.protected.iter().chain(&self.personal).any(|other| is_within(other, &path));
+        if is_shared || holds_others || self.is_off_limits_for_rules(&path) {
+            return Err(SkipReason::Protected);
+        }
+        Ok(CheckedFolder(path))
+    }
+
+    /// Checks one file of a folder that [`Self::check_left_behind`] accepted.
+    pub(crate) fn check_file_left_behind(
+        &self,
+        folder: &CheckedFolder,
+        path: &Path,
+    ) -> Result<CheckedFile, SkipReason> {
+        let below = path.strip_prefix(&folder.0).map_err(|_| SkipReason::NotAllowed)?;
+        if !is_plain(below) {
+            return Err(SkipReason::NotAllowed);
+        }
+        if has_protected_name(path) {
+            return Err(SkipReason::Protected);
+        }
+        only_real_folders_between(folder, below)?;
+        checked_file(path.to_owned())
+    }
+
+    /// Whether a scan of the user's files should stay out of this folder.
+    pub fn is_system_folder(&self, path: &Path) -> bool {
+        self.is_protected(path) || self.system.iter().any(|folder| is_within(path, folder))
+    }
+
     /// Whether a search for duplicates should stay out of this folder.
     pub fn is_not_for_users(&self, path: &Path) -> bool {
-        self.is_protected(path)
-            || self.system.iter().any(|folder| is_within(path, folder))
-            || is_encrypted_drive(path)
+        self.is_system_folder(path) || is_encrypted_drive(path)
     }
 
     fn is_off_limits_for_rules(&self, path: &Path) -> bool {
@@ -252,7 +300,47 @@ impl Guard {
     }
 }
 
-fn checked_file(path: PathBuf) -> Result<CheckedFile, SkipReason> {
+/// Folders in the user's app data that Windows and many apps share. Nothing
+/// below them belongs to one app alone.
+const SHARED_WITH_EVERYTHING_BELOW: &[&str] = &[
+    "Microsoft",
+    "Windows",
+    "Packages",
+    "Temp",
+    "ConnectedDevicesPlatform",
+    "VirtualStore",
+    "Application Data",
+    "History",
+    "Temporary Internet Files",
+];
+
+/// Only shared themselves. Each folder inside belongs to one app.
+const SHARED: &[&str] =
+    &["Programs", "CrashDumps", "D3DSCache", "Comms", "Publishers", "Package Cache", "cache"];
+
+/// The names between `base` and `path`, or `None` if `path` lies elsewhere.
+fn below(path: &Path, base: &Path) -> Option<Vec<String>> {
+    is_within(path, base).then(|| {
+        path.components()
+            .skip(base.components().count())
+            .map(|part| part.as_os_str().to_string_lossy().into_owned())
+            .collect()
+    })
+}
+
+fn only_real_folders_between(folder: &CheckedFolder, below: &Path) -> Result<(), SkipReason> {
+    let mut parent = folder.0.clone();
+    for part in below.parent().into_iter().flatten() {
+        parent.push(part);
+        let found = fs::symlink_metadata(&parent)?;
+        if os::is_link(&found) || !found.is_dir() {
+            return Err(SkipReason::Link);
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn checked_file(path: PathBuf) -> Result<CheckedFile, SkipReason> {
     let found = fs::symlink_metadata(&path)?;
     if os::is_cloud_only(&found) {
         return Err(SkipReason::CloudOnly);

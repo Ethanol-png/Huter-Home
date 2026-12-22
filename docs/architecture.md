@@ -11,6 +11,9 @@ crates/hu-backup        encrypted backups, kept in an encrypted drive
 crates/hu-shred         the file shredder
 apps/hu-drive-cli       encrypted drives and backups on the command line
 apps/drive-unlock       opens a drive on PCs without Hüter; lies on the stick
+crates/hu-router        talks to the router: firmware, settings, open ports
+apps/router-cli         the same on the command line
+router/                 what runs on an OpenWrt router
 web/design-system       colours, type, icons, components
 docs/copy               every sentence shown about a finding
 docs/formats            JSON Schemas and file formats
@@ -81,7 +84,10 @@ In a plain browser the screens show made-up results, and the title bar says
 
 ## Network calls
 
-None yet. Each one is added to this table with its reason before it ships.
+Each one is added to this table with its reason before it ships.
 
 | Where to | What is sent | Why | When |
 | --- | --- | --- | --- |
+| `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
+| The router at home | The login and the settings | To show and change its settings | When the person opens or uses the router screen |
+| Everybody at home (`239.255.255.250`) | "Which router offers UPnP?" | To list ports that devices have opened | When the person asks for it |

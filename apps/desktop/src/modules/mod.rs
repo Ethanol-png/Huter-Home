@@ -1,6 +1,7 @@
 //! One file per module, holding the commands its screen calls. Keep them thin:
 //! the work belongs in the module's own crate.
 
+pub mod apps;
 pub mod backup;
 pub mod clean;
 pub mod drive;
@@ -10,4 +11,5 @@ pub mod protect;
 pub mod shred;
 pub mod speed;
 pub mod startup;
+pub mod this_pc;
 pub mod undo;
