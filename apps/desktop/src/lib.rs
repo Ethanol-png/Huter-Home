@@ -20,9 +20,19 @@ include!("commands.rs");
 
 /// Registers everything the app needs. Tests use it with Tauri's mock runtime.
 pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    configure_with(builder, modules::backup::record_file())
+}
+
+/// The same, with the backup record somewhere else. Tests use a temporary
+/// folder, so that they never touch the record of the PC they run on.
+pub fn configure_with<R: tauri::Runtime>(
+    builder: tauri::Builder<R>,
+    backup_record: Option<std::path::PathBuf>,
+) -> tauri::Builder<R> {
     builder
         .manage(checks::Checks::all())
         .manage(modules::drive::Drives::default())
+        .manage(modules::backup::Backups::new(backup_record))
         .invoke_handler(command_handler())
 }
 

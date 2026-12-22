@@ -1,6 +1,9 @@
 use std::sync::Arc;
 
+use hu_backup::record::LastBackupCheck;
 use hu_core::{Check, Finding, run_checks};
+
+use crate::modules::backup;
 
 /// Every check the overview runs. A module adds its own in [`Checks::all`].
 #[derive(Clone, Default)]
@@ -11,10 +14,9 @@ impl Checks {
         Self(Arc::new(checks))
     }
 
-    /// The checks of the released app. While this is empty, the overview says
-    /// that nothing has been checked; it never makes up a result.
+    /// The checks of the released app.
     pub fn all() -> Self {
-        Self::new(Vec::new())
+        Self::new(vec![Box::new(LastBackupCheck { record: backup::record_file() })])
     }
 
     pub fn run(&self) -> Vec<Finding> {

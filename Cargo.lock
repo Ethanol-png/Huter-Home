@@ -3070,6 +3070,7 @@ name = "hu-backup"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "hu-core",
  "hu-vault",
  "proptest",
  "serde",
@@ -3171,6 +3172,9 @@ dependencies = [
 name = "huter-desktop"
 version = "0.1.0"
 dependencies = [
+ "dirs",
+ "gethostname",
+ "hu-backup",
  "hu-core",
  "hu-vault",
  "rfd",

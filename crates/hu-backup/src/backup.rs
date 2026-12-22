@@ -567,6 +567,49 @@ impl Backup {
     }
 }
 
+/// A file, or a folder with everything in it, as a list shows it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Row {
+    /// Its full name, with folders.
+    pub path: VaultPath,
+    /// Its own name.
+    pub name: String,
+    /// Whether it is a folder.
+    pub folder: bool,
+    /// Size in bytes. For a folder, everything in it.
+    pub size: u64,
+    /// Number of files in a folder and its folders. 1 for a file.
+    pub files: u64,
+}
+
+/// What is directly in a folder, or at the top (`None`). Folders come first.
+pub fn in_folder(entries: &[Entry], folder: Option<&VaultPath>) -> Vec<Row> {
+    let start = folder.map_or(0, |folder| folder.as_str().len() + 1);
+    let mut rows: BTreeMap<&str, Row> = BTreeMap::new();
+    for entry in entries {
+        let text = entry.path.as_str();
+        let inside = folder.is_none_or(|folder| entry.path.is_within(folder));
+        if !inside || text.len() <= start {
+            continue;
+        }
+        let name = text[start..].split('/').next().unwrap_or_default();
+        let deeper = text.len() > start + name.len();
+        let Ok(path) = VaultPath::new(&text[..start + name.len()]) else { continue };
+        let row = rows.entry(name).or_insert_with(|| Row {
+            path,
+            name: name.to_owned(),
+            folder: deeper || entry.folder,
+            size: 0,
+            files: 0,
+        });
+        row.size += entry.size;
+        row.files += u64::from(!entry.folder);
+    }
+    let mut rows: Vec<Row> = rows.into_values().collect();
+    rows.sort_by_key(|row| (!row.folder, row.name.to_lowercase()));
+    rows
+}
+
 #[derive(Default)]
 struct Plan {
     version: Version,
@@ -876,5 +919,44 @@ mod tests {
         let named = name_sources(&sources, &known);
         let names: Vec<_> = named.iter().map(|(s, _)| s.name.as_str()).collect();
         assert_eq!(names, ["documents (2)", "Documents", "Files"]);
+    }
+
+    #[test]
+    fn a_folder_lists_what_is_directly_in_it() {
+        let entry = |path: &str, size: u64| Entry {
+            path: name(path).unwrap(),
+            folder: size == 0,
+            size,
+            modified: None,
+        };
+        let entries = [
+            entry("Docs", 0),
+            entry("Docs/a.txt", 3),
+            entry("Docs/Old", 0),
+            entry("Docs/Old/b.txt", 4),
+            entry("Docs/Old/c/d.txt", 5),
+            entry("Docs 2/e.txt", 6),
+            entry("Z.txt", 7),
+        ];
+        let rows = |folder: Option<&str>| {
+            let folder = folder.map(|f| name(f).unwrap());
+            in_folder(&entries, folder.as_ref())
+                .into_iter()
+                .map(|r| (r.path.to_string(), r.folder, r.size, r.files))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            rows(None),
+            [
+                ("Docs".into(), true, 12, 3),
+                ("Docs 2".into(), true, 6, 1),
+                ("Z.txt".into(), false, 7, 1)
+            ]
+        );
+        assert_eq!(
+            rows(Some("Docs")),
+            [("Docs/Old".into(), true, 9, 2), ("Docs/a.txt".into(), false, 3, 1)]
+        );
+        assert_eq!(rows(Some("Z.txt")), []);
     }
 }

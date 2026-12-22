@@ -13,11 +13,12 @@
 
 mod backup;
 mod pack;
+pub mod record;
 mod version;
 
 pub use backup::{
-    BACKUP_FOLDER, Backup, CheckReport, Created, Progress, RESTORE_FOLDER, RestoreReport,
-    RunReport, Tried, VersionInfo,
+    BACKUP_FOLDER, Backup, CheckReport, Created, Progress, RESTORE_FOLDER, RestoreReport, Row,
+    RunReport, Tried, VersionInfo, in_folder,
 };
 pub use hu_vault::{Entry, VaultError as Error, VaultPath};
 

@@ -20,6 +20,9 @@ path = "src/main.rs"
 tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
+dirs = "7"
+gethostname = "1.1"
+hu-backup = { path = "../../crates/hu-backup" }
 hu-core.workspace = true
 hu-vault = { path = "../../crates/hu-vault" }
 rfd = "0.18"
