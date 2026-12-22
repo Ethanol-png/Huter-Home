@@ -37,7 +37,7 @@
     const unknown = overview.counts.unknown;
     if (unknown > 0) parts.push(`${count(unknown, 'check', 'checks')} couldn't be completed.`);
     if (overview.verdict === 'not-checked' && unknown === 0) {
-      parts.push('The checks are still being built. A score appears here once they are in.');
+      parts.push('A score appears here after the first check.');
     }
     if (parts.length === 0) parts.push('Nothing to fix.');
     return parts.join(' ');

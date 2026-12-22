@@ -22,6 +22,11 @@ class DashboardStore {
       this.busy = false;
     }
   };
+
+  /** Checks again once the person comes back from another window. */
+  refreshOnReturn = () => {
+    window.addEventListener('focus', () => void this.refresh(), { once: true });
+  };
 }
 
 export const dashboard = new DashboardStore();

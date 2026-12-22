@@ -1,4 +1,5 @@
 import type { FindingView } from './bindings/FindingView';
+import type { Status } from './bindings/Status';
 import type { Verdict } from './bindings/Verdict';
 import type { ModuleId } from './modules';
 
@@ -7,13 +8,16 @@ export const needsAction = (f: FindingView) => f.status === 'attention' || f.sta
 export const toFix = (findings: readonly FindingView[], module?: ModuleId) =>
   findings.filter((f) => needsAction(f) && (module === undefined || f.module === module));
 
+/** What a short list must not leave out in favour of something else. */
+const WEIGHT: Record<Status, number> = { urgent: 0, attention: 1, unknown: 2, info: 3, good: 3 };
+
 /**
- * The findings for a short list: everything that needs action first, then the
- * rest, shown in the order the checks ran.
+ * The findings for a short list: what needs action first, then what couldn't
+ * be checked, then the rest. They are shown in the order the checks ran.
  */
 export function shortList(findings: readonly FindingView[], length: number): FindingView[] {
   const chosen = new Set(
-    [...findings.filter(needsAction), ...findings.filter((f) => !needsAction(f))].slice(0, length),
+    findings.toSorted((a, b) => WEIGHT[a.status] - WEIGHT[b.status]).slice(0, length),
   );
   return findings.filter((f) => chosen.has(f));
 }

@@ -16,6 +16,12 @@ describe('shortList', () => {
       make('e', 'urgent'),
     ];
     expect(shortList(list, 3).map((f) => f.id)).toEqual(['a', 'c', 'e']);
+    expect(shortList(list, 1).map((f) => f.id)).toEqual(['e']);
+  });
+
+  it('never hides a check that failed behind good results', () => {
+    const list = [make('a', 'good'), make('b', 'info'), make('c', 'unknown')];
+    expect(shortList(list, 1).map((f) => f.id)).toEqual(['c']);
   });
 });
 
