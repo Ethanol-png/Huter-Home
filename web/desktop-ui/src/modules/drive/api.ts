@@ -23,6 +23,9 @@ export interface PluggedIn {
   vault: DriveInfo | null;
 }
 
+/** The app that travels on a stick, compared with the one Hüter ships. */
+export type TravelApp = 'none' | 'same' | 'different';
+
 export interface Entry {
   path: string;
   folder: boolean;
@@ -93,6 +96,9 @@ export interface Problem {
 /** Everything the drive screen can ask for. */
 export interface DriveApi {
   list(): Promise<PluggedIn[]>;
+  /** Nothing when this Hüter comes without the travelling app. */
+  travelApp(folder: string): Promise<TravelApp | null>;
+  putTravelApp(folder: string): Promise<void>;
   pickFolder(): Promise<{ path: string; vault: DriveInfo | null } | null>;
   strength(password: string, name: string): Promise<Strength>;
   setupStart(name: string): Promise<{ qr_svg: string; setup_key: string }>;
@@ -116,6 +122,8 @@ export interface DriveApi {
 
 const app: DriveApi = {
   list: () => invoke('drive_list'),
+  travelApp: (folder) => invoke('drive_travel_app', { folder }),
+  putTravelApp: (folder) => invoke('drive_put_travel_app', { folder }),
   pickFolder: () => invoke('drive_pick_folder'),
   strength: (password, name) => invoke('drive_password_strength', { password, name }),
   setupStart: (name) => invoke('drive_setup_start', { name }),

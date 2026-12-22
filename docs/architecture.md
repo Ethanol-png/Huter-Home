@@ -7,7 +7,10 @@ crates/hu-core          shared types, the health score, plain-words text
 crates/hu-update        checks signed releases and rule bundles
 crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
-apps/hu-drive-cli       encrypted drives on the command line
+crates/hu-backup        encrypted backups, kept in an encrypted drive
+crates/hu-shred         the file shredder
+apps/hu-drive-cli       encrypted drives and backups on the command line
+apps/drive-unlock       opens a drive on PCs without Hüter; lies on the stick
 crates/hu-router        talks to the router: firmware, settings, open ports
 apps/router-cli         the same on the command line
 router/                 what runs on an OpenWrt router
@@ -52,6 +55,10 @@ recovery code and setup key once, when they are made. The drive locks itself aft
 10 minutes without use. Files on the PC are picked in the system's own
 dialog, which the app opens, so a screen can't name a path to read or write.
 
+The installer brings a second small program, `huter-unlock`, that the app can copy
+to a stick. It has no way to check that nobody replaced it, so the app compares it
+with its own copy when the stick is plugged in.
+
 `web/desktop-ui/src/lib/encryption/EncryptionPicker.svelte` has the two menus. Use
 it for anything else that encrypts.
 
@@ -69,6 +76,17 @@ them back. Both run as the signed-in user.
 `apps/hu-rules` builds the threat data from the sources in `rules/`. It is a tool for
 maintainers and isn't part of the app. `docs/adr/0004-threat-data.md` says which sources
 are used, and why others aren't.
+
+## Backups and the shredder
+
+A backup is an encrypted drive with a fixed layout inside, so it opens the same way.
+The folders to back up are kept in `backups.json` in the app's data folder, together
+with the date of the last backup, which the overview shows. Screens can take a
+folder off that list. Adding one goes through the system's dialog.
+
+The shredder has two steps. The first lists the files the person picked and keeps
+that list in the app. The second gets only the list's number, so a screen can't name
+a file to destroy, or shred something else than what it showed.
 
 ## The screens
 

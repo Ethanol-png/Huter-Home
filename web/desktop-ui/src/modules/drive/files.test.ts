@@ -43,7 +43,7 @@ test('writes sizes and guessing times in plain words', () => {
 });
 
 test('the recovery card only names a setup key when there is one', () => {
-  const card = { drive: 'Stick', recoveryCode: 'AAAAA-BBBBB', setupKey: null, made: 0 };
+  const card = { kind: 'drive' as const, name: 'Stick', recoveryCode: 'AAAAA-BBBBB', setupKey: null, made: 0 };
   expect(cardText(card)).toContain('AAAAA-BBBBB');
   expect(cardText(card)).toContain('1970-01-01');
   expect(cardText(card)).not.toContain('Setup key');

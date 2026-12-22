@@ -3,12 +3,12 @@
   import { Button, Icon, Pill } from '@huter/design-system';
 
   import type { Menus } from '../../lib/encryption/menus';
-  import { needsKeyFile } from '../../lib/encryption/menus';
   import Card from './Card.svelte';
-  import NewPassword from './NewPassword.svelte';
+  import Crumbs from './Crumbs.svelte';
+  import LookAfter from './LookAfter.svelte';
   import Note from './Note.svelte';
   import { problem, size, type DriveApi, type OpenDrive } from './api';
-  import { crumbs, inFolder } from './files';
+  import { inFolder } from './files';
 
   interface Props {
     api: DriveApi;
@@ -27,9 +27,6 @@
   let removing = $state<string>();
   let doing = $state('');
   let said = $state<Said>();
-  let changing = $state(false);
-  let password = $state('');
-  let strong = $state(false);
 
   const rows = $derived(inFolder(drive.entries, folder));
   const cipher = $derived(menus.ciphers.find((c) => c.id === drive.info.cipher)?.label);
@@ -91,16 +88,16 @@
         : { status: 'good', text: `${files(intact)} read. Nothing is damaged.` };
     });
 
-  const changePassword = () =>
-    run('Changing the password…', async () => {
+  async function changePassword(password: string) {
+    await run('Changing the password…', async () => {
       await api.changePassword(password);
-      password = '';
-      changing = false;
       return {
         status: 'good',
         text: 'The new password works from now on. A copy of the drive made earlier still opens with the old one.',
       };
     });
+    return said?.status === 'good';
+  }
 
   const newCode = () =>
     run('Making a new recovery code…', async () => {
@@ -144,19 +141,7 @@
     </Note>
   {/if}
 
-  <nav aria-label="Folder">
-    <ol>
-      {#each [{ name: 'All files', path: '' }, ...crumbs(folder)] as crumb (crumb.path)}
-        <li>
-          {#if crumb.path === folder}
-            <span aria-current="location">{crumb.name}</span>
-          {:else}
-            <Button kind="quiet" onclick={() => (folder = crumb.path)}>{crumb.name}</Button>
-          {/if}
-        </li>
-      {/each}
-    </ol>
-  </nav>
+  <Crumbs {folder} top="All files" onpick={(to) => (folder = to)} />
 
   {#if rows.length}
     <ul>
@@ -197,27 +182,19 @@
   {/if}
 </Card>
 
-<Card title="Look after this drive">
-  <div class="buttons">
-    <Button disabled={doing !== ''} onclick={check}>Check every file</Button>
-    {#if !drive.read_only}
-      {#if !needsKeyFile(drive.info.method)}
-        <Button disabled={doing !== ''} aria-expanded={changing} onclick={() => (changing = !changing)}>
-          Change the password
-        </Button>
-      {/if}
-      <Button disabled={doing !== ''} onclick={newCode}>Make a new recovery code</Button>
-    {/if}
-  </div>
-  {#if changing}
-    <NewPassword {api} label="New password" name={drive.info.name} bind:password bind:ready={strong} />
-    <div><Button kind="primary" disabled={!strong || doing !== ''} onclick={changePassword}>Change it</Button></div>
-  {/if}
-  <p class="hint">
-    Someone who finds the drive can't read your files or their names, but can see how many there are, roughly how large they
-    are and when they changed. A new recovery code replaces the old one.
-  </p>
-</Card>
+<LookAfter
+  {api}
+  title="Look after this drive"
+  info={drive.info}
+  readOnly={drive.read_only}
+  busy={doing !== ''}
+  onpassword={changePassword}
+  onnewcode={newCode}
+>
+  {#snippet buttons()}<Button disabled={doing !== ''} onclick={check}>Check every file</Button>{/snippet}
+  Someone who finds the drive can't read your files or their names, but can see how many there are, roughly how large they
+  are and when they changed. A new recovery code replaces the old one.
+</LookAfter>
 
 <style>
   .facts,
@@ -249,23 +226,6 @@
     width: 18px;
     height: 18px;
     accent-color: var(--hu-accent);
-  }
-
-  ol {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--hu-space-2);
-  }
-
-  ol li:not(:first-child)::before {
-    content: '/' / '';
-    margin-right: var(--hu-space-2);
-    color: var(--hu-text-3);
-  }
-
-  [aria-current] {
-    font-weight: 600;
-    font-size: var(--hu-size-14);
   }
 
   ul {

@@ -30,20 +30,20 @@
 
 <Card title="Your recovery card">
   <p>
-    Print this or write it down, and keep it at home, away from the drive. Hüter can't show it again and nobody else has a
+    Print this or write it down, and keep it at home, away from the {card.kind}. Hüter can't show it again and nobody else has a
     copy.
   </p>
   <dl>
     <div>
       <dt>Recovery code</dt>
       <dd>{card.recoveryCode}</dd>
-      <dd class="why">Opens the drive on its own if you lose the password, key file or phone. Treat it like a house key.</dd>
+      <dd class="why">Opens the {card.kind} on its own if you lose the password, key file or phone. Treat it like a house key.</dd>
     </div>
     {#if card.setupKey}
       <div>
         <dt>Setup key</dt>
         <dd>{card.setupKey}</dd>
-        <dd class="why">You need it the first time you open the drive on another PC, or to set up a new phone.</dd>
+        <dd class="why">You need it the first time you open the {card.kind} on another PC, or to set up a new phone.</dd>
       </div>
     {/if}
   </dl>

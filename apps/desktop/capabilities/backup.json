@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "backup",
+  "description": "What backups need on the drive screen: making, opening and running encrypted backups, and restoring from them.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-backup-overview",
+    "allow-backup-add-folder",
+    "allow-backup-remove-folder",
+    "allow-backup-pick-place",
+    "allow-backup-create",
+    "allow-backup-unlock",
+    "allow-backup-current",
+    "allow-backup-lock",
+    "allow-backup-run",
+    "allow-backup-stop",
+    "allow-backup-files",
+    "allow-backup-restore",
+    "allow-backup-check",
+    "allow-backup-remove-version",
+    "allow-backup-change-password",
+    "allow-backup-new-recovery-code"
+  ]
+}

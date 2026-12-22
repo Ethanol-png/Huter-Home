@@ -220,6 +220,26 @@ fn system_and_app_folders_are_refused() {
 }
 
 #[test]
+fn encrypted_drives_and_backups_stay_whole() {
+    let pc = Pc::new();
+    let stick = pc.root.join("stick");
+    let piece = vec![7u8; 50_000];
+    for name in ["Huter Drive/files/1", "Huter Backup/files/1", "movie.mkv"] {
+        write(&stick.join(name), &piece);
+    }
+    for folder in ["Huter Drive", "Huter Backup"] {
+        write(&stick.join(folder).join("header.huter"), b"header");
+    }
+
+    let found = large::find(&[stick], 10, &pc.guard, &Control::unattended());
+    let pickable: Vec<_> = found.files.iter().filter(|file| file.can_be_picked).collect();
+    assert_eq!(found.files.len(), 5);
+    assert_eq!(pickable.len(), 1);
+    assert!(pickable[0].path.ends_with("movie.mkv"));
+    assert!(find(&pc).sets.is_empty());
+}
+
+#[test]
 fn the_map_adds_up() {
     let pc = Pc::new();
     write(&pc.documents("a/1"), &[1; 20_000]);

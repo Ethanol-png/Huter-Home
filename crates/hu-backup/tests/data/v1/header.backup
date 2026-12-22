@@ -1,0 +1,3 @@
+HUTER-DRIVE 1
+{"drive_id":"f9452db21ca63fa4ebb3b7659d51aaa2","name":"Sample backup","method":"password","cipher":"xchacha20-poly1305","created":1800000000,"slots":[{"lock":{"kind":"password","password_salt":"JQ5W9ikiTHF1N2zUCEN1sg==","kdf":{"memory_kib":19456,"passes":2,"lanes":1}},"authenticator":false,"salt":"NVbYAUGKqlYokn0NilC0jabHWgWxTh3LxE2uYO5X1zc=","locked_key":"4cMjIygvV2iqhR9iW9KqbVt1do1sOzWUy0vsbeEWFI52Hxo1HuDWCguO0kC+mGeW+26kTaOsnFG6WviOe3bIPuTFA1DFPPbG"},{"lock":{"kind":"recovery"},"authenticator":false,"salt":"bNgtwIvy42pbbyuO8K/P6XNOpu3WHGb1oxtYpdZFkDM=","locked_key":"M7IIV7vxGjmlFhq3e8QynF7zTGiNyHMB621TSXLkfyK+LWWWH+vmBYmmP2SkljMfJlSnSCSf1cm757EQ6QSyQ8g9cyWZwsKd"}]}
+mac Awj1OZRGH2//rXyz71V6EywRwTMzzr1Bg/FtSVjPOaE=

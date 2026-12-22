@@ -18,6 +18,10 @@ use crate::locations::Locations;
 use crate::os;
 use crate::rules::Rule;
 
+/// The file at the top of every encrypted drive and backup, from
+/// `docs/formats/drive-v1.md`.
+const DRIVE_HEADER: &str = "header.huter";
+
 /// Why a file was left alone.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, thiserror::Error)]
 #[serde(tag = "why", rename_all = "kebab-case")]
@@ -220,6 +224,7 @@ impl Guard {
         let path = fs::canonicalize(path)?;
         let off_limits = self.is_protected(&path)
             || has_protected_name(&path)
+            || path.ancestors().skip(1).any(is_encrypted_drive)
             || self.system.iter().any(|folder| is_within(&path, folder));
         if off_limits {
             return Err(SkipReason::Protected);
@@ -279,6 +284,11 @@ impl Guard {
     /// Whether a scan of the user's files should stay out of this folder.
     pub fn is_system_folder(&self, path: &Path) -> bool {
         self.is_protected(path) || self.system.iter().any(|folder| is_within(path, folder))
+    }
+
+    /// Whether a search for duplicates should stay out of this folder.
+    pub fn is_not_for_users(&self, path: &Path) -> bool {
+        self.is_system_folder(path) || is_encrypted_drive(path)
     }
 
     fn is_off_limits_for_rules(&self, path: &Path) -> bool {
@@ -342,6 +352,12 @@ pub(crate) fn checked_file(path: PathBuf) -> Result<CheckedFile, SkipReason> {
         return Err(SkipReason::NotAllowed);
     }
     Ok(CheckedFile { fingerprint: Fingerprint::of(&found)?, path })
+}
+
+/// The files in there have meaningless names. Without one of them, the person
+/// loses whatever it held.
+fn is_encrypted_drive(folder: &Path) -> bool {
+    folder.join(DRIVE_HEADER).exists()
 }
 
 fn has_protected_name(path: &Path) -> bool {

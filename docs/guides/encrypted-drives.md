@@ -41,6 +41,18 @@ of the encryption in use today, and someone could copy a drive now and wait.
 
 Nobody can promise what future computers will do.
 
+## Opening it on a PC without Hüter
+
+Hüter can put a small app called **Open Huter Drive** on the stick. Start it on any
+Windows PC, without installing anything. Hüter for Linux puts a Linux version there,
+but many Linux systems don't start programs from a FAT32 stick.
+
+- **Don't use it if the stick was out of your hands.** Someone could have replaced it
+  with a program that steals your password. When you plug the stick into your own PC,
+  Hüter checks it and tells you.
+- Use PCs you trust. Malware on one can read what you type and what you open.
+- Windows may warn about it, because it isn't signed yet.
+
 ## Your recovery card
 
 Every drive gets one when it's made. The **recovery code** on it opens the drive
@@ -53,7 +65,7 @@ file or card, nobody can get the files back.
 | The password | Open with the recovery code. |
 | Your phone | Type the setup key into an authenticator app on the new phone. |
 | The key file | Open with the recovery code and copy the files to a new drive. |
-| The stick | Your files are safe from the finder. Restore them from a backup. |
+| The stick | Your files are safe from the finder. Restore them from [a backup](backups.md). |
 | The card | Open the drive and pick "Make a new recovery code". |
 
 ## What it doesn't hide or fix
@@ -64,8 +76,9 @@ file or card, nobody can get the files back.
 - If you change your password, a copy of the stick made earlier still opens with
   the old one.
 - Deleting originals doesn't always wipe them, most of all on USB sticks and SSDs.
-  Special software can sometimes bring them back.
-- An encrypted drive isn't a backup. Sticks break. Keep another copy.
+  Special software can sometimes bring them back. [The shredder](file-shredder.md)
+  helps on hard disks.
+- An encrypted drive isn't a backup. Sticks break. [Keep another copy](backups.md).
 - Sticks formatted as FAT32 can't hold a file over 4 GB, encrypted or not.
 
 Hüter uses published encryption libraries and no ciphers of its own. Two of the

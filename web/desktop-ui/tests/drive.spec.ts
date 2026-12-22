@@ -165,6 +165,22 @@ test.describe('an open drive', () => {
   });
 });
 
+test.describe('the app that travels on a stick', () => {
+  test('can be added', async ({ page }) => {
+    await page.goto('/#/drive');
+    await page.getByRole('button', { name: 'Add the small app that opens it on PCs without Hüter' }).click();
+    await expect(page.getByText('Opens on PCs without Hüter, with')).toBeVisible();
+  });
+
+  test('is pointed out when it was swapped', async ({ page }) => {
+    await page.goto('/?swapped-app#/drive');
+    await expect(page.getByRole('alert')).toContainText("Don't type your password into it.");
+    await noProblems(page);
+    await page.getByRole('button', { name: 'Replace it' }).click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+});
+
 test('says what to do when nothing is plugged in', async ({ page }) => {
   await page.goto('/?sample=empty#/drive');
   await expect(page.getByText('No USB drive is plugged in.')).toBeVisible();

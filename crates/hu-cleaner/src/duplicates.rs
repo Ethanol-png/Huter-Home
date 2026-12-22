@@ -94,7 +94,7 @@ pub fn find(
                 .file_name()
                 .and_then(|name| name.to_str())
                 .is_some_and(|name| REPEATS_ON_PURPOSE.contains(&name));
-            !repeats && !guard.is_system_folder(path)
+            !repeats && !guard.is_not_for_users(path)
         };
         unreadable_folders += walk::files(&folder, control, &enter, &mut |path, metadata| {
             // Reading a cloud-only file would download it.

@@ -24,12 +24,16 @@ tauri-build = { version = "2.8.1", features = [] }
 bindings = ["dep:ts-rs", "hu-apps/bindings", "hu-cleaner/bindings", "hu-core/bindings", "hu-deepclean/bindings", "hu-router/bindings", "hu-sysinfo/bindings"]
 
 [dependencies]
+dirs = "7"
+gethostname = "1.1"
 hu-apps = { path = "../../crates/hu-apps" }
+hu-backup = { path = "../../crates/hu-backup" }
 hu-checkup = { path = "../../crates/hu-checkup" }
 hu-cleaner = { path = "../../crates/hu-cleaner" }
 hu-core.workspace = true
 hu-deepclean = { path = "../../crates/hu-deepclean" }
 hu-router = { path = "../../crates/hu-router" }
+hu-shred = { path = "../../crates/hu-shred" }
 hu-sysinfo = { path = "../../crates/hu-sysinfo" }
 hu-vault = { path = "../../crates/hu-vault" }
 keyring = "4.2"

@@ -1,0 +1,25 @@
+[package]
+name = "hu-backup"
+description = "Encrypted backups with several versions, kept in a Huter Drive."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+flate2 = "1.1"
+hu-core.workspace = true
+hu-vault = { path = "../hu-vault" }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+
+[dev-dependencies]
+proptest = "1"
+tempfile = "3"
+
+[lints]
+workspace = true

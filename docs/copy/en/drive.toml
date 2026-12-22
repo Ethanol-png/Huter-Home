@@ -1,0 +1,35 @@
+# Words for encrypted drives and backups, from crates/hu-backup.
+
+["drive.backup.recent"]
+title = "Your files were backed up {ago}"
+label = "Last backup"
+short = "Made {ago}"
+means = "If this PC breaks, is lost or gets locked by ransomware, you can restore your files from that backup."
+
+["drive.backup.old"]
+title = "Your last backup was made {ago}"
+label = "Last backup"
+short = "Made {ago}"
+means = "Files that are new or changed since then exist only on this PC."
+will_do = "Nothing changes by itself. Plug in your backup drive and choose Back up now under Drive & backups."
+
+["drive.backup.damaged"]
+title = "A file in your last backup is damaged"
+label = "Last backup"
+short = "Damaged, made {ago}"
+means = "After the last backup, Hüter read one file back and it wasn't what it had stored. The drive may be wearing out."
+will_do = "Nothing changes by itself. Back up again, which stores damaged files anew, and then choose Check this version. If that finds damage too, use another drive."
+
+["drive.backup.none"]
+title = "Hüter hasn't backed up this PC yet"
+label = "Last backup"
+short = "None made with Hüter"
+means = "Files that exist only on this PC are gone if it breaks, is lost or gets locked by ransomware. If you already back up with something else, Hüter can't see that."
+will_do = "Nothing changes by itself. You can set up an encrypted backup under Drive & backups."
+
+["drive.backup.unknown"]
+title = "Hüter can't tell when you last backed up"
+label = "Last backup"
+short = "Couldn't be read"
+means = "The note that this PC keeps about your last backup can't be read, or the PC's clock was changed. The backup itself isn't affected."
+will_do = "Nothing changes by itself. The next backup writes a new note."

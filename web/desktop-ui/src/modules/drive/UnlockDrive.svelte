@@ -5,18 +5,20 @@
   import Card from './Card.svelte';
   import Field from './Field.svelte';
   import Note from './Note.svelte';
-  import { problem, type DriveApi, type DriveInfo, type OpenDrive } from './api';
+  import { problem, type DriveApi, type DriveInfo, type Unlock } from './api';
 
   interface Props {
     api: DriveApi;
     menus: Menus;
     folder: string;
     info: DriveInfo;
-    onopen: (drive: OpenDrive) => void;
+    kind: 'drive' | 'backup';
+    /** Opens it, and goes on to what is in it. */
+    onunlock: (unlock: Unlock) => Promise<void>;
     oncancel: () => void;
   }
 
-  let { api, menus, folder, info, onopen, oncancel }: Props = $props();
+  let { api, menus, folder, info, kind, onunlock, oncancel }: Props = $props();
 
   let password = $state('');
   let keyFile = $state('');
@@ -70,7 +72,7 @@
         : { password };
     const second = recovering || !withCode ? {} : trusted ? { code } : { setup_key: setupKey, remember };
     try {
-      onopen(await api.unlock({ folder, ...first, ...second }));
+      await onunlock({ folder, ...first, ...second });
     } catch (thrown) {
       const { code: why, text } = problem(thrown);
       if (why === 'new-pc') trusted = false;
@@ -114,7 +116,7 @@
         <Field
           label="Setup key"
           bind:value={setupKey}
-          hint="This PC hasn't opened the drive before, so a 6-digit code isn't enough. The setup key is on your recovery card."
+          hint="This PC hasn't opened the {kind} before, so a 6-digit code isn't enough. The setup key is on your recovery card."
         />
         <label class="tick">
           <input type="checkbox" bind:checked={remember} /> Remember this PC, so that a 6-digit code is enough next time
@@ -123,7 +125,7 @@
     {/if}
     {#if error}<Note status="attention">{error}</Note>{/if}
     <div class="buttons">
-      <Button kind="primary" type="submit" icon="lock" disabled={busy}>{busy ? 'Opening…' : 'Open the drive'}</Button>
+      <Button kind="primary" type="submit" icon="lock" disabled={busy}>{busy ? 'Opening…' : `Open the ${kind}`}</Button>
       <Button onclick={oncancel} disabled={busy}>Cancel</Button>
       <Button
         kind="quiet"
