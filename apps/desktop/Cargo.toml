@@ -24,10 +24,6 @@ path = "src/bin/hueterd.rs"
 [build-dependencies]
 tauri-build = { version = "2.8.1", features = [] }
 
-[features]
-# Generates the TypeScript types the screens use.
-bindings = ["hu-dns/bindings", "hu-firewall/bindings", "hu-netscan/bindings", "hu-netspeed/bindings"]
-
 [dependencies]
 dirs = "7"
 hu-core.workspace = true

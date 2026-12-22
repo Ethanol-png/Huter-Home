@@ -29,12 +29,15 @@ This is a first version. It grows with each module.
 | Open a stolen drive with its password | With an authenticator, the setup key is part of the lock and isn't on the drive. With a password alone, only the password's length helps. |
 | Guess a drive's password | Every guess costs 256 MiB of memory and about a second of processor time, and easy passwords are refused. |
 | Change an encrypted drive so that it harms the PC that opens it | Nothing is used before its check passes, limits stop a drive from asking for endless work, and names can't lead outside the folder the person picked. |
+| Use Hüter's firewall rules against another security program | Blocking always asks for an administrator, and Windows, Defender and Hüter itself can't be blocked. |
+| Trick the app with a device's name or answer | Names are cut, stripped of hidden characters and only ever shown as text. Answers have a size limit. |
 | Hide a problem by breaking a check | A broken or failed check is shown as `Unknown`, and the app won't say "protected". |
 | Slip in through a dependency | Exact versions are locked, CI checks licences and known flaws, and build actions are pinned by commit. |
 | Take over the maintainer's account | The release key is kept offline, so the account alone can't sign a release. See `docs/keys.md`. |
 
 ## Not covered yet
 
+- A new app's first connection isn't stopped, only noticed.
 - Installers aren't signed, so Windows warns about them.
 - There is no independent review. That includes the encrypted drive format.
 - Someone who can write to an encrypted drive can put back an older copy of all of

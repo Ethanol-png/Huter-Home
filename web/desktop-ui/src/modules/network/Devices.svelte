@@ -1,0 +1,162 @@
+<script lang="ts">
+  import { onMount, tick } from 'svelte';
+  import { Button, Pill } from '@huter/design-system';
+
+  import type { Device } from '../../lib/bindings/network/Device';
+  import Card from '../drive/Card.svelte';
+  import Field from '../drive/Field.svelte';
+  import Note from '../drive/Note.svelte';
+  import type { DeviceChange, Devices, NetworkApi } from './api';
+  import HomeMap from './HomeMap.svelte';
+  import { KINDS, linkSpeed, nameOf, sentence, when } from './words';
+
+  interface Props {
+    api: NetworkApi;
+    /** How many devices are new. */
+    count: number;
+  }
+
+  let { api, count = $bindable() }: Props = $props();
+
+  let home = $state.raw<Devices>();
+  let looking = $state(false);
+  let error = $state('');
+  let picked = $state<string>();
+  let name = $state('');
+
+  const device = $derived(home?.devices.find((d) => d.mac === picked));
+
+  async function load(look: boolean) {
+    looking = look;
+    error = '';
+    try {
+      home = await api.devices(look);
+      count = home.devices.filter((d) => d.new).length;
+    } catch (thrown) {
+      error = sentence(thrown);
+    }
+    looking = false;
+  }
+
+  onMount(async () => {
+    await load(false);
+    if (!error) await load(true);
+  });
+
+  async function pick(mac: string) {
+    picked = mac;
+    name = home?.devices.find((d) => d.mac === mac)?.own_name ?? '';
+    await tick();
+    document.getElementById('network-device')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function change(device: Device, what: DeviceChange) {
+    error = '';
+    try {
+      await api.changeDevice(device.mac, what);
+      await load(false);
+    } catch (thrown) {
+      error = sentence(thrown);
+    }
+  }
+</script>
+
+{#if error}<Note status="attention">{error}</Note>{/if}
+
+<Card title="Your network">
+  {#snippet aside()}
+    <Button icon="scan-quick" disabled={looking} onclick={() => load(true)}>{looking ? 'Looking…' : 'Look again'}</Button>
+  {/snippet}
+  {#if home?.devices.length}
+    <p role="status">
+      {home.devices.filter((d) => d.online).length} devices are here now. This PC is on {home.wifi ? 'Wi-Fi' : 'a cable'}{home.link_speed
+        ? `, linked at ${linkSpeed(home.link_speed)}`
+        : ''}.
+    </p>
+    <HomeMap devices={home.devices} router={home.router} onpick={pick} />
+  {:else if !error}
+    <p role="status">Looking for devices. This takes a few seconds…</p>
+  {/if}
+  <p class="small">
+    Some devices sleep and don't answer. Guest Wi-Fi and devices behind a second router can't be seen from this PC.
+  </p>
+</Card>
+
+{#if device}
+  <div id="network-device">
+    <Card title={nameOf(device)}>
+      {#snippet aside()}{#if device.new}<Pill kind="info">New</Pill>{/if}{/snippet}
+      {#if device.new}
+        <p>
+          This device wasn't here before. It may be a visitor's phone or something you just bought. If nobody at home knows it, change
+          your Wi-Fi password.
+        </p>
+      {/if}
+      <dl>
+        <dt>Kind</dt>
+        <dd>{KINDS[device.kind]}</dd>
+        {#if device.maker}<dt>Maker</dt><dd>{device.maker}</dd>{/if}
+        {#if device.model}<dt>Model</dt><dd>{device.model}</dd>{/if}
+        <dt>Address</dt>
+        <dd>{device.addresses.join(', ')}</dd>
+        <dt>Hardware address</dt>
+        <dd>{device.mac}{device.made_up_address ? ' (made up by the device, for privacy)' : ''}</dd>
+        <dt>First seen</dt>
+        <dd>{when(device.first_seen)}</dd>
+        <dt>Last seen</dt>
+        <dd>{when(device.last_seen)}</dd>
+      </dl>
+      <form
+        onsubmit={(event) => {
+          event.preventDefault();
+          void change(device, { kind: 'rename', name });
+        }}
+      >
+        <Field label="Your name for it" bind:value={name} maxlength={80} hint="Only Hüter uses this name." />
+        <div class="buttons">
+          <Button type="submit">Save the name</Button>
+          {#if device.new}<Button kind="primary" onclick={() => change(device, { kind: 'accept' })}>I know this device</Button>{/if}
+          {#if !device.this_pc}<Button kind="quiet" onclick={() => change(device, { kind: 'forget' })}>Take it off the list</Button>{/if}
+        </div>
+      </form>
+    </Card>
+  </div>
+{/if}
+
+<style>
+  p {
+    color: var(--hu-text-2);
+  }
+
+  .small {
+    color: var(--hu-text-3);
+    font-size: var(--hu-size-14);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px var(--hu-space-5);
+  }
+
+  dt {
+    color: var(--hu-text-3);
+  }
+
+  dd {
+    overflow-wrap: anywhere;
+  }
+
+  form {
+    display: grid;
+    gap: var(--hu-space-4);
+    max-width: 480px;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hu-space-4);
+  }
+</style>

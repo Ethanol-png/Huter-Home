@@ -12,7 +12,11 @@ mod windows;
 /// How Windows treats a network.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-#[cfg_attr(feature = "bindings", derive(ts_rs::TS), ts(export, export_to = "network/"))]
+#[cfg_attr(
+    feature = "bindings",
+    derive(ts_rs::TS),
+    ts(export, export_to = "network/", rename = "NetworkKind")
+)]
 pub enum Kind {
     /// Others on it can't be trusted. Windows hides this PC.
     Public,

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'undo', 'helper', 'settings'];
+const PAGES = ['overview', 'to-fix', 'protect', 'network', 'drive', 'undo', 'helper', 'settings'];
 
 for (const theme of ['night', 'paper']) {
   for (const page of PAGES) {
