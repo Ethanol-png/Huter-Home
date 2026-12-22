@@ -11,6 +11,7 @@ pub mod overview;
 pub mod protect;
 pub mod router;
 pub mod shred;
+pub mod scan;
 pub mod speed;
 pub mod startup;
 pub mod this_pc;

@@ -1,0 +1,430 @@
+//! Scan & remove: look, choose, move to quarantine, bring back.
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::PoisonError;
+use std::sync::atomic::AtomicBool;
+
+use hu_cleaner::Locations;
+use hu_core::{Area, Check, Finding, Module, Status};
+use hu_quarantine::{Error, IfTaken, Item, ItemId, Quarantine, State as Held};
+use hu_scan::allow::AllowList;
+use hu_scan::bundle::Bundle;
+use hu_scan::hashes::from_hex;
+use hu_scan::places::{Known, program_in, quick};
+use hu_scan::pool::WorkerSetup;
+use hu_scan::{Detection, LastScan, Progress, Report, Scanner, clamav, defender, finding};
+use hu_sysinfo::probe::Row;
+use serde::Serialize;
+use tauri::State;
+use tauri::ipc::Channel;
+use time::OffsetDateTime;
+
+use super::clean::Shown;
+use crate::folders::{Scanning, threat_data};
+use crate::jobs::{Jobs, background, send};
+
+/// What the person picked in Windows' own dialog. The screen never names a path.
+#[derive(Default)]
+pub struct Picked(Mutex<Option<PathBuf>>);
+
+const QUICK: &str = "quick";
+const PICKED: &str = "picked";
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "scan/"))]
+pub struct ScanSetup {
+    /// Drives such as `C:`.
+    pub drives: Vec<String>,
+    pub clamav: bool,
+    pub defender: bool,
+    pub rules_version: String,
+    /// How many files the person said are fine.
+    pub allowed: usize,
+    pub last: Option<LastView>,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "scan/"))]
+pub struct LastView {
+    #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(feature = "bindings", ts(type = "string"))]
+    pub started: OffsetDateTime,
+    pub checked: u64,
+    pub stopped: bool,
+    pub still_there: usize,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "scan/"))]
+pub struct QuarantineItem {
+    pub id: ItemId,
+    pub path: String,
+    pub bytes: u64,
+    pub detections: Vec<Detection>,
+    #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(feature = "bindings", ts(type = "string"))]
+    pub since: OffsetDateTime,
+    pub state: Held,
+}
+
+impl From<(Item, Held)> for QuarantineItem {
+    fn from((item, state): (Item, Held)) -> Self {
+        Self {
+            id: item.id,
+            path: item.path_text(),
+            bytes: item.bytes,
+            detections: item.detections,
+            since: item.since,
+            state,
+        }
+    }
+}
+
+/// How moving files to quarantine went.
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "scan/"))]
+pub struct Quarantined {
+    /// Ids of the files in the report that are in quarantine now.
+    pub moved: Vec<u32>,
+    pub failed: Vec<NotMoved>,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "scan/"))]
+pub struct NotMoved {
+    pub file: u32,
+    pub reason: String,
+}
+
+/// Why a quarantined file didn't come back.
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "scan/"))]
+pub struct Restored {
+    /// Where it is now. `None` if another file is in its old place.
+    pub path: Option<String>,
+}
+
+/// What a scan can look at on this PC.
+#[tauri::command]
+pub async fn scan_setup() -> Result<ScanSetup, String> {
+    background(|| {
+        let files = Scanning::of_this_pc()?;
+        let last = read_last(&files)?;
+        Ok(ScanSetup {
+            drives: drives(),
+            clamav: clamav::installed().is_some(),
+            defender: defender::installed().is_some(),
+            rules_version: shipped()?.version.to_string(),
+            allowed: allowed(&files)?.len(),
+            last: last.map(|last| LastView {
+                started: last.started,
+                checked: last.checked,
+                stopped: last.stopped,
+                still_there: last.still_there(),
+            }),
+        })
+    })
+    .await
+}
+
+/// Lets the person pick a file or folder. Returns its name for the screen, or
+/// nothing if they closed the dialog.
+#[tauri::command]
+pub async fn scan_pick(folder: bool, picked: State<'_, Picked>) -> Result<Option<String>, String> {
+    let dialog = rfd::AsyncFileDialog::new().set_title("Pick what to scan");
+    let choice = if folder { dialog.pick_folder().await } else { dialog.pick_file().await };
+    Ok(choice.map(|choice| {
+        let path = choice.path().to_path_buf();
+        let name = path.display().to_string();
+        *picked.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(path);
+        name
+    }))
+}
+
+/// Scans `quick`, `picked` or a drive such as `C:`. Changes nothing.
+#[tauri::command]
+pub async fn scan_start(
+    place: String,
+    with_clamav: bool,
+    progress: Channel<Progress>,
+    jobs: State<'_, Jobs>,
+    picked: State<'_, Picked>,
+    shown: State<'_, Shown<Report>>,
+) -> Result<Report, String> {
+    let shown = shown.inner().clone();
+    let picked = picked.0.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    jobs.run(move |stop| {
+        let files = Scanning::of_this_pc()?;
+        let roots = roots(&place, picked)?;
+        let mut scanner = Scanner::new(worker()?, shipped()?, allowed(&files)?);
+        scanner.skip.push(files.quarantine.clone());
+        let mut report = scanner
+            .scan(&roots, stop, &to_screen(progress))
+            .map_err(|error| format!("The scan didn't start: {error}."))?;
+        if let (true, false, Some(program)) = (with_clamav, report.stopped, clamav::installed()) {
+            let answer = clamav::scan(&program, None, &roots, stop)
+                .map_err(|error| format!("ClamAV didn't start: {error}."))?;
+            report.add_clamav(&answer);
+            report.stopped |= answer == clamav::Answer::Stopped;
+        }
+        LastScan::of(&report)
+            .write(&files.last)
+            .map_err(|error| format!("Hüter can't save the result: {error}."))?;
+        Ok(Report::clone(&shown.set(report)))
+    })
+    .await
+}
+
+/// Sends progress to the screen, at most ten times a second.
+fn to_screen(channel: Channel<Progress>) -> impl Fn(Progress) + Sync {
+    let last = Mutex::new(None::<std::time::Instant>);
+    move |progress| {
+        let mut last = last.lock().unwrap_or_else(PoisonError::into_inner);
+        if last.is_none_or(|last| last.elapsed().as_millis() >= 100) {
+            *last = Some(std::time::Instant::now());
+            send(&channel, progress);
+        }
+    }
+}
+
+/// Moves files from the last report to quarantine.
+#[tauri::command]
+pub async fn scan_quarantine(
+    chosen: Vec<u32>,
+    jobs: State<'_, Jobs>,
+    shown: State<'_, Shown<Report>>,
+) -> Result<Quarantined, String> {
+    let report = shown.get()?;
+    jobs.run(move |_| {
+        let files = Scanning::of_this_pc()?;
+        let quarantine = quarantine(&files)?;
+        let mut done = Quarantined { moved: Vec::new(), failed: Vec::new() };
+        let mut settled = Vec::new();
+        for file in report.found.iter().filter(|file| chosen.contains(&file.id)) {
+            match quarantine.add(&file.path, &file.sha256, &file.detections) {
+                Ok(_) => {
+                    done.moved.push(file.id);
+                    settled.push(file.path.as_path());
+                }
+                Err(error) => {
+                    done.failed.push(NotMoved { file: file.id, reason: explain(&error) });
+                }
+            }
+        }
+        settle(&files, &settled)?;
+        Ok(done)
+    })
+    .await
+}
+
+/// The person says that a file from the last report is fine.
+#[tauri::command]
+pub async fn scan_allow(file: u32, shown: State<'_, Shown<Report>>) -> Result<(), String> {
+    let report = shown.get()?;
+    background(move || {
+        let file = report.found.iter().find(|f| f.id == file).ok_or("Scan again first.")?;
+        let files = Scanning::of_this_pc()?;
+        allow(&files, &file.sha256)?;
+        settle(&files, &[&file.path])
+    })
+    .await
+}
+
+/// Forgets every file the person said is fine.
+#[tauri::command]
+pub async fn scan_allowed_forget() -> Result<(), String> {
+    background(|| match std::fs::remove_file(Scanning::of_this_pc()?.allowed) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("Hüter can't change its list: {error}."))
+        }
+        _ => Ok(()),
+    })
+    .await
+}
+
+/// Lets Microsoft Defender look at a file from the last report.
+#[tauri::command]
+pub async fn scan_ask_defender(
+    file: u32,
+    shown: State<'_, Shown<Report>>,
+) -> Result<defender::Answer, String> {
+    let report = shown.get()?;
+    background(move || {
+        let file = report.found.iter().find(|f| f.id == file).ok_or("Scan again first.")?;
+        let Some(tool) = defender::installed() else { return Ok(defender::Answer::NoAnswer) };
+        defender::ask(&tool, &file.path, &AtomicBool::new(false))
+            .map_err(|error| format!("Defender didn't answer: {error}."))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn quarantine_items() -> Result<Vec<QuarantineItem>, String> {
+    background(|| list(&quarantine(&Scanning::of_this_pc()?)?)).await
+}
+
+/// Puts a file back, and remembers that it is fine. With `keep_both` it goes
+/// next to a newer file that took its place.
+#[tauri::command]
+pub async fn quarantine_restore(id: ItemId, keep_both: bool) -> Result<Restored, String> {
+    background(move || {
+        let files = Scanning::of_this_pc()?;
+        let quarantine = quarantine(&files)?;
+        let if_taken = if keep_both { IfTaken::KeepBoth } else { IfTaken::Stop };
+        let item = quarantine.item(id).map_err(|error| explain(&error))?;
+        match quarantine.restore(id, if_taken) {
+            Ok(path) => {
+                allow(&files, &item.sha256)?;
+                Ok(Restored { path: Some(hu_scan::report::path_text(&path)) })
+            }
+            Err(Error::Taken) => Ok(Restored { path: None }),
+            Err(error) => Err(explain(&error)),
+        }
+    })
+    .await
+}
+
+/// Deletes a file in quarantine for good.
+#[tauri::command]
+pub async fn quarantine_delete(id: ItemId) -> Result<Vec<QuarantineItem>, String> {
+    background(move || {
+        let quarantine = quarantine(&Scanning::of_this_pc()?)?;
+        quarantine.delete(id).map_err(|error| explain(&error))?;
+        list(&quarantine)
+    })
+    .await
+}
+
+fn list(quarantine: &Quarantine) -> Result<Vec<QuarantineItem>, String> {
+    let items = quarantine.items().map_err(|error| format!("Hüter can't read it: {error}."))?;
+    Ok(items.into_iter().map(QuarantineItem::from).collect())
+}
+
+/// The last scan, for the overview.
+pub struct LastScanCheck;
+
+impl Check for LastScanCheck {
+    fn id(&self) -> &str {
+        "scan.last"
+    }
+
+    fn module(&self) -> Module {
+        Module::Scan
+    }
+
+    fn area(&self) -> Area {
+        Area::Protection
+    }
+
+    fn run(&self) -> Finding {
+        let last = Scanning::of_this_pc().and_then(|files| read_last(&files));
+        last.map(|last| finding(last.as_ref(), OffsetDateTime::now_utc())).unwrap_or_else(|_| {
+            let (module, area) = (self.module(), self.area());
+            Finding::new(self.id(), module, area, Status::Unknown, "core.check-failed")
+        })
+    }
+}
+
+fn drives() -> Vec<String> {
+    let probe = hu_sysinfo::probe::this_pc();
+    let volumes = hu_sysinfo::drives::volumes(&*probe).unwrap_or_default();
+    volumes.iter().map(|volume| format!("{}:", volume.letter)).collect()
+}
+
+fn roots(place: &str, picked: Option<PathBuf>) -> Result<Vec<PathBuf>, String> {
+    match place {
+        QUICK => Ok(quick(&known())),
+        PICKED => picked.map(|path| vec![path]).ok_or_else(|| "Pick something first.".to_owned()),
+        drive if drives().iter().any(|d| d == drive) => Ok(vec![format!("{drive}\\").into()]),
+        drive => Err(format!("There is no drive {drive} any more.")),
+    }
+}
+
+/// What Windows says about its folders, and about what starts or runs now.
+fn known() -> Known {
+    let locations = Locations::of_this_pc();
+    let is_file = |path: &Path| path.is_file();
+    let startup = hu_sysinfo::startup::list_this_pc().map(|s| s.items).unwrap_or_default();
+    let mut programs: Vec<PathBuf> =
+        startup.iter().filter_map(|item| program_in(&item.command, is_file)).collect();
+    let running = hu_sysinfo::probe::this_pc()
+        .query(r"ROOT\CIMV2", "SELECT ExecutablePath FROM Win32_Process")
+        .unwrap_or_default();
+    let path = |row: &Row| row.text("ExecutablePath").map(PathBuf::from);
+    programs.extend(running.iter().filter_map(path));
+    Known {
+        local_app_data: locations.local_app_data,
+        roaming_app_data: locations.roaming_app_data,
+        program_data: locations.program_data,
+        windows: locations.windows,
+        personal: locations.personal,
+        programs,
+    }
+}
+
+fn worker() -> Result<PathBuf, String> {
+    WorkerSetup::beside_this_program().map_err(|error| format!("The scanner is missing: {error}."))
+}
+
+fn shipped() -> Result<Bundle, String> {
+    threat_data()
+        .map_err(|error| error.to_string())
+        .and_then(|folder| Bundle::open_shipped(&folder).map_err(|error| error.to_string()))
+        .map_err(|error| {
+            format!("The threat data can't be used, so nothing can be scanned: {error}.")
+        })
+}
+
+fn quarantine(files: &Scanning) -> Result<Quarantine, String> {
+    Quarantine::open(&files.quarantine)
+        .map_err(|error| format!("Hüter can't open its quarantine: {error}."))
+}
+
+fn allowed(files: &Scanning) -> Result<AllowList, String> {
+    AllowList::open(&files.allowed)
+        .map_err(|error| format!("Hüter can't read the files you allowed: {error}."))
+}
+
+fn allow(files: &Scanning, sha256: &str) -> Result<(), String> {
+    let sha = from_hex(sha256).ok_or("The file has no fingerprint.")?;
+    allowed(files)?
+        .allow(sha)
+        .map_err(|error| format!("Hüter can't remember that this file is fine: {error}."))
+}
+
+fn read_last(files: &Scanning) -> Result<Option<LastScan>, String> {
+    LastScan::read(&files.last).map_err(|error| format!("Hüter can't read the last scan: {error}."))
+}
+
+fn settle(files: &Scanning, paths: &[&Path]) -> Result<(), String> {
+    let Some(mut last) = read_last(files)? else { return Ok(()) };
+    for path in paths {
+        last.settle(path);
+    }
+    last.write(&files.last).map_err(|error| format!("Hüter can't save the result: {error}."))
+}
+
+fn explain(error: &Error) -> String {
+    use std::io::ErrorKind;
+    match error {
+        Error::Changed => "It changed after the scan. Scan again to be sure.".to_owned(),
+        Error::Io(io) if io.kind() == ErrorKind::NotFound => "It is already gone.".to_owned(),
+        Error::Io(io) if io.kind() == ErrorKind::PermissionDenied => {
+            "Only an administrator can move it. Open Windows Security and scan it with \
+             Microsoft Defender."
+                .to_owned()
+        }
+        // Windows' "sharing violation" and "lock violation".
+        Error::Io(io) if cfg!(windows) && matches!(io.raw_os_error(), Some(32 | 33)) => {
+            "It is in use. Close the app that uses it, then try again.".to_owned()
+        }
+        other => format!("It didn't work: {other}."),
+    }
+}

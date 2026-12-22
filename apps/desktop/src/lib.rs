@@ -53,6 +53,8 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(Shown::<Leftovers>::default())
         .manage(Removing::default())
         .manage(modules::router::Routers::default())
+        .manage(Shown::<hu_scan::Report>::default())
+        .manage(modules::scan::Picked::default())
         .invoke_handler(command_handler())
 }
 
