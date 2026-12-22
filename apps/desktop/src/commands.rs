@@ -5,6 +5,11 @@
 // and by `lib.rs` to register it. A new command also needs
 // "allow-<command-with-dashes>" in `capabilities/<module>.json`.
 commands! {
+    apps::apps_installed,
+    apps::app_uninstall,
+    apps::app_is_installed,
+    apps::app_leftovers,
+    apps::app_leftovers_remove,
     clean::junk_find,
     clean::junk_files,
     clean::junk_clean,
@@ -47,6 +52,11 @@ commands! {
     speed::speed_forget,
     startup::startup_items,
     startup::startup_switch,
+    this_pc::pc_drives,
+    this_pc::pc_battery,
+    this_pc::pc_about,
+    this_pc::pc_serial_number,
+    this_pc::pc_devices,
     undo::changes,
     undo::change_undo,
     undo::held_files,

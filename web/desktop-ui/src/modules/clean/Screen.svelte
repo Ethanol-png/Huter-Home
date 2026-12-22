@@ -3,6 +3,7 @@
 
   import { dashboard } from '../../lib/dashboard.svelte';
   import { href, route } from '../../lib/route.svelte';
+  import Apps from './Apps.svelte';
   import BigFiles from './BigFiles.svelte';
   import DiskMap from './DiskMap.svelte';
   import Duplicates from './Duplicates.svelte';
@@ -10,6 +11,7 @@
   import Junk from './Junk.svelte';
   import Speed from './Speed.svelte';
   import Startup from './Startup.svelte';
+  import ThisPc from './ThisPc.svelte';
   import Updates from './Updates.svelte';
 
   const PARTS = [
@@ -17,8 +19,10 @@
     { id: 'big-files', title: 'Big files', screen: BigFiles },
     { id: 'duplicates', title: 'Duplicates', screen: Duplicates },
     { id: 'map', title: 'Disk map', screen: DiskMap },
+    { id: 'apps', title: 'Apps', screen: Apps },
     { id: 'startup', title: 'Startup items', screen: Startup },
     { id: 'speed', title: 'Speed test', screen: Speed },
+    { id: 'this-pc', title: 'This PC', screen: ThisPc },
     { id: 'updates', title: 'App updates', screen: Updates },
   ] as const;
 
@@ -26,6 +30,9 @@
     'clean.free-space': '',
     'clean.startup': 'startup',
     'clean.speed': 'speed',
+    'clean.drive-health': 'this-pc',
+    'clean.battery': 'this-pc',
+    'clean.devices': 'this-pc',
     'updates.apps': 'updates',
   };
 

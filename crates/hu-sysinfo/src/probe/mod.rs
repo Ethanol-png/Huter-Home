@@ -93,6 +93,25 @@ pub enum DriveEncryption {
     WaitingForActivation,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Charging {
+    Charging,
+    Discharging,
+    /// Plugged in, and full or held at a limit.
+    Idle,
+}
+
+/// All batteries of a PC together, in milliwatt-hours.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BatteryReport {
+    /// What it held when new.
+    pub design: Option<u32>,
+    /// What it holds now when full.
+    pub full: Option<u32>,
+    pub left: Option<u32>,
+    pub charging: Charging,
+}
+
 /// One entry from an event log, as XML.
 pub type EventXml = String;
 
@@ -117,6 +136,17 @@ pub trait Probe: Send + Sync {
     fn last_update(&self) -> Read<Option<SystemTime>>;
     /// The newest `count` entries of an event log that match an XPath filter.
     fn events(&self, log: &str, filter: &str, count: usize) -> Read<Vec<EventXml>>;
+
+    /// Asks a drive about itself with `IOCTL_STORAGE_QUERY_PROPERTY`, which only
+    /// reads. `query` is a `STORAGE_PROPERTY_QUERY`, and the answer has at most
+    /// `length` bytes.
+    fn drive_property(&self, _drive: u32, _query: &[u8], _length: usize) -> Read<Vec<u8>> {
+        Err(ReadError::Unsupported)
+    }
+    /// `None` means the PC has no battery.
+    fn battery(&self) -> Read<Option<BatteryReport>> {
+        Err(ReadError::Unsupported)
+    }
 
     fn number(&self, hive: Hive, key: &str, name: &str) -> Read<Option<u32>> {
         match self.value(hive, key, name)? {

@@ -22,7 +22,7 @@ followed by four digits that keep cleans in the same second apart.
 | `version` | Must be 1. |
 | `id` | Must match the folder's name. |
 | `created` | Seconds since 1970, UTC. The files go for good 7 days later. |
-| `reason` | `junk`, `duplicates` or `large-files`. |
+| `reason` | `junk`, `duplicates`, `large-files` or `leftovers`. |
 
 Each line after it is about one file:
 

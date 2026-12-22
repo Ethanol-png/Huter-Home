@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'undo', 'helper', 'settings', 'clean', 'clean/speed', 'passwords', 'clean/updates'];
+const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'undo', 'helper', 'settings', 'clean', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
@@ -9,6 +9,7 @@ const RESULTS = [
   { path: 'clean/big-files', button: 'Find big files', shows: 'GX010042.MP4' },
   { path: 'clean/duplicates', button: 'Find duplicates', shows: 'IMG_2204 (1).HEIC' },
   { path: 'clean/map', button: 'Measure folders', shows: 'Program Files' },
+  { path: 'clean/apps', button: 'Remove Text Editor', shows: "Hüter can't bring the app back" },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
   { path: 'clean/updates', button: null, shows: 'Notes' },
   { path: 'protect', button: null, shows: 'Safe DNS' },
@@ -42,7 +43,7 @@ for (const theme of ['night', 'paper']) {
   }
 }
 
-for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean/startup', 'clean/speed', 'clean/updates']) {
+for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'clean/updates']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

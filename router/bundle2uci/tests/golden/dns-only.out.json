@@ -1,0 +1,3 @@
+{ "topic": "dns", "config": "dhcp", "section": "cfg01411c", "type": null, "values": { "noresolv": "1", "server": [ "9.9.9.9", "149.112.112.112" ], "rebind_protection": "1", "address": [ "/my.own.example/192.168.1.9" ], "addnhosts": null } }
+{ "topic": "dns.force", "config": "firewall", "section": "hueter_dns_lan", "type": "redirect", "values": { "name": "Hueter: lan uses the safe DNS", "src": "lan", "proto": [ "tcp", "udp" ], "src_dport": "53", "dest_port": "53", "target": "DNAT" } }
+{ "topic": "dns.force", "config": "firewall", "section": "hueter_dot_lan", "type": "rule", "values": { "name": "Hueter: lan can't bypass the safe DNS", "src": "lan", "dest": "wan", "proto": [ "tcp", "udp" ], "dest_port": "853", "target": "REJECT" } }

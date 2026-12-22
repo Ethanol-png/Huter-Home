@@ -1,0 +1,61 @@
+{
+  "facts": {
+    "lan": "192.168.1.1/24",
+    "ports": [
+      "lan1",
+      "lan2",
+      "lan3",
+      "lan4"
+    ],
+    "home_ports": [
+      "lan1",
+      "lan2",
+      "lan3",
+      "lan4"
+    ],
+    "our_ports": [],
+    "radios": [],
+    "other_wifi": [],
+    "timezones": {
+      "Europe/Berlin": "CET-1CEST,M3.5.0,M10.5.0/3"
+    },
+    "sections": {
+      "system": "cfg01e48a",
+      "dnsmasq": "cfg01411c",
+      "bridge": "cfg030f15",
+      "dropbear": [
+        "main"
+      ]
+    },
+    "our_blocks": [
+      "/old.example/"
+    ],
+    "dns_address": [
+      "/old.example/",
+      "/my.own.example/192.168.1.9"
+    ],
+    "dns_hosts": [],
+    "open_doors": [
+      {
+        "kind": "zone",
+        "section": "cfg03dc81",
+        "name": "wan"
+      }
+    ],
+    "ssh_keys": 0,
+    "vpn_private_key": "(made on the router)",
+    "capabilities": {
+      "wireguard": true,
+      "encrypted_dns": true,
+      "upnp": true
+    }
+  },
+  "bundle": {
+    "format": "hueter-router-bundle",
+    "version": 1,
+    "dns": {
+      "provider": "quad9",
+      "force": true
+    }
+  }
+}

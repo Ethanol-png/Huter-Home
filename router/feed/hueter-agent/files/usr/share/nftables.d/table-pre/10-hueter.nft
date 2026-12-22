@@ -1,0 +1,4 @@
+# Hüter: devices whose internet is paused. Filled by /usr/libexec/hueter/agentd.
+set hueter_paused {
+	type ether_addr
+}

@@ -10,10 +10,12 @@ pub mod folders;
 pub mod jobs;
 pub mod modules;
 
+use hu_apps::leftovers::Leftovers;
 use hu_cleaner::duplicates::Duplicates;
 use hu_cleaner::junk::Preview;
 use hu_cleaner::large::LargeFiles;
 
+use modules::apps::Removing;
 use modules::clean::Shown;
 
 macro_rules! commands {
@@ -36,10 +38,24 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
         .manage(Shown::<LargeFiles>::default())
         .manage(Shown::<Duplicates>::default())
         .manage(modules::drive::Drives::default())
+        .manage(Shown::<Leftovers>::default())
+        .manage(Removing::default())
         .invoke_handler(command_handler())
+}
+
+/// What has to happen even if nobody opens the screen it belongs to. Those
+/// screens say so if it fails.
+fn housekeeping() {
+    // Opening the holding area deletes the files whose seven days are over.
+    let _ = folders::Cleaner::of_this_pc();
+    let drives = hu_sysinfo::drives::list(&*hu_sysinfo::probe::this_pc());
+    if let Some((history, drives)) = folders::drive_history().zip(drives.ok()) {
+        let _ = history.record(&drives, time::OffsetDateTime::now_utc());
+    }
 }
 
 /// Starts the app and returns when its window closes.
 pub fn run() -> tauri::Result<()> {
+    std::thread::spawn(housekeeping);
     configure(tauri::Builder::default()).run(tauri::generate_context!())
 }

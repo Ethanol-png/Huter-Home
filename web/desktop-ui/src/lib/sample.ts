@@ -43,6 +43,8 @@ const good: FindingView[] = [
   finding('backup', 'drive', 'backups', 'good', 'Backup', 'Yesterday, encrypted'),
   finding('clean.free-space', 'clean', 'device', 'good', 'Free space', 'C: has 212 GB free'),
   finding('clean.drive-health', 'clean', 'device', 'good', 'Drive health', 'Good'),
+  finding('clean.battery', 'clean', 'device', 'good', 'Battery', 'Holds 87% of what it did when new'),
+  finding('clean.devices', 'clean', 'device', 'good', 'Devices', 'All working'),
   finding('clean.speed', 'clean', 'device', 'good', 'PC speed', 'As fast as before'),
 ];
 

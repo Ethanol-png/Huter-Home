@@ -39,6 +39,16 @@ impl Locations {
         }
     }
 
+    /// Where the user's own apps keep their files.
+    pub fn app_data(&self) -> Vec<PathBuf> {
+        // "LocalLow" has no variable of its own. It is always next to "Local".
+        let low = self.local_app_data.as_ref().map(|local| local.with_file_name("LocalLow"));
+        [self.local_app_data.clone(), self.roaming_app_data.clone(), low]
+            .into_iter()
+            .flatten()
+            .collect()
+    }
+
     /// Asks the operating system. Only Windows is supported so far; elsewhere
     /// this is empty, so no rule applies and nothing can be cleaned.
     pub fn of_this_pc() -> Self {
