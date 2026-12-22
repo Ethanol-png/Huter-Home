@@ -19,6 +19,9 @@ mod path;
 pub mod trust;
 mod vault;
 
+/// The cryptography underneath, for callers that set up keys and codes.
+pub use hu_crypto as crypto;
+
 pub use error::{Result, VaultError};
 pub use header::{DriveId, Method};
 pub use path::VaultPath;
