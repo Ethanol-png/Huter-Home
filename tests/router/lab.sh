@@ -136,7 +136,7 @@ down)
 	for f in "$LAB"/*.pid; do
 		[ -s "$f" ] && kill "$(cat "$f")" 2>/dev/null || true
 	done
-	for n in wires home guest internet; do
+	for n in wires home guest away internet; do
 		ip netns pids "hu-$n" 2>/dev/null | xargs -r kill 2>/dev/null || true
 		ip netns del "hu-$n" 2>/dev/null || true
 	done

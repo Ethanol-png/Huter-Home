@@ -10,25 +10,44 @@
 import * as store from 'hueter.store';
 import * as devices from 'hueter.devices';
 import * as blocklist from 'hueter.blocklist';
+import { cursor } from 'uci';
+import { popen } from 'fs';
 
-// OpenWrt can lose the signal that restarts its name server when two changes
-// reach it close together. It then takes the new settings to be running while
-// the old ones are, and no later reload helps. So the name server is restarted
-// once more after the others have settled.
-const NAMES_SETTLE_SECONDS = 10;
-let restart_names_at = null;
+// Some things a reload leaves undone, so they are finished once the rest has
+// settled.
+const SETTLE_SECONDS = 10;
+let finish_at = null;
 
 function reload() {
 	system('/sbin/reload_config >/dev/null 2>&1');
-	restart_names_at = store.uptime() + NAMES_SETTLE_SECONDS;
+	finish_at = store.uptime() + SETTLE_SECONDS;
 }
 
-function restart_names() {
-	if (restart_names_at == null || store.uptime() < restart_names_at)
+// OpenWrt doesn't notice when only the list of VPN devices changes: a new phone
+// couldn't connect, and a removed one still could.
+function sync_vpn() {
+	const uci = cursor();
+	if (!uci.get('network', 'hueter_vpn'))
 		return;
-	restart_names_at = null;
-	// In the background: this timer can't wait for it.
+	const wanted = [];
+	uci.foreach('network', 'wireguard_hueter_vpn', (peer) => push(wanted, peer.public_key));
+	const p = popen('/usr/bin/wg show hueter_vpn peers 2>/dev/null', 'r');
+	const running = filter(split(p?.read('all') ?? '', '\n'), length);
+	p?.close();
+	if (join(' ', sort(wanted)) != join(' ', sort(running)))
+		system('/sbin/ifup hueter_vpn >/dev/null 2>&1');
+}
+
+function finish_change() {
+	if (finish_at == null || store.uptime() < finish_at)
+		return;
+	finish_at = null;
+	// OpenWrt can lose the signal that restarts its name server when two
+	// changes reach it close together. It then takes the new settings to be
+	// running while the old ones are, and no later reload helps. In the
+	// background, because this timer can't wait for it.
 	system('/etc/init.d/dnsmasq enabled && /etc/init.d/dnsmasq restart >/dev/null 2>&1 &');
+	sync_vpn();
 }
 
 function watch_change() {
@@ -78,7 +97,7 @@ default:
 		// One bad file must not stop the timer that rescues the router.
 		try {
 			watch_change();
-			restart_names();
+			finish_change();
 			if (tick % 10 == 0)
 				devices.sync(tick == 0);
 			if (tick % 60 == 0)
