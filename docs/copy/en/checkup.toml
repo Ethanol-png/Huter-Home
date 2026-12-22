@@ -1,0 +1,764 @@
+# Words for the security and privacy checks in crates/hu-checkup.
+
+["checkup.antivirus.defender"]
+title = "Microsoft Defender is watching this PC"
+label = "Real-time antivirus"
+short = "Microsoft Defender, on"
+means = "Files are checked as you open and download them."
+
+["checkup.antivirus.other"]
+title = "{name} is watching this PC"
+label = "Real-time antivirus"
+short = "{name}, on"
+means = "Files are checked as you open and download them. Microsoft Defender steps back while another antivirus is on."
+
+["checkup.antivirus.other-old"]
+title = "{name} needs an update"
+label = "Real-time antivirus"
+short = "{name}, out of date"
+means = "It is on, but its list of known malware is old, so it can miss newer malware."
+will_do = "Open Windows Security, which shows how to update it."
+button = "Open Windows Security"
+
+["checkup.antivirus.paused"]
+title = "Virus protection is paused"
+label = "Real-time antivirus"
+short = "Paused"
+means = "Microsoft Defender is installed but isn't checking files as you open them."
+will_do = "Open Windows Security. Under Virus and threat protection you can switch real-time protection back on."
+button = "Open Windows Security"
+
+["checkup.antivirus.off"]
+title = "No antivirus is on"
+label = "Real-time antivirus"
+short = "Off"
+means = "Nothing on this PC checks files for malware as you open them."
+will_do = "Open Windows Security, where you can switch Microsoft Defender on. It is free and already part of Windows."
+button = "Open Windows Security"
+
+["checkup.antivirus.unknown"]
+title = "Hüter couldn't tell if an antivirus is on"
+label = "Real-time antivirus"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether files are being checked."
+will_do = "Open Windows Security to see for yourself."
+button = "Open Windows Security"
+
+["checkup.virus-definitions.today"]
+title = "Virus definitions are from today"
+label = "Virus definitions"
+short = "Updated today"
+means = "Microsoft Defender knows about the newest malware."
+
+["checkup.virus-definitions.good"]
+title = "Virus definitions are recent"
+label = "Virus definitions"
+short = "Days since the update: {days}"
+means = "Microsoft Defender knows about recent malware."
+
+["checkup.virus-definitions.old"]
+title = "Virus definitions are getting old"
+label = "Virus definitions"
+short = "Days since the update: {days}"
+means = "Microsoft Defender may miss malware that appeared since then. This is normal if the PC was switched off for a while."
+will_do = "Open Windows Security. Under Virus and threat protection updates, choose Check for updates."
+button = "Open Windows Security"
+
+["checkup.virus-definitions.never"]
+title = "Virus definitions were never updated"
+label = "Virus definitions"
+short = "Never updated"
+means = "Microsoft Defender only knows the malware it knew when Windows was installed."
+will_do = "Open Windows Security. Under Virus and threat protection updates, choose Check for updates."
+button = "Open Windows Security"
+
+["checkup.virus-definitions.other"]
+title = "Your other antivirus looks after its own updates"
+label = "Virus definitions"
+short = "Handled by your antivirus"
+means = "Microsoft Defender isn't in use, so its definitions don't matter here."
+
+["checkup.virus-definitions.unknown"]
+title = "Hüter couldn't tell how old the virus definitions are"
+label = "Virus definitions"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether they are up to date."
+
+["checkup.firewall.on"]
+title = "The firewall is on"
+label = "Firewall"
+short = "On for every network"
+means = "Other devices can't connect to this PC unless you or an app allowed it."
+
+["checkup.firewall.other"]
+title = "{name} is your firewall"
+label = "Firewall"
+short = "{name}, on"
+means = "Windows Firewall is off because another firewall does its job."
+
+["checkup.firewall.off"]
+title = "The firewall is off on some networks"
+label = "Firewall"
+short = "Off on {networks} networks"
+means = "On {networks} networks, other devices can reach this PC more easily than they should."
+will_do = "Open Windows Security. Under Firewall and network protection you can switch it on for each network."
+button = "Open Windows Security"
+
+["checkup.firewall.unknown"]
+title = "Hüter couldn't check the firewall"
+label = "Firewall"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.smartscreen.on"]
+title = "Windows checks downloads before they run"
+label = "SmartScreen"
+short = "On"
+means = "Windows warns you when an app you downloaded is unknown or known to be harmful."
+
+["checkup.smartscreen.off"]
+title = "Windows doesn't check downloads before they run"
+label = "SmartScreen"
+short = "Off"
+means = "You won't be warned when an app you downloaded is unknown or known to be harmful."
+will_do = "Open Windows Security. Under App and browser control, choose Reputation-based protection and switch on Check apps and files."
+button = "Open Windows Security"
+
+["checkup.smartscreen.unknown"]
+title = "Hüter couldn't check SmartScreen"
+label = "SmartScreen"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether downloads are checked."
+
+["checkup.tamper-protection.on"]
+title = "Defender's settings are locked against malware"
+label = "Tamper protection"
+short = "On"
+means = "Other programs can't quietly switch your virus protection off."
+
+["checkup.tamper-protection.off"]
+title = "A program could switch Defender off"
+label = "Tamper protection"
+short = "Off"
+means = "Some malware tries to switch virus protection off first. Tamper protection stops that."
+will_do = "Open Windows Security. Under Virus and threat protection settings, switch Tamper protection on. Only you can do this, not an app."
+button = "Open Windows Security"
+
+["checkup.tamper-protection.not-used"]
+title = "Tamper protection isn't in use"
+label = "Tamper protection"
+short = "Not in use"
+means = "It belongs to Microsoft Defender, and another antivirus or none is in use here."
+
+["checkup.tamper-protection.unknown"]
+title = "Hüter couldn't check tamper protection"
+label = "Tamper protection"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.unwanted-apps.on"]
+title = "Defender blocks unwanted apps"
+label = "Unwanted app blocking"
+short = "On"
+means = "Programs that show ads, change your browser or bundle other software are stopped."
+
+["checkup.unwanted-apps.off"]
+title = "Defender doesn't block unwanted apps"
+label = "Unwanted app blocking"
+short = "Off"
+means = "Programs that show ads, change your browser or bundle other software can install without a warning."
+will_do = "Open Windows Security. Under App and browser control, choose Reputation-based protection and switch on Potentially unwanted app blocking."
+button = "Open Windows Security"
+
+["checkup.unwanted-apps.not-used"]
+title = "Unwanted app blocking isn't in use"
+label = "Unwanted app blocking"
+short = "Not in use"
+means = "It belongs to Microsoft Defender, and another antivirus or none is in use here."
+
+["checkup.unwanted-apps.unknown"]
+title = "Hüter couldn't check unwanted app blocking"
+label = "Unwanted app blocking"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.cloud-protection.on"]
+title = "Defender can ask Microsoft about new files"
+label = "Cloud protection"
+short = "On"
+means = "Malware that appeared only minutes ago can be recognised. For this, Defender sends Microsoft details about suspicious files."
+
+["checkup.cloud-protection.off"]
+title = "Defender can't ask about brand-new malware"
+label = "Cloud protection"
+short = "Off"
+means = "Defender relies only on the list stored on this PC, which is some hours old. Switching this on means Defender sends Microsoft details about suspicious files."
+will_do = "Open Windows Security. Under Virus and threat protection settings, switch on Cloud-delivered protection."
+button = "Open Windows Security"
+
+["checkup.cloud-protection.not-used"]
+title = "Cloud protection isn't in use"
+label = "Cloud protection"
+short = "Not in use"
+means = "It belongs to Microsoft Defender, and another antivirus or none is in use here."
+
+["checkup.cloud-protection.unknown"]
+title = "Hüter couldn't check cloud protection"
+label = "Cloud protection"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.ransomware-shield.on"]
+title = "Your folders are shielded from ransomware"
+label = "Ransomware shield"
+short = "On"
+means = "Only apps Windows trusts can change files in Documents, Pictures and other protected folders."
+
+["checkup.ransomware-shield.off"]
+title = "The ransomware shield is available"
+label = "Ransomware shield"
+short = "Not switched on"
+means = "Windows can stop unknown apps from changing your documents and pictures. It is off unless you switch it on, and it can also stop apps you do want until you allow them."
+will_do = "Open Windows Security. Under Virus and threat protection, choose Manage ransomware protection and switch on Controlled folder access."
+button = "Open Windows Security"
+
+["checkup.ransomware-shield.not-used"]
+title = "Windows' ransomware shield isn't in use"
+label = "Ransomware shield"
+short = "Not in use"
+means = "It belongs to Microsoft Defender, and another antivirus or none is in use here."
+
+["checkup.ransomware-shield.unknown"]
+title = "Hüter couldn't check the ransomware shield"
+label = "Ransomware shield"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.network-protection.on"]
+title = "Defender blocks known bad sites in every app"
+label = "Network protection"
+short = "On"
+means = "Not only your browser but every app is kept away from sites known for scams and malware."
+
+["checkup.network-protection.off"]
+title = "Only your browser warns about bad sites"
+label = "Network protection"
+short = "Not switched on"
+means = "Defender can block known scam and malware sites in every app. Windows leaves this off and has no switch for it in its settings."
+
+["checkup.network-protection.not-used"]
+title = "Network protection isn't in use"
+label = "Network protection"
+short = "Not in use"
+means = "It belongs to Microsoft Defender, and another antivirus or none is in use here."
+
+["checkup.network-protection.unknown"]
+title = "Hüter couldn't check network protection"
+label = "Network protection"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.windows-update.on"]
+title = "Windows updates itself"
+label = "Windows Update"
+short = "On"
+means = "Security fixes arrive by themselves."
+
+["checkup.windows-update.off"]
+title = "Windows doesn't update itself"
+label = "Windows Update"
+short = "Off"
+means = "Automatic updates were switched off on this PC, so known security holes stay open."
+will_do = "Open Windows Update, where you can check for updates. If it says your organisation manages updates, ask whoever set up this PC."
+button = "Open Windows Update"
+
+["checkup.windows-update.paused"]
+title = "Windows updates are paused"
+label = "Windows Update"
+short = "Paused until {until}"
+means = "No security fixes arrive until {until}."
+will_do = "Open Windows Update, where you can resume updates."
+button = "Open Windows Update"
+
+["checkup.windows-update.restart"]
+title = "An update is waiting for a restart"
+label = "Windows Update"
+short = "Restart needed"
+means = "The security fixes are installed but only work after a restart."
+will_do = "Open Windows Update, where you can restart now or pick a time. Save your work first."
+button = "Open Windows Update"
+
+["checkup.windows-update.old"]
+title = "Windows hasn't updated in a while"
+label = "Windows Update"
+short = "Days since the last update: {days}"
+means = "Updates are on, but none arrived in {days} days. Something may be holding them up."
+will_do = "Open Windows Update and check for updates. It says what is wrong if they fail."
+button = "Open Windows Update"
+
+["checkup.windows-update.never"]
+title = "Windows has no record of an update"
+label = "Windows Update"
+short = "No updates yet"
+means = "This is normal on a new PC. On an older one, updates may be failing."
+will_do = "Open Windows Update and check for updates."
+button = "Open Windows Update"
+
+["checkup.windows-update.unknown"]
+title = "Hüter couldn't check Windows Update"
+label = "Windows Update"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether updates arrive."
+
+["checkup.windows-version.good"]
+title = "This version of Windows gets security fixes"
+label = "Windows version"
+short = "{version}, until {date}"
+means = "Microsoft sends security fixes for {version} until {date}."
+
+["checkup.windows-version.ending"]
+title = "This version of Windows stops getting fixes soon"
+label = "Windows version"
+short = "{version}, until {date}"
+means = "Microsoft sends security fixes for {version} only until {date}. The next version is free."
+will_do = "Open Windows Update, which offers the next version when this PC is ready for it."
+button = "Open Windows Update"
+
+["checkup.windows-version.ended"]
+title = "This version of Windows no longer gets security fixes"
+label = "Windows version"
+short = "{version}, no more fixes"
+means = "Security holes found in {version} from now on stay open on this PC."
+will_do = "Open Windows Update to see which newer version this PC can get. The update is free."
+button = "Open Windows Update"
+
+["checkup.windows-version.windows-10"]
+title = "Windows 10 only gets fixes if you signed up"
+label = "Windows version"
+short = "Windows 10, extra updates until {date}"
+means = "Regular security fixes ended in October 2025. PCs signed up for Extended Security Updates get them until {date}. Hüter can't see whether this PC is signed up."
+will_do = "Open Windows Update. It shows whether you are signed up, and whether this PC can move to Windows 11."
+button = "Open Windows Update"
+
+["checkup.windows-version.new"]
+title = "Hüter doesn't know this Windows version yet"
+label = "Windows version"
+short = "Newer than Hüter knows"
+means = "It is probably newer than this version of Hüter, so Hüter can't say how long it gets security fixes."
+
+["checkup.windows-version.special"]
+title = "This Windows edition has its own update calendar"
+label = "Windows version"
+short = "Special edition"
+means = "Server and long-term editions get security fixes for longer. Hüter doesn't know the date for yours."
+
+["checkup.windows-version.unknown"]
+title = "Hüter couldn't tell which Windows this is"
+label = "Windows version"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say how long it gets security fixes."
+
+["checkup.drive-encryption.on"]
+title = "The Windows drive is encrypted"
+label = "Drive encryption"
+short = "On"
+means = "If this PC is lost or stolen, nobody can read the drive without your sign-in or recovery key."
+
+["checkup.drive-encryption.working"]
+title = "The Windows drive is being encrypted"
+label = "Drive encryption"
+short = "In progress"
+means = "You can keep using the PC. Once it is done, a thief can't read the drive."
+
+["checkup.drive-encryption.off"]
+title = "The Windows drive isn't encrypted"
+label = "Drive encryption"
+short = "Off"
+means = "If this PC is lost or stolen, someone could take the drive out and read your files."
+will_do = "Open the encryption settings. Save your recovery key somewhere other than this PC before you switch it on. Not every Windows edition has this."
+button = "Open settings"
+
+["checkup.drive-encryption.suspended"]
+title = "Drive encryption is on hold"
+label = "Drive encryption"
+short = "On hold"
+means = "The drive is encrypted, but its key is stored next to it for now. This often happens during an update and ends after a restart."
+will_do = "Restart the PC, then check again. If it stays like this, open the encryption settings."
+button = "Open settings"
+
+["checkup.drive-encryption.waiting"]
+title = "Drive encryption isn't finished"
+label = "Drive encryption"
+short = "Waiting for you"
+means = "The drive is encrypted, but anyone can still unlock it until the recovery key is saved."
+will_do = "Open the encryption settings and finish the setup. Signing in with a Microsoft account saves the recovery key there."
+button = "Open settings"
+
+["checkup.drive-encryption.not-possible"]
+title = "Windows can't encrypt this drive"
+label = "Drive encryption"
+short = "Not available"
+means = "This Windows edition or this PC doesn't offer it. Keep private files on a Hüter Drive instead."
+
+["checkup.drive-encryption.unknown"]
+title = "Hüter couldn't check drive encryption"
+label = "Drive encryption"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether a thief could read this drive."
+
+["checkup.memory-integrity.on"]
+title = "The core of Windows is shielded"
+label = "Memory integrity"
+short = "On"
+means = "Malware can't slip its own code into the heart of Windows."
+
+["checkup.memory-integrity.off"]
+title = "The core of Windows could be shielded better"
+label = "Memory integrity"
+short = "Off"
+means = "Memory integrity stops malware from slipping code into the heart of Windows. A few old drivers don't work with it, and Windows names them."
+will_do = "Open Windows Security. Under Device security, choose Core isolation and switch on Memory integrity. It needs a restart."
+button = "Open Windows Security"
+
+["checkup.memory-integrity.not-running"]
+title = "Memory integrity is switched on but not running"
+label = "Memory integrity"
+short = "Not running"
+means = "It may only need a restart. If not, a driver on this PC is in its way."
+will_do = "Restart the PC, then check again. If it stays like this, Windows Security names the driver under Core isolation."
+button = "Open Windows Security"
+
+["checkup.memory-integrity.unknown"]
+title = "Hüter couldn't check memory integrity"
+label = "Memory integrity"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is running."
+
+["checkup.driver-blocklist.on"]
+title = "Windows refuses drivers known to be unsafe"
+label = "Unsafe driver blocking"
+short = "On"
+means = "Attackers like to bring an old, broken driver with them. Windows keeps a list of those and won't load them."
+
+["checkup.driver-blocklist.off"]
+title = "Windows would load drivers known to be unsafe"
+label = "Unsafe driver blocking"
+short = "Off"
+means = "Attackers like to bring an old, broken driver with them. Windows has a list of those, but isn't using it."
+will_do = "Open Windows Security. Under Device security, choose Core isolation and switch on Microsoft Vulnerable Driver Blocklist, or Memory integrity on older versions."
+button = "Open Windows Security"
+
+["checkup.driver-blocklist.unknown"]
+title = "Hüter couldn't check unsafe driver blocking"
+label = "Unsafe driver blocking"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.exploit-protection.on"]
+title = "Windows' built-in exploit protection is on"
+label = "Exploit protection"
+short = "On"
+means = "Several protections make it harder to use a bug in a program to take over the PC."
+
+["checkup.exploit-protection.off"]
+title = "Parts of exploit protection are switched off"
+label = "Exploit protection"
+short = "Parts switched off: {count}"
+means = "Someone or something switched off protections that Windows normally has on. That makes bugs in programs easier to abuse."
+will_do = "Open Windows Security. Under App and browser control, choose Exploit protection settings and set each one back to its default."
+button = "Open Windows Security"
+
+["checkup.exploit-protection.unknown"]
+title = "Hüter couldn't check exploit protection"
+label = "Exploit protection"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.secure-boot.on"]
+title = "This PC starts only trusted software"
+label = "Secure Boot"
+short = "On"
+means = "Malware can't load itself before Windows does."
+
+["checkup.secure-boot.off"]
+title = "Secure Boot is off"
+label = "Secure Boot"
+short = "Off"
+means = "Malware could load itself before Windows, where an antivirus can't see it."
+will_do = "Switch it on in the PC's firmware settings (UEFI). The steps differ by maker, so look up your model first, and have your drive's recovery key at hand if it is encrypted."
+
+["checkup.secure-boot.old-start"]
+title = "This PC starts the older way"
+label = "Secure Boot"
+short = "Not available"
+means = "It uses the older BIOS start, which has no Secure Boot. That is common on PCs made before 2012."
+
+["checkup.secure-boot.unknown"]
+title = "Hüter couldn't check Secure Boot"
+label = "Secure Boot"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.secure-boot-certificates.new"]
+title = "Secure Boot has its new certificates"
+label = "Secure Boot certificates"
+short = "Up to date"
+means = "The old ones ran out in 2026. This PC has the new ones and keeps getting protection for its start."
+
+["checkup.secure-boot-certificates.old"]
+title = "Secure Boot is waiting for new certificates"
+label = "Secure Boot certificates"
+short = "Update not finished"
+means = "The old certificates ran out in 2026. The PC still starts and updates as usual, but gets no new protection for the start itself until it has the new ones."
+will_do = "Open Windows Update and install what it offers. Some PCs also need a firmware update from their maker. Leave Secure Boot on."
+button = "Open Windows Update"
+
+["checkup.secure-boot-certificates.unclear"]
+title = "Windows doesn't say if Secure Boot has its new certificates"
+label = "Secure Boot certificates"
+short = "Not reported"
+means = "The old certificates ran out in 2026 and Windows Update brings the new ones. This PC doesn't report on it yet, which is normal until the update has reached it."
+
+["checkup.secure-boot-certificates.not-used"]
+title = "Secure Boot certificates aren't in use"
+label = "Secure Boot certificates"
+short = "Not in use"
+means = "They only matter once Secure Boot is on."
+
+["checkup.secure-boot-certificates.unknown"]
+title = "Hüter couldn't check the Secure Boot certificates"
+label = "Secure Boot certificates"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether they are current."
+
+["checkup.tpm.v2"]
+title = "This PC has a security chip"
+label = "Security chip (TPM)"
+short = "TPM 2.0"
+means = "It keeps encryption keys and sign-in secrets out of reach of software."
+
+["checkup.tpm.v1"]
+title = "This PC has an older security chip"
+label = "Security chip (TPM)"
+short = "TPM 1.2"
+means = "It still protects encryption keys, but Windows 11 asks for version 2.0. Some PCs can be switched to it in their firmware settings."
+
+["checkup.tpm.none"]
+title = "Windows sees no security chip"
+label = "Security chip (TPM)"
+short = "Not found"
+means = "Many PCs made since 2016 have one that is switched off in the firmware settings. Without it, drive encryption asks for a password at every start."
+
+["checkup.tpm.unknown"]
+title = "Hüter couldn't check for a security chip"
+label = "Security chip (TPM)"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether this PC has one."
+
+["checkup.uac.on"]
+title = "Windows asks before an app changes the system"
+label = "Permission prompts"
+short = "On"
+means = "An app can't make changes to Windows without you saying yes."
+
+["checkup.uac.off"]
+title = "Apps can change Windows without asking"
+label = "Permission prompts"
+short = "Off"
+means = "User Account Control is off, so every app you start, malware included, has full control of this PC."
+will_do = "Search for \"Change User Account Control settings\" in the Start menu and move the slider up to the second-highest mark or above. It needs a restart."
+
+["checkup.uac.silent"]
+title = "Windows says yes to every app"
+label = "Permission prompts"
+short = "Set to never ask"
+means = "Apps that ask to change Windows get permission without you seeing a question."
+will_do = "Search for \"Change User Account Control settings\" in the Start menu and move the slider up to the second-highest mark or above."
+
+["checkup.uac.weak"]
+title = "Permission prompts could be faked"
+label = "Permission prompts"
+short = "On, without the dimmed screen"
+means = "Windows normally dims the screen while it asks, so that no program can click Yes for you. That part is off."
+will_do = "Search for \"Change User Account Control settings\" in the Start menu and move the slider up to the second-highest mark."
+
+["checkup.uac.unknown"]
+title = "Hüter couldn't check permission prompts"
+label = "Permission prompts"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it asks before changes."
+
+["checkup.remote-desktop.off"]
+title = "Nobody can sign in to this PC from afar"
+label = "Remote Desktop"
+short = "Off"
+means = "Windows' Remote Desktop is off."
+
+["checkup.remote-desktop.on"]
+title = "This PC accepts Remote Desktop"
+label = "Remote Desktop"
+short = "On"
+means = "Anyone on your network with a password for this PC can use it from afar. That is fine if you set it up. If not, it is an open door you don't need."
+will_do = "Open the Remote Desktop settings, where you can switch it off."
+button = "Open settings"
+
+["checkup.remote-desktop.weak"]
+title = "Remote Desktop is on without its first lock"
+label = "Remote Desktop"
+short = "On, weakly protected"
+means = "Anyone who reaches this PC over the network sees its sign-in screen before proving who they are. Past attacks used exactly that."
+will_do = "Open the Remote Desktop settings. Switch it off, or require Network Level Authentication if you use it."
+button = "Open settings"
+
+["checkup.remote-desktop.unknown"]
+title = "Hüter couldn't check Remote Desktop"
+label = "Remote Desktop"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.smb1.off"]
+title = "The outdated file sharing is off"
+label = "Old file sharing (SMB 1)"
+short = "Off"
+means = "The WannaCry attack spread through this old version. Newer file sharing still works."
+
+["checkup.smb1.on"]
+title = "An outdated kind of file sharing is on"
+label = "Old file sharing (SMB 1)"
+short = "On"
+means = "The WannaCry attack spread through this old version. Only very old network drives and printers still need it."
+will_do = "Open Windows' optional features, choose More Windows features and untick SMB 1.0/CIFS File Sharing Support. It needs a restart."
+button = "Open settings"
+
+["checkup.smb1.unknown"]
+title = "Hüter couldn't check for outdated file sharing"
+label = "Old file sharing (SMB 1)"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.autoplay.off"]
+title = "Nothing opens by itself from a USB stick"
+label = "AutoPlay"
+short = "Off"
+means = "Windows leaves sticks and discs alone until you open them."
+
+["checkup.autoplay.on"]
+title = "Windows offers actions when you plug in a USB stick"
+label = "AutoPlay"
+short = "On"
+means = "Windows asks what to do and doesn't start programs by itself. If you would rather not be asked, you can switch it off."
+will_do = "Open the AutoPlay settings, where you can switch it off."
+button = "Open settings"
+
+["checkup.autoplay.unknown"]
+title = "Hüter couldn't check AutoPlay"
+label = "AutoPlay"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.safe-browsing.on"]
+title = "Your browsers warn about dangerous sites"
+label = "Browser warnings"
+short = "On"
+means = "They check addresses and downloads against lists of known scams and malware."
+
+["checkup.safe-browsing.off"]
+title = "{browsers} won't warn about dangerous sites"
+label = "Browser warnings"
+short = "Off in {browsers}"
+means = "Known scam and malware sites open without a warning there."
+will_do = "In {browsers}, open Settings, then Privacy and security, and switch on Safe Browsing. Edge calls it SmartScreen."
+
+["checkup.safe-browsing.no-browser"]
+title = "Hüter found no browser it can check"
+label = "Browser warnings"
+short = "No browser found"
+means = "Hüter can check Chrome, Edge, Brave and Firefox."
+
+["checkup.safe-browsing.unknown"]
+title = "Hüter couldn't check your browsers' warnings"
+label = "Browser warnings"
+short = "Couldn't check"
+means = "A browser's settings couldn't be read, so Hüter can't say whether it warns you."
+
+["checkup.advertising-id.off"]
+title = "Apps don't get an advertising ID"
+label = "Advertising ID"
+short = "Off"
+means = "Apps can't use a Windows ID to recognise you across apps for ads."
+
+["checkup.advertising-id.on"]
+title = "Apps can recognise you for ads"
+label = "Advertising ID"
+short = "On"
+means = "Windows gives apps an ID that lets advertisers link what you do in different apps."
+will_do = "Open the privacy settings, where you can switch it off. You may still see ads, but they won't be based on this ID."
+button = "Open settings"
+
+["checkup.advertising-id.unknown"]
+title = "Hüter couldn't check the advertising ID"
+label = "Advertising ID"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether apps get one."
+
+["checkup.diagnostic-data.required"]
+title = "Windows sends only the data it has to"
+label = "Diagnostic data"
+short = "Required only"
+means = "Microsoft gets what it needs to keep Windows updated and secure, and no more."
+
+["checkup.diagnostic-data.optional"]
+title = "Windows sends Microsoft extra data"
+label = "Diagnostic data"
+short = "Optional data on"
+means = "Besides the required data, Windows also sends details about how you use apps, features and websites in Edge."
+will_do = "Open the diagnostic data settings, where you can switch off optional data."
+button = "Open settings"
+
+["checkup.diagnostic-data.not-set"]
+title = "Windows doesn't say how much data it sends"
+label = "Diagnostic data"
+short = "Not set"
+means = "No choice is stored on this PC."
+will_do = "Open the diagnostic data settings to see and change it."
+button = "Open settings"
+
+["checkup.diagnostic-data.unknown"]
+title = "Hüter couldn't check diagnostic data"
+label = "Diagnostic data"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say how much it sends."
+
+["checkup.clipboard-sync.off"]
+title = "What you copy stays on this PC"
+label = "Clipboard sync"
+short = "Off"
+means = "Text you copy, passwords included, isn't sent to your other devices."
+
+["checkup.clipboard-sync.on"]
+title = "What you copy is sent to your other devices"
+label = "Clipboard sync"
+short = "On"
+means = "Text you copy travels through Microsoft's servers to your other devices. That can include passwords."
+will_do = "Open the clipboard settings, where you can switch it off."
+button = "Open settings"
+
+["checkup.clipboard-sync.unknown"]
+title = "Hüter couldn't check clipboard sync"
+label = "Clipboard sync"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it is on."
+
+["checkup.app-permissions.count"]
+title = "Which apps can see, hear and locate you"
+label = "Camera, microphone, location"
+short = "Apps allowed: {camera} camera, {microphone} microphone, {location} location"
+means = "These apps may use them. Open the details for their names and see whether any surprises you."
+will_do = "Open the privacy settings, where you can switch off each app."
+button = "Open settings"
+
+["checkup.app-permissions.unknown"]
+title = "Hüter couldn't check app permissions"
+label = "Camera, microphone, location"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say which apps may use them."

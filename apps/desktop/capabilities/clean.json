@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "clean",
+  "description": "The Clean screen: looks for files, moves the ones the person ticked, switches startup items and tests the speed.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-junk-find",
+    "allow-junk-files",
+    "allow-junk-clean",
+    "allow-recycle-bin-empty",
+    "allow-job-stop",
+    "allow-places",
+    "allow-large-files-find",
+    "allow-large-files-remove",
+    "allow-duplicates-find",
+    "allow-duplicates-remove",
+    "allow-disk-map",
+    "allow-startup-items",
+    "allow-startup-switch",
+    "allow-speed-results",
+    "allow-speed-test",
+    "allow-speed-forget"
+  ]
+}

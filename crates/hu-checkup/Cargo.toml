@@ -1,0 +1,22 @@
+[package]
+name = "hu-checkup"
+description = "Hüter's security and privacy checks. They only read"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+hu-core.workspace = true
+hu-sysinfo = { path = "../hu-sysinfo" }
+serde_json.workspace = true
+time.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true
