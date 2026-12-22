@@ -1,6 +1,7 @@
 //! A whole Deep Clean on this PC. Without `--yes` it only scans. With `--yes`
-//! it also does what starts out ticked, then puts every file back, and fails if
-//! a step failed. Meant for a test machine.
+//! it also ticks every file item that can be undone, moves those files away,
+//! puts every one back, and fails if a step failed or nothing was moved. Meant
+//! for a test machine: its browsers should be closed.
 #![allow(clippy::print_stdout, clippy::unwrap_used)]
 
 use std::sync::Arc;
@@ -9,7 +10,7 @@ use std::time::{Instant, SystemTime};
 
 use hu_cleaner::holding::IfTaken;
 use hu_cleaner::{Guard, HoldingArea, Locations, rules};
-use hu_core::run_checks;
+use hu_core::{ActionGroup, UndoSupport, run_checks};
 use hu_deepclean::steps::{Emptying, Health, Junk, Startups, ThisBin};
 use hu_deepclean::{Choice, Engine, History, Progress, Row, State, Step, Switches};
 use hu_sysinfo::startup::list_this_pc;
@@ -84,17 +85,16 @@ fn main() {
     assert!(!review.incomplete, "a step of the scan failed");
 
     if !std::env::args().any(|argument| argument == "--yes") {
-        println!("Nothing was changed. Run with --yes to apply what is ticked.");
+        println!("Nothing was changed. Run with --yes to move files and put them back.");
         return;
     }
+    // A fresh test machine has little junk old enough to start out ticked, so
+    // tick the rest of the files too. The recycle bin can't be undone and stays.
     let choices: Vec<Choice> = review
         .items
         .iter()
-        .map(|item| Choice {
-            key: item.key.clone(),
-            ticked: item.ticked,
-            differing: item.differing.clone(),
-        })
+        .filter(|item| item.fix.group == ActionGroup::Cleanup && item.fix.undo != UndoSupport::None)
+        .map(|item| Choice { key: item.key.clone(), ticked: true, ..Choice::default() })
         .collect();
     let report = engine.apply(&review, &choices, &switches, &tell);
     println!(
@@ -103,6 +103,7 @@ fn main() {
     );
     print(&report.rows);
     assert!(!failed(&report.rows), "a step failed");
+    assert!(report.count > 0, "nothing was moved, so nothing was shown");
 
     let mut back = 0;
     for batch in report.batches {
