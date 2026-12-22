@@ -557,6 +557,9 @@ fn nothing_readable_is_on_the_drive() {
     let pc = Pc::new();
     let mut backup = pc.create();
     run(&mut backup, &pc.sources(), NOW);
+    // As somebody who finds the drive sees it. While it is open, Windows
+    // doesn't let anything else read its lock file.
+    drop(backup);
     for (name, file) in snapshot(&pc.folder()) {
         let Some((content, _)) = file else { continue };
         for secret in ["Winter", "letter", "Taxes", "Study PC", "Documents"] {
