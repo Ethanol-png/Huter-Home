@@ -40,11 +40,11 @@ finish() {
 		# What the router itself knows, asked on its console.
 		$lab console "" > /dev/null 2>&1 || true
 		sleep 3 # the shell needs a moment
-		$lab console "logread | tail -n 60; ps w | grep '[d]nsmasq'; netstat -lnup | grep ':53 '; ip -4 addr" \
+		$lab console "logread | grep -E 'dnsmasq|procd|netifd|hueter' | tail -n 70; ps w | grep '[d]nsmasq'; netstat -lnup | grep ':53 '; ubus call service list '{\"name\":\"dnsmasq\"}'; ip -4 addr" \
 			> /dev/null 2>&1 || true
 		sleep 5
 		echo "--- the end of the router's console" >&2
-		tail -c 12000 "$HUETER_LAB/console.log" 2> /dev/null | tr -d '\r' >&2 || true
+		tail -c 16000 "$HUETER_LAB/console.log" 2> /dev/null | tr -d '\r' >&2 || true
 	fi
 	$lab down
 	rm -rf "$work"
