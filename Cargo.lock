@@ -2267,6 +2267,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-deepclean"
+version = "0.1.0"
+dependencies = [
+ "hu-cleaner",
+ "hu-core",
+ "hu-sysinfo",
+ "proptest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
+ "ts-rs",
+]
+
+[[package]]
 name = "hu-drive-cli"
 version = "0.1.0"
 dependencies = [

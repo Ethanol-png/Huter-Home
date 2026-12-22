@@ -1,0 +1,30 @@
+[package]
+name = "hu-deepclean"
+description = "Deep Clean: a read-only scan, a review the person approves, and only then the changes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Generates the TypeScript types the app uses.
+bindings = ["dep:ts-rs", "hu-cleaner/bindings", "hu-core/bindings"]
+
+[dependencies]
+hu-cleaner = { path = "../hu-cleaner" }
+hu-core.workspace = true
+hu-sysinfo = { path = "../hu-sysinfo" }
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
+
+[dev-dependencies]
+proptest = "1"
+tempfile = "3"
+
+[lints]
+workspace = true
