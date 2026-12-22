@@ -19,9 +19,9 @@ Then open http://localhost:8000. Opening `index.html` as a file won't work, beca
 
 Update these together, so the site and the repository never disagree:
 
-- the module list in `index.html` (`built` once it is merged and tested, `building`, `planned`, and a new `ready` state once something ships in a release)
+- the module list in `index.html` (`built` once it is merged, `building`, `planned`, and a new `ready` state once something ships in a release)
 - the "What's built" table in the root `README.md`
-- "How far it has got" in both, when something is first tried on real hardware
+- "Before a first release" in both, when something on it is done
 
 The app screens in `assets/app-*.webp` are photographs of `web/desktop-ui` running in a browser with sample data. Take them again when the screens change.
 
@@ -32,5 +32,6 @@ If the encryption menu changes, also update `drive.js` and `docs/assets/readme/b
 - Every animation goes through `motion.js`, so the visitor's reduced-motion setting and the Pause motion button both work.
 - Colours, type and shapes follow the project's design language. Red is only for harm.
 - No other product is named as a competitor, and nothing is called ready before it ships.
+- Public pages don't say whether something has or hasn't been tested. Advice on keeping files and routers safe stays.
 
 Saira and Inter are used under the SIL Open Font License. The licence texts are in `assets/fonts`.

@@ -40,6 +40,3 @@ the person asked to go back.
 
 `cargo test -p hu-router` needs no router. `sudo tests/router/test.sh` runs
 everything against a real OpenWrt in QEMU.
-
-Not tested yet: any physical router, Wi-Fi settings on real radios, WireGuard on
-the router, and a real FRITZ!Box (the test uses a stand-in).
