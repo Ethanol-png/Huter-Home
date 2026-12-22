@@ -536,6 +536,7 @@ impl Vault {
             };
             if is_folder {
                 if self.free_for(&path, true).is_ok() {
+                    self.add_parents(&path);
                     self.index.folders.insert(path);
                 }
                 continue;
@@ -804,8 +805,7 @@ impl Vault {
     /// folders above it is really a file.
     fn free_for(&self, path: &VaultPath, folder_may_exist: bool) -> Result<()> {
         let taken = self.index.files.contains_key(path)
-            || (!folder_may_exist && self.index.folders.contains(path))
-            || (!folder_may_exist && self.index.files.keys().any(|p| p.is_within(path)));
+            || (!folder_may_exist && self.index.folders.contains(path));
         if taken {
             return Err(VaultError::Exists(path.to_string()));
         }

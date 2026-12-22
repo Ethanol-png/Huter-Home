@@ -26,7 +26,7 @@ password ── Argon2id ──┐
 key file ── age ───────┼─ first factor ─┐
 recovery code ─────────┘                ├─ HKDF ─ slot key ─ unlocks ─ drive key
 setup key (authenticator) ─ second ─────┘
-drive key ─ HKDF ─ one key for the header check, one for the list, one per file
+drive key ─ HKDF ─ one key each for the header check, the list and the files
 ```
 
 The drive key is 32 random bytes. It never changes, so changing a password
@@ -51,9 +51,11 @@ mac <base64>
 | `created` | Seconds since 1970. |
 | `slots` | One to eight ways to get the drive key. An unknown field is an error. |
 
-The last line is HMAC-SHA-256 over the first two lines. Its key is
+The last line is HMAC-SHA-256 over the first two lines, `\n` included, after their
+total length as a 64-bit number. Its key is
 `HKDF(drive key, drive_id, ["huter-drive/v1/header-mac"])`, so it can only be
-checked after a slot has opened. A program must check it before using anything
+checked after a slot has opened. Here and below, `drive_id` as a salt means its 16
+bytes. A program must check it before using anything
 else in the drive. A header is at most 64 KiB.
 
 ### Slots
@@ -95,8 +97,13 @@ uses the authenticator.
   are TOTP (RFC 6238) with SHA-1, 6 digits and 30 seconds, because that is all
   Google Authenticator supports. SHA-1's known weaknesses don't affect TOTP.
 
-The exact steps from these to a factor are in `recovery.rs` and
-`authenticator.rs`.
+```text
+recovery factor      = HKDF(24 random bytes, no salt, ["hu-crypto/recovery-code/v1"])
+authenticator factor = HKDF(20 bytes, no salt, ["hu-crypto/authenticator-factor/v1"])
+```
+
+The check byte is the first byte of SHA-256 over `hu-crypto/recovery-checksum/v1`
+and the 24 bytes. It only catches typing mistakes.
 
 ## Encrypted streams
 
@@ -134,7 +141,8 @@ A program that copies files out must not trust them more than that.
 ## Files
 
 `files/<first 2 digits>/<id>` is a stream with the context
-`huter-drive/v1/file/{id}`. It holds:
+`huter-drive/v1/file/{id}` and the key
+`HKDF(drive key, drive_id, ["huter-drive/v1/files"])`. It holds:
 
 ```text
 length of the JSON (32 bits) ‖ {"path":"Photos/cat.jpg","modified":1800000000} ‖ content
