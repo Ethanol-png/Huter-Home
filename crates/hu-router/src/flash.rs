@@ -14,13 +14,16 @@ use serde_json::json;
 use time::OffsetDateTime;
 
 use crate::claim::{identify, wait_for_agent};
-use crate::client::{Client, ClientError};
+use crate::client::{Client, ClientError, Output};
 use crate::device::{LabelError, RouterIdentity, check_label};
 use crate::firmware::VerifiedImage;
 
 const IMAGE_PATH: &str = "/tmp/firmware.bin";
 /// Writing takes most routers two or three minutes.
 const COMES_BACK_WITHIN: Duration = Duration::from_secs(10 * 60);
+/// How long a router that answered "install" with an error gets to restart
+/// after all.
+const STARTS_WITHIN: Duration = Duration::from_secs(90);
 
 #[derive(Debug, thiserror::Error)]
 pub enum FlashError {
@@ -156,17 +159,18 @@ impl ConfirmedFlash {
         router_agrees(client)?;
 
         progress(Step::Writing);
-        match client.exec("/sbin/sysupgrade", &[IMAGE_PATH]) {
-            // The router often stops answering in the middle of this call.
-            Err(e) if !e.is_no_answer() && !matches!(e, ClientError::Unreadable) => {
-                return Err(e.into());
-            }
-            Ok(out) if out.code != 0 => return Err(FlashError::Refused(last_line(&out.stderr))),
-            _ => {}
-        }
+        let doubt = started(client.exec("/sbin/sysupgrade", &[IMAGE_PATH]))?;
 
-        let now = wait_for_return(client, &before, || progress(Step::Restarting))
-            .ok_or_else(|| FlashError::DidNotComeBack { backup: backup.clone() })?;
+        let patience = if doubt.is_some() { STARTS_WITHIN } else { COMES_BACK_WITHIN };
+        let restarting = || progress(Step::Restarting);
+        let now = match wait_for_return(client, &before, patience, restarting) {
+            Return::Back(now) => now,
+            // It never restarted, so the error was the answer after all.
+            Return::NeverLeft => {
+                return Err(doubt.map_or(FlashError::DidNotComeBack { backup }, FlashError::Client));
+            }
+            Return::Lost => return Err(FlashError::DidNotComeBack { backup }),
+        };
         if now.version != image.version || now.revision != image.revision {
             return Err(FlashError::WrongVersion {
                 wanted: image.version.clone(),
@@ -233,20 +237,44 @@ fn router_agrees(client: &Client) -> Result<(), FlashError> {
     Ok(())
 }
 
+/// What the answer to "install" says. The router shuts its services down while
+/// it answers, so the answer is often cut off or is an error although the
+/// installation started. `Ok(Some(_))` is such an error: only what the router
+/// does next tells.
+fn started(answer: Result<Output, ClientError>) -> Result<Option<ClientError>, FlashError> {
+    match answer {
+        Ok(out) if out.code != 0 => Err(FlashError::Refused(last_line(&out.stderr))),
+        Ok(_) | Err(ClientError::Unreadable) => Ok(None),
+        // With these the call never ran.
+        Err(
+            e @ (ClientError::NotAllowed | ClientError::NotFound(_) | ClientError::WrongPassword),
+        ) => Err(e.into()),
+        Err(e) => Ok((!e.is_no_answer()).then_some(e)),
+    }
+}
+
+enum Return {
+    Back(RouterIdentity),
+    NeverLeft,
+    Lost,
+}
+
+/// `patience` is how long the router may keep answering as before.
 fn wait_for_return(
     client: &Client,
     before: &RouterIdentity,
+    patience: Duration,
     mut gone: impl FnMut(),
-) -> Option<RouterIdentity> {
-    let give_up = Instant::now() + COMES_BACK_WITHIN;
+) -> Return {
+    let began = Instant::now();
     let mut was_gone = false;
-    while Instant::now() < give_up {
+    while began.elapsed() < if was_gone { COMES_BACK_WITHIN } else { patience } {
         std::thread::sleep(Duration::from_secs(3));
         match identify(client) {
             // Still the old system, about to go down. Installing the same
             // version again only counts after it was away.
             Ok(now) if !was_gone && now.revision == before.revision => {}
-            Ok(now) => return Some(now),
+            Ok(now) => return Return::Back(now),
             Err(_) if !was_gone => {
                 was_gone = true;
                 gone();
@@ -254,7 +282,7 @@ fn wait_for_return(
             Err(_) => {}
         }
     }
-    None
+    if was_gone { Return::Lost } else { Return::NeverLeft }
 }
 
 fn last_line(text: &str) -> String {
@@ -270,6 +298,18 @@ fn version_key(version: &str) -> Vec<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cut_off_answer_to_install_is_not_taken_for_a_refusal() {
+        let failed = |code| ClientError::Failed { call: "file exec".to_owned(), code };
+        // A timeout, or anything else from a router that is shutting down.
+        assert!(matches!(started(Err(failed(7))), Ok(Some(ClientError::Failed { .. }))));
+        assert!(matches!(started(Err(ClientError::Unreadable)), Ok(None)));
+        assert!(started(Err(ClientError::NotAllowed)).is_err());
+        let out = |code| Output { code, stdout: String::new(), stderr: "a\nno space".to_owned() };
+        assert!(matches!(started(Ok(out(0))), Ok(None)));
+        assert!(matches!(started(Ok(out(1))), Err(FlashError::Refused(why)) if why == "no space"));
+    }
 
     #[test]
     fn versions_compare_as_numbers() {
