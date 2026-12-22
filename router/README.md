@@ -6,6 +6,7 @@ What runs on the router. The router itself runs standard OpenWrt, 25.12 or newer
 bundle2uci/             turns a settings file into OpenWrt settings (pure functions)
 feed/hueter-agent/      the package: API, backups, timer, security check, devices
 build-packages.sh       builds and signs the package with OpenWrt's own SDK
+../web/router-ui        the router's own page, carried inside the package
 ```
 
 The package is scripts only (ucode and shell), so one file fits every router.
@@ -16,6 +17,7 @@ You need a router with OpenWrt 25.12, or a virtual one:
 
 ```sh
 openssl ecparam -name prime256v1 -genkey -noout -out /tmp/test-key.pem
+pnpm install && pnpm --filter @huter/router-ui build
 router/build-packages.sh /tmp/packages /tmp/test-key.pem
 openssl ec -in /tmp/test-key.pem -pubout -out /tmp/packages/hueter.pem
 
@@ -26,6 +28,9 @@ target/debug/hueter-router check
 
 Every command that changes something shows it first and asks.
 `hueter-router --help` lists them.
+
+Once the router is claimed, `https://192.168.1.1/hueter/` manages it from a phone
+or any browser at home.
 
 ## Tests
 

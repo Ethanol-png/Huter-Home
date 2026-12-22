@@ -136,6 +136,8 @@ function start_pending(backup_id, seconds, bundle) {
 		boot: boot_id(),
 		deadline: uptime() + seconds,
 		seconds,
+		// The timer leaves the new settings alone until all of them are saved.
+		saved: false,
 		in_use_since: null,
 		bundle
 	};

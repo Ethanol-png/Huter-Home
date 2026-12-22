@@ -40,11 +40,16 @@ finish() {
 		# What the router itself knows, asked on its console.
 		$lab console "" > /dev/null 2>&1 || true
 		sleep 3 # the shell needs a moment
-		$lab console "logread | tail -n 60; ps w | grep '[d]nsmasq'; netstat -lnup | grep ':53 '; ip -4 addr" \
+		$lab console "logread | grep -E 'dnsmasq|procd|netifd|hueter' | grep -v rebind | tail -n 70" \
+			> /dev/null 2>&1 || true
+		sleep 2
+		$lab console "ps w | grep '[d]nsmasq'; netstat -lnup | grep ':53 '; ip -4 addr" > /dev/null 2>&1 || true
+		sleep 2
+		$lab console "grep -E '^(server|no-resolv|resolv-file|stop-dns)' /var/etc/dnsmasq.conf.*; uci -q get dhcp.@dnsmasq[0].server; uci -q get dhcp.@dnsmasq[0].noresolv; ls -l --full-time /var/etc/dnsmasq.conf.* /etc/config/dhcp /var/run/config.md5; ls -ld /proc/\$(pidof dnsmasq); date" \
 			> /dev/null 2>&1 || true
 		sleep 5
 		echo "--- the end of the router's console" >&2
-		tail -c 12000 "$HUETER_LAB/console.log" 2> /dev/null | tr -d '\r' >&2 || true
+		tail -c 20000 "$HUETER_LAB/console.log" 2> /dev/null | tr -d '\r' >&2 || true
 	fi
 	$lab down
 	rm -rf "$work"
@@ -94,7 +99,16 @@ home() { $lab in home "$@"; }
 guest() { $lab in guest "$@"; }
 tool() { home "$TOOL" "$@"; }
 info() { tool info --json | jq -r "$1"; }
-asked() { "$1" dig +short +time=3 +tries=2 "@$2" "$3"; }
+# A name server that is just restarting doesn't answer at all; only then it is
+# asked again. Any answer, right or wrong, is taken as it is.
+asked() {
+	local answer='' _
+	for _ in $(seq 10); do
+		answer=$("$1" dig +short +time=3 +tries=2 "@$2" "$3") && break
+		sleep 1
+	done
+	printf '%s\n' "$answer"
+}
 web() { "$1" curl -sk --noproxy '*' -m 4 -o /dev/null "$2"; }
 no_web() { ! web "$@"; }
 
@@ -138,6 +152,8 @@ is "and the router still has none" "$(session root "" | tr -d '0-9a-f\n')" ""
 check "the router is claimed" tool claim --yes --packages "$PACKAGES" <<< "$PASSWORD"
 is "nobody gets in without a password now" "$(session root "")" null
 is "the tool knows the version" "$(info .board.version)" $VERSION
+check "the router serves Hüter's own page" grep -q "Hüter Router" \
+	<(home curl -fsk --noproxy '*' https://192.168.1.1/hueter/)
 is "only this user can read the saved login" "$(stat -c %a "$HUETER_CONFIG_DIR/router.json")" 600
 
 login=$HUETER_CONFIG_DIR/router.json

@@ -11,6 +11,7 @@ apps/hu-drive-cli       encrypted drives on the command line
 crates/hu-router        talks to the router: firmware, settings, open ports
 apps/router-cli         the same on the command line
 router/                 what runs on an OpenWrt router
+web/router-ui           the router's own page at /hueter/; talks only to that router
 web/design-system       colours, type, icons, components
 docs/copy               every sentence shown about a finding
 docs/formats            JSON Schemas and file formats
