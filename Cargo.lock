@@ -4106,6 +4106,7 @@ dependencies = [
 name = "hu-deepclean"
 version = "0.1.0"
 dependencies = [
+ "hu-app-updates",
  "hu-checkup",
  "hu-cleaner",
  "hu-core",

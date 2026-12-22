@@ -40,21 +40,26 @@ class Deep {
   chosen = $derived.by(() => {
     let items = 0;
     let bytes = 0;
-    let settings = 0;
+    let fixes = 0;
+    let updates = 0;
+    let startup = 0;
     let forGood = false;
     for (const item of this.found?.items ?? []) {
       const { ticked, differing } = this.ticksOf(item);
       const count = ticked ? item.count - differing.size : differing.size;
       if (count === 0) continue;
       items += 1;
-      if (item.fix.group === 'startup-and-apps') settings += 1;
-      if (item.fix.undo === 'none') forGood = true;
+      if (item.step === 'fixes') fixes += 1;
+      if (item.step === 'updates') updates += 1;
+      if (item.step === 'startup') startup += 1;
+      // Emptying the bin is the one choice that asks a second time.
+      if (item.step === 'recycle-bin') forGood = true;
       // A saved file that hasn't been listed counts as an average one.
       const average = item.bytes / Math.max(1, item.count);
       const apart = [...differing.values()].reduce<number>((sum, size) => sum + (size ?? average), 0);
       bytes += ticked ? item.bytes - apart : apart;
     }
-    return { items, bytes: Math.max(0, bytes), settings, forGood };
+    return { items, bytes: Math.max(0, bytes), fixes, updates, startup, forGood };
   });
 
   async load() {

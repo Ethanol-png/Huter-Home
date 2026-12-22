@@ -5,7 +5,7 @@
 use std::sync::{Arc, OnceLock};
 
 use hu_app_updates::{Recent, UpdateApp};
-use hu_core::{Finding, UndoRecord};
+use hu_core::{Finding, Fix, UndoRecord};
 use hu_fix::{Actions, Applied, Engine, Journal, Problem, Reach, Tell};
 use hu_ipc::Client;
 use serde_json::{Value, json};
@@ -94,13 +94,18 @@ fn own_actions() -> Actions {
     hu_settings::actions(&hu_settings::this_pc()).with(UpdateApp(app_updates())).only(Reach::User)
 }
 
+/// What an action would do for these parameters, or nothing if it can't.
+pub fn offer(action: &str, params: &Value) -> Option<Fix> {
+    everything().offer(action, params).ok()
+}
+
 /// Puts the offer of a fix on each finding that has one.
 pub fn attach(findings: Vec<Finding>) -> Vec<Finding> {
     findings
         .into_iter()
         .map(|finding| {
-            let offer = fix_for(&finding.text.id)
-                .and_then(|(action, params)| everything().offer(action, &params).ok());
+            let offer =
+                fix_for(&finding.text.id).and_then(|(action, params)| offer(action, &params));
             match offer {
                 Some(fix) => finding.with_fix(fix),
                 None => finding,

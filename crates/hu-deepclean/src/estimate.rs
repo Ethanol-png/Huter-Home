@@ -49,11 +49,14 @@ impl History {
 fn first_guess(step: StepId, phase: Phase, units: Option<u64>) -> f64 {
     let per_unit = match (step, phase) {
         (StepId::Junk | StepId::BrowserData, Phase::Apply) => 0.004,
+        (StepId::Fixes, Phase::Apply) => 3.0,
+        // A download and an install.
+        (StepId::Updates, Phase::Apply) => 90.0,
         _ => 0.0,
     };
     let fixed = match (step, phase) {
         (StepId::Junk | StepId::BrowserData, Phase::Find) => 30.0,
-        (StepId::Health, _) => 20.0,
+        (StepId::Health, _) | (StepId::Fixes, Phase::Find) => 20.0,
         _ => 3.0,
     };
     fixed + per_unit * units.unwrap_or_default() as f64

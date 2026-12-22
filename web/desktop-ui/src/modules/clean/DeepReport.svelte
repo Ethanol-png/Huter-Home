@@ -33,13 +33,25 @@
       {/each}
     </ul>
 
+    {#if report.failed.length > 0}
+      <h3>Didn't work</h3>
+      <ul aria-label="Didn't work">
+        {#each report.failed as failed, index (index)}
+          <li>
+            <strong>{failed.title}</strong>
+            <span>{failed.reason}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
     {#if report.left_alone > 0}
       <p>Left alone: {number(report.left_alone)}. Hüter skips what an app is using and what changed after the scan.</p>
     {/if}
 
     {#if deep.undone}
       <p role="status">
-        {files(deep.undone.files)} put back.
+        {#if deep.undone.files > 0 || deep.undone.settings === 0}{files(deep.undone.files)} put back.{/if}
         {#if deep.undone.settings > 0}
           {number(deep.undone.settings)}
           {deep.undone.settings === 1 ? 'setting is' : 'settings are'} as before.
@@ -50,8 +62,12 @@
       </p>
     {:else if wayBack}
       <p>
-        What was moved waits in the <a href={href('undo')}>undo history</a> for 7 days. The recycle bin, if you emptied
-        it, can't come back.
+        {#if report.batches.length > 0}
+          What was moved waits in the <a href={href('undo')}>undo history</a> for 7 days.
+        {:else}
+          Each change can be switched back in the <a href={href('undo')}>undo history</a>.
+        {/if}
+        App updates and an emptied recycle bin can't come back.
       </p>
     {/if}
 
@@ -70,6 +86,10 @@
     border: 1px solid var(--hu-border);
     border-radius: var(--hu-radius-card);
     background: var(--hu-card);
+  }
+
+  h3 {
+    font: 600 1rem / 1.5 var(--hu-font-body);
   }
 
   h2 {

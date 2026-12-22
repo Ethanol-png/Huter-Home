@@ -4,20 +4,26 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::SystemTime;
 
+use hu_app_updates::{WhichApp, Winget as _};
 use hu_cleaner::holding::IfTaken;
 use hu_cleaner::junk::Line;
 use hu_cleaner::{BatchId, rules};
 use hu_core::{Catalog, Finding, Overview, PlainWords};
-use hu_deepclean::steps::{Emptying, Health, Junk, Startups, ThisBin};
-use hu_deepclean::{Choice, Engine, History, Item, Progress, Review, Row, Saved, Step, Switches};
+use hu_deepclean::steps::{AppUpdates, Emptying, Health, Junk, Pending, Startups, ThisBin};
+use hu_deepclean::{
+    Choice, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step, Switches,
+};
 use hu_sysinfo::list_file::ListFile;
 use hu_sysinfo::startup::list_this_pc;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use tauri::State;
 use tauri::ipc::Channel;
 use time::OffsetDateTime;
 
+use super::fixes::Trouble;
 use crate::checks::Checks;
+use crate::fixes;
 use crate::folders::{self, Cleaner};
 use crate::jobs::{Jobs, background, send};
 
@@ -37,8 +43,10 @@ struct Shared {
 struct Scan {
     engine: Engine,
     review: Review,
-    /// What the health step saw last.
+    /// What the checks saw last.
     findings: Arc<Mutex<Vec<Finding>>>,
+    /// The words of the language the scan was shown in.
+    catalog: Arc<Catalog>,
 }
 
 impl Deep {
@@ -88,6 +96,23 @@ pub struct DeepReport {
     /// The way back.
     pub batches: Vec<BatchId>,
     pub changes: Vec<String>,
+    /// What was ticked and didn't work.
+    #[serde(default)]
+    pub failed: Vec<DeepFailed>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "deep/"))]
+pub struct DeepFailed {
+    pub title: String,
+    pub reason: String,
+}
+
+impl DeepFailed {
+    fn new(failed: &Failed, catalog: &Catalog) -> Self {
+        Self { title: catalog.words(&failed.text).title, reason: failed.reason.clone() }
+    }
 }
 
 #[derive(Default, Serialize)]
@@ -108,7 +133,11 @@ fn report_file() -> Option<ListFile<DeepReport>> {
     Some(ListFile::new(folders::data()?.join("deep-report.json"), 1))
 }
 
-fn engine(checks: Checks, findings: Arc<Mutex<Vec<Finding>>>) -> Result<Engine, String> {
+fn engine(
+    checks: Checks,
+    findings: Arc<Mutex<Vec<Finding>>>,
+    catalog: &Arc<Catalog>,
+) -> Result<Engine, String> {
     let Cleaner { locations, guard, holding } = Cleaner::of_this_pc()?;
     let [junk, browser_data] =
         Junk::split(rules::all(&locations), Arc::new(guard), Arc::new(holding), SystemTime::now);
@@ -118,12 +147,22 @@ fn engine(checks: Checks, findings: Arc<Mutex<Vec<Finding>>>) -> Result<Engine, 
         }),
         Box::new(|source, name| super::startup::switch(source, name, false)),
     );
-    let health = Health::new(Box::new(move || {
-        let found = checks.run();
-        findings.lock().unwrap_or_else(PoisonError::into_inner).clone_from(&found);
-        Ok(found)
-    }));
+    let words = Arc::clone(catalog);
+    let (repairs, health) = Health::split(
+        Box::new(move || {
+            let found = checks.run();
+            findings.lock().unwrap_or_else(PoisonError::into_inner).clone_from(&found);
+            Ok(found)
+        }),
+        Box::new(move |finding, fix| {
+            fixes::apply(&fix.id, &fix.params, &finding.text.id, &|_| ())
+                .map(|record| record.map(|record| record.id))
+                .map_err(|problem| Trouble::new(&problem, &words).means)
+        }),
+    );
     let steps: Vec<Box<dyn Step>> = vec![
+        Box::new(repairs),
+        Box::new(app_updates(catalog)),
         Box::new(startups),
         Box::new(junk),
         Box::new(browser_data),
@@ -132,6 +171,37 @@ fn engine(checks: Checks, findings: Arc<Mutex<Vec<Finding>>>) -> Result<Engine, 
     ];
     let history = folders::data().map(|data| History::new(data.join("deep-times.json")));
     Ok(Engine::new(steps, history))
+}
+
+/// The apps with a newer version, and how to install one.
+fn app_updates(catalog: &Arc<Catalog>) -> AppUpdates {
+    let (listing, installing) = (Arc::clone(catalog), Arc::clone(catalog));
+    AppUpdates::new(
+        Box::new(move || {
+            let updates = fixes::app_updates()
+                .updates()
+                .map_err(|problem| Trouble::new(&problem, &listing).means)?;
+            // An entry the action doesn't accept as an app isn't offered.
+            Ok(updates
+                .iter()
+                .filter_map(|update| {
+                    let fix = fixes::offer("app.update", &json!(WhichApp::from(update)))?;
+                    Some(Pending {
+                        id: update.id.clone(),
+                        name: update.name.clone(),
+                        installed: update.installed.clone(),
+                        available: update.available.clone(),
+                        fix,
+                    })
+                })
+                .collect())
+        }),
+        Box::new(move |app| {
+            fixes::apply(&app.fix.id, &app.fix.params, "updates.apps.some", &|_| ())
+                .map(|_| ())
+                .map_err(|problem| Trouble::new(&problem, &installing).means)
+        }),
+    )
 }
 
 fn score(findings: &Mutex<Vec<Finding>>) -> Option<u8> {
@@ -150,10 +220,10 @@ pub async fn deep_find(
     let deep = deep.inner().clone();
     let checks = checks.inner().clone();
     jobs.run(move |_| {
-        let catalog = Catalog::load(&language).map_err(|e| e.to_string())?;
+        let catalog = Arc::new(Catalog::load(&language).map_err(|e| e.to_string())?);
         *deep.scan() = None;
         let findings = Arc::default();
-        let mut engine = engine(checks, Arc::clone(&findings))?;
+        let mut engine = engine(checks, Arc::clone(&findings), &catalog)?;
         let saved = saved_file().and_then(|file| file.read().ok()?.pop());
         let review = engine.find(&deep.0.switches, saved.as_ref(), &|now| {
             send(&progress, now.clone());
@@ -167,7 +237,7 @@ pub async fn deep_find(
             incomplete: review.incomplete,
             saved_at: saved.map(|saved| saved.at),
         };
-        *deep.scan() = Some(Scan { engine, review, findings });
+        *deep.scan() = Some(Scan { engine, review, findings, catalog });
         Ok(found)
     })
     .await
@@ -219,6 +289,7 @@ pub async fn deep_apply(
             score_after: score(&scan.findings),
             batches: done.batches,
             changes: done.changes,
+            failed: done.failed.iter().map(|f| DeepFailed::new(f, &scan.catalog)).collect(),
         };
         // The files and settings have their own lines in the undo history, so
         // not keeping the report loses no way back.
@@ -308,8 +379,9 @@ pub async fn deep_undo_all(jobs: State<'_, Jobs>) -> Result<DeepUndone, String> 
                 Err(_) => undone.left += 1,
             }
         }
-        for change in &report.changes {
-            match super::undo::undo_change(change) {
+        // The last change first, as each may build on the one before.
+        for change in report.changes.iter().rev() {
+            match super::undo::put_back_anywhere(change) {
                 Ok(()) => undone.settings += 1,
                 Err(_) => undone.left += 1,
             }
@@ -319,13 +391,17 @@ pub async fn deep_undo_all(jobs: State<'_, Jobs>) -> Result<DeepUndone, String> 
         if let Ok(held) = holding.batches() {
             report.batches.retain(|id| held.iter().any(|batch| batch.id == *id));
         }
-        if let Ok(records) = folders::changes()
+        if let Ok(mut records) = folders::changes()
             .and_then(|changes| changes.list.read().map_err(|error| error.to_string()))
         {
+            let (fixed, unread) = fixes::history();
+            records.extend(fixed);
             let now = OffsetDateTime::now_utc();
-            report
-                .changes
-                .retain(|id| records.iter().any(|record| record.id == *id && record.can_undo(now)));
+            // A change that couldn't be looked up stays, to be tried again.
+            report.changes.retain(|id| match records.iter().find(|record| record.id == *id) {
+                Some(record) => record.can_undo(now),
+                None => unread.is_some(),
+            });
         }
         let _ = file.write(std::slice::from_ref(&report));
         Ok(undone)

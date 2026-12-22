@@ -152,6 +152,16 @@ fn is_listed(id: &str) -> Result<bool, String> {
     Ok(records.iter().any(|record| record.id == id))
 }
 
+/// Puts back one change, whichever list it is in. A choice made since then is
+/// kept, and counts as not undone.
+pub fn put_back_anywhere(id: &str) -> Result<(), String> {
+    if is_listed(id)? {
+        undo_change(id)
+    } else {
+        fixes::undo(id, false).map(|_| ()).map_err(|problem| problem.to_string())
+    }
+}
+
 /// Puts one setting back and marks its line as undone.
 pub fn undo_change(id: &str) -> Result<(), String> {
     let undoable = folders::changes()?;
