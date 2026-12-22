@@ -30,7 +30,19 @@ struct Pc {
 
 impl Pc {
     fn new() -> Self {
-        let pc = Self { dir: tempfile::tempdir().unwrap(), trust: MemoryTrustStore::default() };
+        Self::in_folder(tempfile::tempdir().unwrap())
+    }
+
+    /// For a test that needs links. FAT32 and exFAT can't hold them, and CI
+    /// runs these tests with the temporary folder on both, so this stays on
+    /// the disk of the build.
+    #[cfg(unix)]
+    fn with_links() -> Self {
+        Self::in_folder(tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap())
+    }
+
+    fn in_folder(dir: TempDir) -> Self {
+        let pc = Self { dir, trust: MemoryTrustStore::default() };
         pc.write("Documents/letter.txt", b"Dear Mr Winter");
         pc.write("Documents/empty.txt", b"");
         pc.write("Documents/Taxes/2026.pdf", &noise(1, 25_000));
@@ -477,7 +489,7 @@ fn a_missing_source_keeps_its_last_backup() {
 #[cfg(unix)]
 #[test]
 fn links_are_not_followed() {
-    let pc = Pc::new();
+    let pc = Pc::with_links();
     pc.write("secret/diary.txt", b"not chosen");
     std::os::unix::fs::symlink(pc.path("secret"), pc.path("Documents/link")).unwrap();
     std::os::unix::fs::symlink(pc.path("Documents"), pc.path("Documents/loop")).unwrap();
