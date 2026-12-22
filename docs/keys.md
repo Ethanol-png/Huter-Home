@@ -14,11 +14,18 @@ says which of the two it is for.
 ## The router package key
 
 A build of the app can only set up a new router if it ships the router package
-in its `router/` folder, with the public key (`hueter.pem`) that verifies it. No
-such key exists yet, so released builds have no package and can only manage a
-router that is set up already. `router/build-packages.sh` builds and signs the
-package with a key the maintainer keeps, like the release key. The key in CI is
-made for each test run and must never ship.
+in its `router/` folder, with the public key (`hueter.pem`) that verifies it.
+`router/build-packages.sh` builds and signs the package.
+
+The installer that CI builds for testing carries a package signed with a key made
+for that build alone. The private half is never stored or uploaded, so nobody,
+the maintainer included, can sign another package with it. A router trusts the
+key of the build that set it up, so a later build's package reaches it by setting
+it up again.
+
+A permanent key, kept by the maintainer like the release key, is still to be made
+and is wanted before a public release. The keys that the router tests make must
+never ship.
 
 ## Make the release key
 
