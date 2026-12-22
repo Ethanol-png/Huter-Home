@@ -22,7 +22,7 @@ const LAST = `${ROOT}/last-change.json`;
 const KEEP_BACKUPS = 10;
 const SETTLE_SECONDS = 5;
 
-const CONFIGS = [ 'network', 'wireless', 'firewall', 'dhcp', 'system', 'dropbear', 'uhttpd', 'upnpd', 'https-dns-proxy' ];
+const CONFIGS = [ 'network', 'wireless', 'firewall', 'dhcp', 'system', 'dropbear', 'uhttpd', 'upnpd', 'https-dns-proxy', 'hueter_block' ];
 
 function read_json(path) {
 	const text = readfile(path);

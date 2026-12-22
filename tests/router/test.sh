@@ -90,6 +90,13 @@ soon() {
 	done
 }
 
+# Types a line on the router's serial console. The first Enter only opens it.
+on_console() {
+	$lab console ""
+	sleep 3
+	$lab console "$1"
+	sleep 5
+}
 home() { $lab in home "$@"; }
 guest() { $lab in guest "$@"; }
 tool() { home "$TOOL" "$@"; }
@@ -225,6 +232,34 @@ if [ "$PART" != firmware ]; then
 	check "takes the internet away" soon 5 no_web home http://198.51.100.10/
 	check "no bedtime" tool device "$mac" --bedtime off
 	check "gives it back" soon 5 web home http://198.51.100.10/
+
+	section "Known criminal networks"
+	# The list names a home network and the provider's resolver too. Neither may
+	# ever be blocked.
+	printf '%s\n' '{"cidr":"198.51.100.64/28"}' '{"cidr":"192.168.0.0/16"}' '{"cidr":"198.51.100.10/32"}' \
+		'{"type":"metadata","records":3}' > "$HUETER_LAB/www/drop_v4.json"
+	printf '%s\n' '{"cidr":"2001:db8::/32"}' '{"type":"metadata","records":1}' > "$HUETER_LAB/www/drop_v6.json"
+	# The lab has no way out, so the router is told to ask the pretend internet.
+	on_console "uci set hueter_block.main.source=http://198.51.100.10; uci commit hueter_block"
+	check "a listed address is reachable before" web home http://198.51.100.66/
+	jq '.security.block_bad_addresses = true' "$work/home.json" > "$work/blocked.json"
+	check "blocking is turned on and kept" tool apply --yes "$work/blocked.json"
+	check "a listed network can't be reached any more" soon 40 no_web home http://198.51.100.66/
+	is "the firewall really has the list" "$(info .blocklist.active)" true
+	is "what stopped is counted" "$(info '.blocklist.blocked > 0')" true
+	check "everything else still can be reached" web home http://198.51.100.10/
+	check "names still work" soon 30 names_work
+	on_console "/etc/init.d/firewall restart"
+	check "still blocked after the firewall restarts" soon 20 no_web home http://198.51.100.66/
+	jq '.security.allow_addresses = ["198.51.100.66"]' "$work/blocked.json" > "$work/allowed.json"
+	check "an exception is added" tool apply --yes "$work/allowed.json"
+	check "and can be reached again" soon 20 web home http://198.51.100.66/
+	jq '.security.allow_addresses = []' "$work/blocked.json" > "$work/again.json"
+	check "without the exception" tool apply --yes "$work/again.json"
+	check "it is blocked once more" soon 20 no_web home http://198.51.100.66/
+	jq '.security.block_bad_addresses = false' "$work/again.json" > "$work/unblocked.json"
+	check "blocking is turned off" tool apply --yes "$work/unblocked.json"
+	check "and nothing is blocked" soon 20 web home http://198.51.100.66/
 
 	section "Going back"
 	jq '.networks.lan = {address: "192.168.77.1/24"}' "$work/home.json" > "$work/away.json"

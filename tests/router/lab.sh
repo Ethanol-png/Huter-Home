@@ -86,7 +86,8 @@ up)
 	link internet hu-wan 203.0.113.1/24
 	link guest hu-opt -
 
-	for a in $RESOLVERS 198.51.100.10; do
+	# 198.51.100.66 plays an address on a list of criminal networks.
+	for a in $RESOLVERS 198.51.100.10 198.51.100.66; do
 		ns internet ip addr add "$a/32" dev lo
 	done
 	# The provider: DHCP on the wire, and every resolver answers with its own

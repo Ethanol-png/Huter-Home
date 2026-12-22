@@ -47,4 +47,5 @@
 { "topic": "security.https_only", "config": "uhttpd", "section": "main", "type": null, "values": { "redirect_https": "1" } }
 { "topic": "security.ssh", "config": "dropbear", "section": "main", "type": null, "values": { "enable": "0" } }
 { "topic": "security.upnp", "config": "upnpd", "section": "config", "type": null, "values": { "enabled": "0" } }
+{ "topic": "security.block_bad_addresses", "config": "hueter_block", "section": "main", "type": null, "values": { "enabled": "1", "allow": [ "203.0.113.7", "2001:db8::/32" ] } }
 { "topic": "security.close_open_doors", "config": "firewall", "section": "cfg03dc81", "type": null, "values": { "input": "REJECT" } }

@@ -142,7 +142,9 @@
       "https_only": true,
       "ssh": "off",
       "upnp": false,
-      "close_open_doors": true
+      "close_open_doors": true,
+      "block_bad_addresses": true,
+      "allow_addresses": ["203.0.113.7", "2001:db8::/32"]
     }
   }
 }

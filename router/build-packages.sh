@@ -44,7 +44,7 @@ box=$(docker create --user root --entrypoint /bin/bash "$sdk" -c '
 	done
 ')
 stage=$(mktemp -d)
-trap 'rm -rf "$stage"; docker rm -f "$box" >/dev/null' EXIT
+trap 'rm -rf "$stage"; docker rm -fv "$box" >/dev/null' EXIT
 
 # The page is built outside this folder, so it is put in place in a copy.
 cp -r "$here" "$stage/router"

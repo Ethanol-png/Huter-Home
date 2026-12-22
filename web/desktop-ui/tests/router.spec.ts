@@ -37,6 +37,17 @@ test('the changes are listed before anything is sent', async ({ page }) => {
   await expect(page.getByLabel('Guest Wi-Fi password', { exact: true })).toHaveValue('');
 });
 
+test('blocking known criminal networks says what the router really does', async ({ page }) => {
+  await page.goto('/#/router/wifi');
+  await expect(page.getByLabel('Block known criminal networks')).toBeChecked();
+  await expect(page.getByText('Blocking 1800 listed networks.')).toBeVisible();
+  await expect(page.getByText('Stopped since the firewall last started: 12.')).toBeVisible();
+  await page.getByLabel('Addresses never to block, one per line').fill('203.0.113.7');
+  await noProblems(page);
+  await page.getByRole('button', { name: 'Review changes' }).click();
+  await expect(page.getByRole('group', { name: 'What will change' }).getByText('Blocking of known criminal networks')).toBeVisible();
+});
+
 test('nothing to change is said plainly', async ({ page }) => {
   await page.goto('/#/router/wifi');
   await page.getByRole('button', { name: 'Review changes' }).click();
