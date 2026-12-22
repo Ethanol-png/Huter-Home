@@ -9,6 +9,7 @@ crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
 crates/hu-backup        encrypted backups, kept in an encrypted drive
 crates/hu-shred         the file shredder
+crates/hu-photo         copies of pictures without their hidden details
 apps/hu-drive-cli       encrypted drives and backups on the command line
 apps/drive-unlock       opens a drive on PCs without Hüter; lies on the stick
 crates/hu-router        talks to the router: firmware, settings, open ports
@@ -87,6 +88,19 @@ folder off that list. Adding one goes through the system's dialog.
 The shredder has two steps. The first lists the files the person picked and keeps
 that list in the app. The second gets only the list's number, so a screen can't name
 a file to destroy, or shred something else than what it showed.
+
+## Privacy
+
+The app permissions list is read from Windows' own record and changes nothing.
+
+`hu-photo` takes the details out of JPEG, PNG and WebP pictures without decoding
+them: it keeps a list of parts and drops the rest. As with the shredder, the screen
+gets a list and its number, never names a file, and originals are only read.
+
+The opt-out and leak guides are in `docs/copy/en/guides/` and ship with the app. A
+screen can name a step, never an address. Ticks are kept in `guides.json` in the
+app's data folder. Opening a link hands the address to the browser; Hüter itself
+makes no request.
 
 ## The screens
 

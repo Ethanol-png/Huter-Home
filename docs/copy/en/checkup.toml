@@ -762,3 +762,23 @@ title = "Hüter couldn't check app permissions"
 label = "Camera, microphone, location"
 short = "Couldn't check"
 means = "Windows didn't answer, so Hüter can't say which apps may use them."
+
+["checkup.activity-history.off"]
+title = "Windows keeps no activity history"
+label = "Activity history"
+short = "Off"
+means = "A policy on this PC stops Windows from recording which apps and files you open."
+
+["checkup.activity-history.not-set"]
+title = "Windows may keep a history of what you open"
+label = "Activity history"
+short = "Look in Settings"
+means = "Windows doesn't tell other programs what you chose. Open the settings to see and change it."
+will_do = "Open the activity history settings."
+button = "Open settings"
+
+["checkup.activity-history.unknown"]
+title = "Hüter couldn't check activity history"
+label = "Activity history"
+short = "Couldn't check"
+means = "Windows didn't answer, so Hüter can't say whether it keeps one."

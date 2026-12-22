@@ -3974,6 +3974,7 @@ version = "0.1.0"
 dependencies = [
  "hu-core",
  "hu-sysinfo",
+ "serde",
  "serde_json",
  "tempfile",
  "time",
@@ -4071,6 +4072,16 @@ dependencies = [
  "serde_json",
  "tempfile",
  "zeroize",
+]
+
+[[package]]
+name = "hu-photo"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -4254,6 +4265,7 @@ dependencies = [
  "hu-cleaner",
  "hu-core",
  "hu-deepclean",
+ "hu-photo",
  "hu-router",
  "hu-shred",
  "hu-sysinfo",
@@ -4267,6 +4279,7 @@ dependencies = [
  "tauri-build",
  "tempfile",
  "time",
+ "toml 1.2.3+spec-1.1.0",
  "ts-rs",
  "zeroize",
 ]
