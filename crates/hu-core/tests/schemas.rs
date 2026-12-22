@@ -1,6 +1,7 @@
 //! Keeps the JSON Schemas in `docs/formats` in step with the Rust types.
 //!
 //! `UPDATE_SCHEMAS=1 cargo test -p hu-core --features bindings` rewrites them.
+#![allow(clippy::unwrap_used)]
 #![cfg(feature = "bindings")]
 
 use std::path::Path;
