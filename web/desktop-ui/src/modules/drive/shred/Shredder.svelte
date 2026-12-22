@@ -55,7 +55,7 @@
 
 <Card title="File shredder">
   <p>
-    Overwrites files with random data and then deletes them, so that recovery software can't bring them back. Copies elsewhere,
+    Overwrites files with random data and then deletes them, which makes them much harder to recover. Copies elsewhere,
     such as in backups, cloud storage or Windows restore points, aren't touched.
   </p>
   {#if said}
