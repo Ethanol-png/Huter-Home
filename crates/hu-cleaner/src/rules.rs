@@ -73,7 +73,7 @@ pub enum Caution {
 /// One entry in the allow-list, resolved to a folder on this PC.
 #[derive(Clone, Debug)]
 pub struct Rule {
-    /// Stable id. The words for it live in `docs/copy` under `cleaner.<id>`.
+    /// Stable id. The words for it live in `docs/copy` under `clean.rule.<id>`.
     pub id: &'static str,
     /// The well-known folder, trusted as it is.
     pub base: PathBuf,

@@ -20,12 +20,16 @@ path = "src/main.rs"
 tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
+hu-checkup = { path = "../../crates/hu-checkup" }
+hu-cleaner = { path = "../../crates/hu-cleaner" }
 hu-core.workspace = true
+hu-sysinfo = { path = "../../crates/hu-sysinfo" }
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2.13.1", features = [] }
 
 [dev-dependencies]
+tempfile = "3"
 tauri = { version = "2.13.1", features = ["test"] }
 
 [lints]

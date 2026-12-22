@@ -1442,11 +1442,15 @@ dependencies = [
 name = "huter-desktop"
 version = "0.1.0"
 dependencies = [
+ "hu-checkup",
+ "hu-cleaner",
  "hu-core",
+ "hu-sysinfo",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
+ "tempfile",
 ]
 
 [[package]]

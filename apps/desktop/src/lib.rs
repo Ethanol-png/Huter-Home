@@ -5,6 +5,7 @@
 //! in `capabilities/`.
 
 pub mod checks;
+pub mod folders;
 pub mod modules;
 
 macro_rules! commands {

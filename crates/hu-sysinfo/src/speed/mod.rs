@@ -7,6 +7,7 @@ pub mod cpu;
 pub mod disk;
 pub mod history;
 pub mod memory;
+pub mod whole;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
