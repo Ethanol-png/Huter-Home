@@ -480,11 +480,12 @@ export const samplePc: PcApi = {
     deepSaved = null;
   },
   deepReport: async () => deepLast,
-  deepUndoAll: async () => ({
-    files: deepLast?.rows.filter((r) => r.step === 'junk' || r.step === 'browser-data').reduce((a, r) => a + r.count, 0) ?? 0,
-    settings: deepLast?.changes.length ?? 0,
-    left: 0,
-  }),
+  deepUndoAll: async () => {
+    const moved = deepLast?.rows.filter((row) => row.step === 'junk' || row.step === 'browser-data') ?? [];
+    const settings = deepLast?.changes.length ?? 0;
+    if (deepLast) deepLast = { ...deepLast, batches: [], changes: [] };
+    return { files: moved.reduce((all, row) => all + row.count, 0), settings, left: 0 };
+  },
 
   openSettings: async () => {
     throw 'The sample can’t open Windows settings.';

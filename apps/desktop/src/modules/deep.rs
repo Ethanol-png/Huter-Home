@@ -291,14 +291,14 @@ pub async fn deep_report() -> Result<Option<DeepReport>, String> {
 pub async fn deep_undo_all(jobs: State<'_, Jobs>) -> Result<DeepUndone, String> {
     jobs.run(|_| {
         let file = report_file().ok_or("This only works on Windows so far.")?;
-        let report = file
+        let mut report = file
             .read()
             .map_err(|error| format!("Hüter can't read the last report: {error}"))?
             .pop()
             .ok_or("There is no Deep Clean to undo.")?;
         let holding = Cleaner::of_this_pc()?.holding;
         let mut undone = DeepUndone::default();
-        for batch in report.batches {
+        for &batch in &report.batches {
             match holding.restore(batch, None, IfTaken::Skip) {
                 Ok(restored) => {
                     undone.files += restored.files;
@@ -308,12 +308,26 @@ pub async fn deep_undo_all(jobs: State<'_, Jobs>) -> Result<DeepUndone, String> 
                 Err(_) => undone.left += 1,
             }
         }
-        for change in report.changes {
-            match super::undo::undo_change(&change) {
+        for change in &report.changes {
+            match super::undo::undo_change(change) {
                 Ok(()) => undone.settings += 1,
                 Err(_) => undone.left += 1,
             }
         }
+        // Keep only what can still be brought back, so that the report doesn't
+        // offer to undo it a second time. If this fails, the offer just stays.
+        if let Ok(held) = holding.batches() {
+            report.batches.retain(|id| held.iter().any(|batch| batch.id == *id));
+        }
+        if let Ok(records) = folders::changes()
+            .and_then(|changes| changes.list.read().map_err(|error| error.to_string()))
+        {
+            let now = OffsetDateTime::now_utc();
+            report
+                .changes
+                .retain(|id| records.iter().any(|record| record.id == *id && record.can_undo(now)));
+        }
+        let _ = file.write(std::slice::from_ref(&report));
         Ok(undone)
     })
     .await

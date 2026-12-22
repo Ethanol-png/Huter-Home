@@ -135,6 +135,7 @@ class Deep {
   undoAll = async () => {
     await this.ask(async (api) => {
       this.undone = await job.run('Putting everything back', () => api.deepUndoAll());
+      this.last = await api.deepReport();
     });
     void dashboard.refresh();
   };
