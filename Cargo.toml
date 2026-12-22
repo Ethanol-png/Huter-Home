@@ -39,3 +39,12 @@ unwrap_used = "warn"
 codegen-units = 1
 lto = "thin"
 strip = "symbols"
+
+# Signing and password hashing are slow on purpose, and take minutes in tests
+# without optimisation. Add a crate here when something starts to use it; Cargo
+# warns about names that match nothing.
+[profile.dev.package]
+chacha20.opt-level = 2
+minisign.opt-level = 2
+minisign-verify.opt-level = 2
+sha2.opt-level = 2

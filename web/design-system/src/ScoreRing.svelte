@@ -19,8 +19,7 @@
     <circle class="track" cx="78" cy="78" r={radius} />
     {#if score !== null && score > 0}
       <circle
-        class="value"
-        class:urgent
+        class={['value', { urgent }]}
         cx="78"
         cy="78"
         r={radius}

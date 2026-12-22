@@ -31,6 +31,7 @@
   span {
     display: inline-grid;
     flex: none;
+    height: fit-content;
     color: var(--hu-text-3);
   }
 

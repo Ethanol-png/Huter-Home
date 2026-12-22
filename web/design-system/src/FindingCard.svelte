@@ -19,11 +19,11 @@
 <article>
   <StatusIcon {status} size={24} />
   <div>
-    <h3>{title}</h3>
-    <h4>What this means</h4>
+    <h2>{title}</h2>
+    <h3>What this means</h3>
     <p>{means}</p>
     {#if willDo}
-      <h4>What we'll do</h4>
+      <h3>What we'll do</h3>
       <p>{willDo}</p>
     {/if}
     {#if evidence.length > 0}
@@ -52,11 +52,11 @@
     background: var(--hu-card);
   }
 
-  h3 {
+  h2 {
     font: 700 1.125rem / 1.35 var(--hu-font-display);
   }
 
-  h4 {
+  h3 {
     margin: var(--hu-space-3) 0 2px;
     color: var(--hu-text-3);
     font: 600 0.8125rem / 1.4 var(--hu-font-body);

@@ -1,0 +1,13 @@
+# The maintainer reviews everything until 1.0. The paths below are listed so
+# that they stay protected if that changes.
+*                          @Ethanol-png
+
+/.github/                  @Ethanol-png
+/LICENSE                   @Ethanol-png
+/crates/hu-core/           @Ethanol-png
+/crates/hu-crypto/         @Ethanol-png
+/crates/hu-update/         @Ethanol-png
+/crates/hu-vault/          @Ethanol-png
+/apps/desktop/capabilities/ @Ethanol-png
+/router/                   @Ethanol-png
+/rules/                    @Ethanol-png
