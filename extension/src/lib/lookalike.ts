@@ -62,15 +62,12 @@ export function officialBrand(host: string): Brand | null {
   return BRANDS.find((brand) => brand.sites.some((site) => isWithin(clean, site))) ?? null;
 }
 
-/**
- * Says whether an address is dressed up to look like a well-known site.
- * `exceptions` holds real sites that happen to resemble a brand.
- */
-export function findLookalike(host: string, exceptions: ReadonlySet<string> = new Set()): Lookalike | null {
+/** Says whether an address is dressed up to look like a well-known site. */
+export function findLookalike(host: string): Lookalike | null {
   const clean = normaliseHost(host);
   if (isIpAddress(clean) || !clean.includes('.')) return null;
   const site = siteOf(clean);
-  if (exceptions.has(site) || NOT_COPIES.includes(site) || officialBrand(clean)) return null;
+  if (NOT_COPIES.includes(site) || officialBrand(clean)) return null;
 
   const suffix = publicSuffixOf(clean);
   const name = punycode.toUnicode(site.slice(0, site.length - suffix.length - 1));

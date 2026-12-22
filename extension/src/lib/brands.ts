@@ -158,6 +158,13 @@ export const BRANDS: readonly Brand[] = [
   brand('Norton', 'norton', 'norton.com nortonlifelock.com', true),
 ];
 
-/** Other well-known sites whose own names happen to resemble one of the above. */
-export const NOT_COPIES: readonly string[] =
-  'ausport.gov.au citicbank.com nedbank.co.za openei.org revolt.tv secure-hotel-booking.com telegraf.com.ua telegraf.rs'.split(' ');
+/**
+ * Other well-known sites whose own names happen to resemble one of the above.
+ * binance.info and interac-id.ca may belong to the brands themselves. Nobody confirmed that, so
+ * they get neither a tick nor a warning.
+ */
+export const NOT_COPIES: readonly string[] = `
+  1cloud.ru ausport.gov.au binance.info citicbank.cn citicbank.com interac-id.ca klara.com nedbank.co.za openei.org revolt.tv
+  secure-hotel-booking.com telegraf.com.ua telegraf.rs twister.porn`
+  .trim()
+  .split(/\s+/);

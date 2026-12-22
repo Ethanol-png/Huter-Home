@@ -11,8 +11,8 @@ import { build } from 'esbuild';
 import { siteOf } from '../src/lib/hosts.ts';
 import { findLookalike } from '../src/lib/lookalike.ts';
 import {
-  compileFilterList, compileThreats, intoFiles, isHost, lookalikeExceptions, MAX_RULES, parseAdguardRules, parseHosts, parsePopular,
-  POPULAR, PRIORITY, removePopular, VERY_POPULAR, type Rule, type ThreatEntries,
+  compileFilterList, compileThreats, intoFiles, isHost, MAX_RULES, parseAdguardRules, parseHosts, parsePopular,
+  PRIORITY, removePopular, VERY_POPULAR, type Rule, type ThreatEntries,
 } from './compile-lists.ts';
 import { joinFilters } from './firefox-rules.ts';
 import { manifest, type Browser } from './manifest.ts';
@@ -70,8 +70,7 @@ async function compileLists(folder: URL) {
     nocoin: countEntries(miners),
     popular: ranked.length,
   };
-  const exceptions = lookalikeExceptions(ranked.slice(0, POPULAR));
-  if (!isSample) checkLists(counts, ranked, exceptions, [threats.rules, trackers, miners], removed);
+  if (!isSample) checkLists(counts, ranked, [threats.rules, trackers, miners], removed);
 
   const records = isSample
     ? []
@@ -88,7 +87,6 @@ async function compileLists(folder: URL) {
   return {
     rules: { threats: threats.rules, trackers, miners },
     index: threats.index,
-    exceptions,
     about,
     summary: `${Object.values(kept).flat().length} dangerous addresses, ${counts.easyprivacy} trackers, ${total} browser rules`,
   };
@@ -99,7 +97,7 @@ function countEntries(rules: Rule[]): number {
   return rules.reduce((sum, { condition }) => sum + (condition.requestDomains?.length ?? 1), 0);
 }
 
-function checkLists(counts: Record<SourceId, number>, ranked: string[], exceptions: string[], rules: Rule[][], removed: string[]): void {
+function checkLists(counts: Record<SourceId, number>, ranked: string[], rules: Rule[][], removed: string[]): void {
   const problems = SOURCES.filter(({ id, atLeast }) => counts[id] < atLeast).map(
     ({ name, id, atLeast }) => `${name} has ${counts[id]} entries, expected at least ${atLeast}`,
   );
@@ -107,19 +105,16 @@ function checkLists(counts: Record<SourceId, number>, ranked: string[], exceptio
   if (total > MAX_RULES) problems.push(`${total} rules, but browsers only promise room for ${MAX_RULES}`);
   const bad = rules.flat().flatMap(({ condition }) => condition.requestDomains ?? []).filter((host) => !isHost(host));
   if (bad.length > 0) problems.push(`Not host names: ${bad.slice(0, 5).join(', ')}`);
-  const known = new Set(exceptions);
-  const alarms = ranked.slice(0, VERY_POPULAR).filter((site) => findLookalike(site, known));
+  const copies = ranked.filter((site) => findLookalike(site)).map((site) => ({ site, rank: ranked.indexOf(site) + 1 }));
+  const alarms = copies.filter(({ rank }) => rank <= VERY_POPULAR).map(({ site }) => site);
   if (alarms.length > 0) problems.push(`Lookalike warnings on popular sites: ${alarms.join(', ')}`);
   if (problems.length > 0) throw new Error(`The lists aren't safe to ship:\n- ${problems.join('\n- ')}`);
   const bySite = new Map<string, number>();
   for (const entry of removed) bySite.set(siteOf(entry), (bySite.get(siteOf(entry)) ?? 0) + 1);
   const most = [...bySite].sort(([, a], [, b]) => b - a).map(([site, count]) => (count > 1 ? `${site} (${count})` : site));
   console.log(`Left out ${removed.length} entries that would block popular sites: ${most.join(', ')}`);
-  // Copies can become popular too, so these lists are worth a look now and then. src/lib/brands.ts is where they belong.
-  const place = (site: string) => `${site} (${ranked.indexOf(site) + 1})`;
-  console.log(`Popular sites that resemble a known name and are excepted: ${exceptions.map(place).join(', ')}`);
-  const warned = ranked.slice(POPULAR).filter((site) => findLookalike(site, known));
-  console.log(`Less popular ones that get a warning: ${warned.map(place).join(', ')}`);
+  // Copies become popular too, so nothing is excused by rank. Real sites belong in NOT_COPIES in src/lib/brands.ts.
+  console.log(`Popular sites that get a lookalike warning, with their rank: ${copies.map(({ site, rank }) => `${site} (${rank})`).join(', ')}`);
 }
 
 async function buildFor(browser: Browser): Promise<void> {
@@ -174,7 +169,6 @@ async function buildFor(browser: Browser): Promise<void> {
   await Promise.all([
     writeFile(new URL('manifest.json', out), `${JSON.stringify(manifest(browser, version, files.map(([name]) => name)), null, 2)}\n`),
     write('lists/threats.bin', lists.index),
-    write('lists/lookalike-exceptions.json', lists.exceptions),
     write('lists/about.json', lists.about),
     cp(fileURLToPath(import.meta.resolve('@duckduckgo/autoconsent/rules/compact-rules.json')), new URL('lists/cookie-rules.json', out)),
     ...files.map(([name, rules]) => write(`rules/${name}.json`, rules)),

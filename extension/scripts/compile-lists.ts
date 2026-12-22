@@ -186,7 +186,7 @@ export function removePopular(entries: ThreatEntries, ranked: readonly string[])
     if (entry.includes('/')) return true;
     const site = siteOf(entry);
     const isWholeSite = entry === site || entry === `www.${site}`;
-    const isFine = veryPopular.has(site) || (isWholeSite && popular.has(site));
+    const isFine = veryPopular.has(site) || (isWholeSite && popular.has(site) && !findLookalike(site));
     if (isFine) removed.push(entry);
     return !isFine;
   };
@@ -232,11 +232,6 @@ export async function compileThreats(entries: ThreatEntries): Promise<{ rules: R
     condition: { ...condition, resourceTypes: EVERY_KIND_OF_REQUEST },
   }));
   return { rules, index: await buildThreatIndex(entries) };
-}
-
-/** Popular sites whose real address happens to resemble a well-known name. */
-export function lookalikeExceptions(popular: readonly string[]): string[] {
-  return popular.filter((site) => findLookalike(site)).sort();
 }
 
 /** Reads the "rank,site" lines of a popularity list. */

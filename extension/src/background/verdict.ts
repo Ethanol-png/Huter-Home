@@ -2,7 +2,7 @@ import { normaliseHost, siteOf } from '../lib/hosts.ts';
 import { findLookalike, officialBrand } from '../lib/lookalike.ts';
 import type { Verdict } from '../lib/messages.ts';
 import type { Settings } from '../lib/settings.ts';
-import { lookalikeExceptions, threatIndex } from './data.ts';
+import { threatIndex } from './data.ts';
 
 /** What the lists and the lookalike check say about an address, whatever the person allowed. */
 export async function judge(url: URL, settings: Pick<Settings, 'threats' | 'lookalikes'>): Promise<Verdict> {
@@ -14,7 +14,7 @@ export async function judge(url: URL, settings: Pick<Settings, 'threats' | 'look
   const brand = officialBrand(host);
   if (brand) return hostsOtherPeoplesPages(host) ? { level: 'unknown' } : { level: 'official', brand: { name: brand.name } };
   if (settings.lookalikes) {
-    const lookalike = findLookalike(host, await lookalikeExceptions());
+    const lookalike = findLookalike(host);
     if (lookalike) return { level: 'warning', lookalike };
   }
   return { level: 'unknown' };

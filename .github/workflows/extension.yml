@@ -87,9 +87,13 @@ jobs:
       - name: Mozilla's checks
         run: pnpm lint:firefox
       - run: pnpm package
+      - name: Pictures for the store listings
+        run: pnpm screenshots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: hueter-guard
-          path: extension/dist/*.zip
+          path: |
+            extension/dist/*.zip
+            extension/docs/store/images/*.png
           if-no-files-found: error
           retention-days: 7

@@ -41,8 +41,9 @@ for (const host of fine) {
 }
 
 test('a real site that resembles a brand can be excepted', () => {
-  assert.ok(findLookalike('facebok.com'));
-  assert.equal(findLookalike('www.facebok.com', new Set(['facebok.com'])), null);
+  assert.equal(findLookalike('klara.example')?.brand, 'Klarna');
+  assert.equal(findLookalike('klara.com'), null);
+  assert.equal(findLookalike('www.klara.com'), null);
 });
 
 test('official sites are recognised, with their subdomains only', () => {

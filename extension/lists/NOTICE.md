@@ -23,8 +23,7 @@ left out. The Scam Blocklist and Badware risks are read from AdGuard's
 
 The [Tranco](https://tranco-list.eu/) popularity list is used while building, to
 catch false alarms. It isn't shipped, because part of its data (Cloudflare Radar)
-is licensed for non-commercial use only. The few popular sites whose names
-resemble a known brand are shipped as exceptions.
+is licensed for non-commercial use only.
 
 ## Lists we don't use, and why
 

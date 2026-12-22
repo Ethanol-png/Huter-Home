@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  compileFilterList, compileThreats, intoFiles, lookalikeExceptions, mergeRules, parseAdguardRules, parseFilter, parseHosts, parsePopular,
+  compileFilterList, compileThreats, intoFiles, mergeRules, parseAdguardRules, parseFilter, parseHosts, parsePopular,
   removePopular, withoutCoveredHosts,
 } from '../../scripts/compile-lists.ts';
 
@@ -85,10 +85,16 @@ test('danger rules cover pages and everything on them', async () => {
   assert.ok(rules.every(({ condition, action }) => condition.resourceTypes!.includes('main_frame') && action.type === 'block'));
 });
 
-test('reads popularity lists and finds popular names that resemble a brand', () => {
+test('reads popularity lists', () => {
   const popular = parsePopular('1,www.google.com\n2,google.com\n3,facebok.com\n4,\n5,example.org\n', 10);
   assert.deepEqual(popular, ['google.com', 'facebok.com', 'example.org']);
-  assert.deepEqual(lookalikeExceptions(popular), ['facebok.com']);
+});
+
+test('a listed site that copies a known name stays blocked, however popular it is', () => {
+  const ranked = [...Array.from({ length: 1_000 }, (_, i) => `s${i}.example`), 'facebok.com', 'popular.example'];
+  const { kept, removed } = removePopular({ phishing: ['facebok.com', 'popular.example'], malware: [], scam: [] }, ranked);
+  assert.deepEqual(kept.phishing, ['facebok.com']);
+  assert.deepEqual(removed, ['popular.example']);
 });
 
 test('spreads long lists over files small enough for every store', async () => {

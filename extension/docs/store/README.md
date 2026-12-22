@@ -18,7 +18,8 @@ accounts. Both stores are free.
    as an individual. You can sign in with GitHub. The account type can't be
    changed later.
 2. Upload `hueter-guard-<version>-edge-chrome.zip`.
-3. Copy the texts from `listing.md` and the pictures from `images/`.
+3. Copy the texts from `listing.md` and use the four pictures that come with the
+   files. `pnpm screenshots` takes them again.
 4. On the Privacy page: no remote code, no data collected. The reason for each
    permission is in `listing.md`.
 

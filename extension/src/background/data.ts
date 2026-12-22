@@ -17,11 +17,6 @@ const packaged = (path: string) => fetch(chrome.runtime.getURL(path));
 
 export const threatIndex = once(async () => new ThreatIndex(await (await packaged('lists/threats.bin')).arrayBuffer()));
 
-/** Real sites that happen to resemble a well-known name. */
-export const lookalikeExceptions = once(
-  async () => new Set((await (await packaged('lists/lookalike-exceptions.json')).json()) as string[]),
-);
-
 export const cookieRules = once(
   async () => (await (await packaged('lists/cookie-rules.json')).json()) as IndexedCMPRuleset,
 );
