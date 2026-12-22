@@ -28,6 +28,11 @@ impl Drop for PutBack {
     }
 }
 
+/// The machines that CI rents have this policy, so Hüter leaves the setting to
+/// it. Without the policy the setting has to work too.
+const TELEMETRY_POLICY: Place =
+    pc(r"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
+
 /// Sets the values, runs the fix, checks that they changed, undoes it, and checks
 /// that they are what they were set to.
 fn there_and_back(action: &str, setting: &str, unsafe_values: &[(Place, Data)]) {
@@ -86,6 +91,10 @@ fn settings_of_the_pc() {
     let config = r"SYSTEM\CurrentControlSet\Control\CI\Config";
     change("driver-blocklist", &[(pc(config, "VulnerableDriverBlocklistEnable"), zero())]);
     let data = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection";
+    let this = this_pc();
+    let _put_back =
+        PutBack(this.clone(), vec![(TELEMETRY_POLICY, this.value(TELEMETRY_POLICY).unwrap())]);
+    this.set_value(TELEMETRY_POLICY, None).unwrap();
     change("less-diagnostic-data", &[(pc(data, "AllowTelemetry"), Data::Number(3))]);
     change(
         "resume-updates",

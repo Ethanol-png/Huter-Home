@@ -1,0 +1,9 @@
+# Words for safe DNS in crates/hu-dns.
+
+["dns.done.provider"]
+title = "Switched DNS to {provider}"
+means = "Every app on this PC looks up site addresses there, instead of asking your router."
+
+["dns.done.automatic"]
+title = "Switched DNS back to automatic"
+means = "This PC asks your router for site addresses again."

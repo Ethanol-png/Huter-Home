@@ -15,6 +15,11 @@ function Send-Request([string] $Request) {
 Write-Host 'The service:'
 $service = Get-CimInstance Win32_Service -Filter "Name = 'hueterd'"
 Assert-That $service 'it is installed'
+if ($service.State -ne 'Running') {
+  Write-Host "Exit code $($service.ExitCode), of its own $($service.ServiceSpecificExitCode)"
+  Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager' } -MaxEvents 20 |
+    Where-Object Message -Match 'hueterd|Hueter' | ForEach-Object { Write-Host "  $($_.TimeCreated) $($_.Message)" }
+}
 Assert-That ($service.State -eq 'Running') "it is running ($($service.State))"
 Assert-That ($service.StartName -eq 'LocalSystem') 'it runs as the system'
 Assert-That ($service.PathName -match '^"?C:\\Program Files\\.+\\hueterd\.exe"? run$') "its path is quoted and safe ($($service.PathName))"
