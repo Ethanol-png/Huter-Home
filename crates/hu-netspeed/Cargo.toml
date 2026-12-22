@@ -1,0 +1,33 @@
+[package]
+name = "hu-netspeed"
+description = "The network speed test: download, upload, delay and how much it grows when the line is busy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Generates the TypeScript types the app uses.
+bindings = ["dep:ts-rs"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "rustls"] }
+rustls = { version = "0.23.49", default-features = false, features = ["std", "tls12", "aws_lc_rs"] }
+rustls-platform-verifier = "0.7.1"
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
+tungstenite = "0.30.0"
+
+[dev-dependencies]
+rcgen = { version = "0.14.9", default-features = false, features = ["aws_lc_rs"] }
+tempfile = "3"
+
+[lints]
+workspace = true
