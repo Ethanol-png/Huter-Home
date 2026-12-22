@@ -147,6 +147,8 @@ function apply(bundle, seconds, reason) {
 		store.roll_back('error');
 		return { error: 'write-failed' };
 	}
+	change.saved = true;
+	store.update_pending(change);
 	return { id, seconds: change.seconds, address: new_address(), changes: planned.changes };
 }
 
@@ -168,6 +170,8 @@ function restore(id, seconds) {
 		store.roll_back('error');
 		return { error: 'write-failed' };
 	}
+	change.saved = true;
+	store.update_pending(change);
 	return { id: safety, seconds: change.seconds, address: new_address() };
 }
 

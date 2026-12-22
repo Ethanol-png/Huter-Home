@@ -1,11 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/speed', 'clean/this-pc'];
+const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
-  { path: 'clean', button: 'Look for junk', shows: 'Temporary files' },
+  { path: 'clean', button: 'Start deep scan', shows: 'Deletions and cleanup' },
+  { path: 'clean/junk', button: 'Look for junk', shows: 'Temporary files' },
   { path: 'clean/big-files', button: 'Find big files', shows: 'GX010042.MP4' },
   { path: 'clean/duplicates', button: 'Find duplicates', shows: 'IMG_2204 (1).HEIC' },
   { path: 'clean/map', button: 'Measure folders', shows: 'Program Files' },
@@ -39,9 +40,27 @@ for (const theme of ['night', 'paper']) {
       await expectNoProblems(tab);
     });
   }
+
+  test(`the report of a Deep Clean has no accessibility problems in ${theme}`, async ({ page: tab }) => {
+    await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
+    await tab.goto('/#/clean');
+    await tab.getByRole('button', { name: 'Start deep scan' }).click();
+    await tab.getByRole('button', { name: 'Apply selected' }).click();
+    await expect(tab.getByRole('button', { name: 'Undo all' })).toBeVisible();
+    await expectNoProblems(tab);
+  });
 }
 
-for (const path of ['', 'protect', 'undo', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc']) {
+test('the large text of a narrow window does not cut off a Deep Clean review', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto('/#/clean');
+  await page.addStyleTag({ content: 'html { font-size: 32px }' });
+  await page.getByRole('button', { name: 'Start deep scan' }).click();
+  await expect(page.getByRole('button', { name: 'Apply selected' })).toBeVisible();
+  expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+for (const path of ['', 'protect', 'undo', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

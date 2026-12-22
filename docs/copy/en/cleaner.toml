@@ -256,3 +256,13 @@ means = "The app itself is still there and works as before."
 ["clean.done.startup-on"]
 title = "{app} starts with Windows again"
 means = "Windows opens it each time you sign in."
+
+# Deep Clean (crates/hu-deepclean)
+
+["deep.recycle-bin"]
+title = "Empty the recycle bin"
+means = "These are files you already threw away. Once the bin is emptied, Windows can't bring them back, so Hüter never ticks this for you."
+
+["deep.startup-slow"]
+title = "Stop {app} from starting with Windows"
+means = "Windows measured that it slows the start. The app stays installed and you can still open it, or switch this back on at any time."

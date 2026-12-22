@@ -24,7 +24,9 @@ function watch_change() {
 			reload();
 		return;
 	}
-	if (change.in_use_since == null) {
+	if (change.in_use_since == null && change.saved) {
+		// Never earlier: a settings file that is saved after this is never
+		// loaded, and the router would say it works while the old one runs.
 		reload();
 		change.in_use_since = store.uptime();
 		store.update_pending(change);
