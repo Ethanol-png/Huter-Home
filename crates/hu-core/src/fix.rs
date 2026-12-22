@@ -63,8 +63,12 @@ pub struct Needs {
 #[cfg_attr(feature = "bindings", derive(schemars::JsonSchema, ts_rs::TS))]
 #[cfg_attr(feature = "bindings", ts(export))]
 pub struct Fix {
-    /// Stable name of the action, such as `fix.firewall.turn-on`.
+    /// Stable name of the action, such as `firewall.turn-on`.
     pub id: String,
+    /// What the action needs to know, such as which app. Only the action itself
+    /// understands it.
+    #[serde(default)]
+    pub params: serde_json::Value,
     pub group: ActionGroup,
     pub risk: Risk,
     pub undo: UndoSupport,
@@ -78,7 +82,21 @@ pub struct Fix {
 
 impl Fix {
     pub fn new(id: impl Into<String>, group: ActionGroup, risk: Risk, undo: UndoSupport) -> Self {
-        Self { id: id.into(), group, risk, undo, needs: Needs::default(), bytes: None }
+        Self {
+            id: id.into(),
+            params: serde_json::Value::Null,
+            group,
+            risk,
+            undo,
+            needs: Needs::default(),
+            bytes: None,
+        }
+    }
+
+    #[must_use]
+    pub fn with(mut self, params: serde_json::Value) -> Self {
+        self.params = params;
+        self
     }
 
     #[must_use]

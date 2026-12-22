@@ -4,6 +4,7 @@
 apps/desktop            the app: runs as the signed-in user, no administrator rights
   └─ web/desktop-ui     its screens; can only call commands listed in capabilities/
 crates/hu-core          shared types, the health score, plain-words text
+crates/hu-fix           makes changes that can be taken back, and the undo history
 crates/hu-update        checks signed releases and rule bundles
 web/design-system       colours, type, icons, components
 docs/copy               every sentence shown about a finding
@@ -29,12 +30,17 @@ The score is the weighted average of the areas that were checked. One urgent
 finding caps it at 49. "Your home is protected" appears only when every
 Protection check has an answer and nothing is urgent.
 
-## How a change will be made
+## How a change is made
 
-This isn't built yet. `hu-core` already has the types. A privileged service will
-accept a fixed list of named actions over a named pipe, write an `UndoRecord`
-first, make the change, and check that it worked. There will be no way to ask it
-to run a command.
+1. A crate implements `hu_fix::Action`: read the state, change it, put it back. A
+   check puts the offer on its finding with `action.offer(&params)`.
+2. The screen sends the id of the finding the person clicked. The app looks up
+   the fix that belongs to it.
+3. `hu_fix::Engine` writes an `UndoRecord`, makes the change, and reads the state
+   again. If the change didn't work it is put back, and the screen says so.
+
+There is no way to ask for anything that isn't in the engine's list of actions,
+and no action runs a command that it is given.
 
 ## The screens
 
