@@ -14,9 +14,10 @@ boot() {
 start_service() {
 	procd_open_instance
 	procd_set_param command /usr/libexec/hueter/agentd
-	# Bedtimes are in local time. TZ is left unset on purpose: ucode then reads
-	# /etc/TZ each time, so a new time zone counts at once. A value set here
-	# would stay until the router restarts.
+	# No TZ here and no reload trigger, on purpose: either one makes a settings
+	# change restart the agent halfway through it, and the agent forgets what it
+	# still had to do. Bedtimes stay in local time, because without TZ ucode
+	# reads /etc/TZ each time.
 	procd_set_param respawn 3600 5 0
 	procd_set_param stderr 1
 	procd_close_instance
