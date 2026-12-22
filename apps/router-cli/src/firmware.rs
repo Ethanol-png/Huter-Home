@@ -141,6 +141,9 @@ fn update(from: &From, go_back: bool, only_check: bool) -> Result<()> {
         );
     })?;
     println!("Done: OpenWrt {} -> {}", done.before.version, done.now.version);
+    if !done.agent_is_back {
+        println!("The Hüter package did not come back. Run: hueter-router update-agent");
+    }
     println!("Backup of the settings: {}", done.backup.display());
     Ok(())
 }

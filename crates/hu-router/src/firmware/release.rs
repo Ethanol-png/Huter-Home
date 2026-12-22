@@ -25,6 +25,8 @@ pub enum ReleaseError {
     Ambiguous { board: String, builds: Vec<String> },
     #[error("this build has no {0:?} image")]
     NoImage(ImageKind),
+    #[error("this PC doesn't say how it starts; install the Hüter agent on it first")]
+    UnknownStart,
     #[error("the image {0} is not in the signed list")]
     NotSigned(String),
 }
@@ -253,8 +255,9 @@ impl<'a> Build<'a> {
     pub fn update_image(&self, router: &RouterIdentity) -> Result<&'a Image, ReleaseError> {
         let kind = match (self.release.is_generic(), router.efi) {
             (false, _) => "sysupgrade",
-            (true, false) => "combined",
-            (true, true) => "combined-efi",
+            (true, Some(false)) => "combined",
+            (true, Some(true)) => "combined-efi",
+            (true, None) => return Err(ReleaseError::UnknownStart),
         };
         self.pick(kind, Some(&router.filesystem), ImageKind::Sysupgrade)
     }
@@ -379,7 +382,7 @@ pub(crate) mod tests {
             version: "24.10.0".into(),
             revision: "r0".into(),
             filesystem: "squashfs".into(),
-            efi: false,
+            efi: None,
         }
     }
 

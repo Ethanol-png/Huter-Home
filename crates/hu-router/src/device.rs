@@ -18,8 +18,9 @@ pub struct RouterIdentity {
     pub revision: String,
     /// How the system files are stored: `squashfs`, `ext4`...
     pub filesystem: String,
-    /// Only PCs: whether it starts through UEFI.
-    pub efi: bool,
+    /// Only matters for PCs: whether it starts through UEFI. `None` when the
+    /// router has no agent that could tell.
+    pub efi: Option<bool>,
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]

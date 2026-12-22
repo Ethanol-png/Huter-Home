@@ -186,8 +186,12 @@ impl Client {
     }
 
     /// The same router and login at another address, after its address changed.
-    pub fn moved_to(&self, address: Address) -> Result<Self, ClientError> {
-        Self::new(address, self.login.clone(), self.fingerprint())
+    pub fn moved_to(&self, ip: IpAddr) -> Result<Self, ClientError> {
+        Self::new(
+            Address::with_port(ip, self.address.0.port())?,
+            self.login.clone(),
+            self.fingerprint(),
+        )
     }
 
     pub fn with_login(&self, login: Login) -> Result<Self, ClientError> {

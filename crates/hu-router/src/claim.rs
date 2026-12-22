@@ -122,8 +122,7 @@ pub fn identify(client: &Client) -> Result<RouterIdentity, ClientError> {
         revision: String,
     }
     let board: Board = client.call("system", "board", json!({}))?;
-    // Only PCs have this folder. Not being allowed to look also means "no".
-    let efi = client.call::<Value>("file", "stat", json!({ "path": "/sys/firmware/efi" })).is_ok();
+    let efi = client.call::<Info>("hueter", "info", json!({})).ok().map(|info| info.board.efi);
     Ok(RouterIdentity {
         board: board.board_name,
         model: board.model,
@@ -212,7 +211,7 @@ pub fn install(root: &Client, packages: &AgentPackages) -> Result<(), ClaimError
             return Err(ClaimError::Install(why));
         }
         if name == "hueter-agent" {
-            wait_for_agent(root)?;
+            wait_for_agent(root, Duration::from_secs(40))?;
         }
         // A copy that survives firmware updates.
         root.call::<Value>("hueter", "keep_package", json!({ "name": name }))?;
@@ -221,13 +220,13 @@ pub fn install(root: &Client, packages: &AgentPackages) -> Result<(), ClaimError
 }
 
 /// The router loads the new agent a few seconds after it is installed.
-fn wait_for_agent(root: &Client) -> Result<(), ClaimError> {
-    let give_up = Instant::now() + Duration::from_secs(40);
+pub(crate) fn wait_for_agent(root: &Client, limit: Duration) -> Result<(), ClientError> {
+    let give_up = Instant::now() + limit;
     loop {
         std::thread::sleep(Duration::from_secs(1));
         match root.call::<Info>("hueter", "info", json!({})) {
             Ok(_) => return Ok(()),
-            Err(e) if Instant::now() > give_up => return Err(e.into()),
+            Err(e) if Instant::now() > give_up => return Err(e),
             Err(_) => {}
         }
     }

@@ -32,6 +32,7 @@ x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
 zeroize = { version = "1.9.2", features = ["serde"] }
 
 [dev-dependencies]
+rcgen = { version = "0.14.9", default-features = false, features = ["aws_lc_rs"] }
 tempfile = "3.27.0"
 
 [lints]

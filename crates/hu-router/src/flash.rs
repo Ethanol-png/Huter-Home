@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::json;
 use time::OffsetDateTime;
 
-use crate::claim::identify;
+use crate::claim::{identify, wait_for_agent};
 use crate::client::{Client, ClientError};
 use crate::device::{LabelError, RouterIdentity, check_label};
 use crate::firmware::VerifiedImage;
@@ -116,6 +116,8 @@ pub struct ConfirmedFlash {
 pub struct Flashed {
     pub before: RouterIdentity,
     pub now: RouterIdentity,
+    /// Whether Hüter's agent put itself back. If not, install it again.
+    pub agent_is_back: bool,
     /// The settings from before the update, on this PC.
     pub backup: PathBuf,
 }
@@ -172,7 +174,8 @@ impl ConfirmedFlash {
                 backup,
             });
         }
-        Ok(Flashed { before, now, backup })
+        let agent_is_back = wait_for_agent(client, Duration::from_secs(60)).is_ok();
+        Ok(Flashed { before, now, agent_is_back, backup })
     }
 }
 

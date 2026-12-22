@@ -6,6 +6,7 @@
 
 mod ask;
 mod firmware;
+mod other;
 mod saved;
 
 use std::path::PathBuf;
@@ -13,7 +14,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use hu_router::agent::{
-    Agent, Bedtime, BedtimeChange, Change, DEFAULT_SECONDS, DeviceChange, Info,
+    Agent, Backup, Bedtime, BedtimeChange, Change, DEFAULT_SECONDS, DeviceChange, Info, Started,
 };
 use hu_router::bundle::{Bundle, Vpn};
 use hu_router::claim::{AgentPackages, Owner, claim, identify, install};
@@ -63,9 +64,6 @@ enum Command {
         /// How long the router waits before it goes back.
         #[arg(long, default_value_t = DEFAULT_SECONDS)]
         seconds: u32,
-        /// The router's new address, when the file changes it.
-        #[arg(long)]
-        moves_to: Option<Address>,
     },
     /// List the backups on the router.
     Backups,
@@ -108,6 +106,17 @@ enum Command {
     /// Check and install OpenWrt itself.
     #[command(subcommand)]
     Firmware(firmware::Command),
+    /// Ports that devices opened to the internet through UPnP. Works with most
+    /// routers, without Hüter on them.
+    #[command(subcommand)]
+    Ports(other::Ports),
+    /// Read the status of a FRITZ!Box. Changes nothing.
+    Fritzbox {
+        #[arg(default_value = "192.168.178.1")]
+        address: std::net::IpAddr,
+        #[arg(long, default_value = "")]
+        user: String,
+    },
     /// Update the Hüter package on the router.
     UpdateAgent {
         #[arg(long, value_name = "FOLDER")]
@@ -147,9 +156,9 @@ fn main() -> Result<()> {
             let changes = plan(&connect()?.0, &bundle)?;
             if cli.json { print_json(&changes) } else { show_changes(&changes) }
         }
-        Command::Apply { file, seconds, moves_to } => {
+        Command::Apply { file, seconds } => {
             let bundle = read_bundle(&file)?;
-            use_settings(&connect()?.0, &bundle, seconds, moves_to, &say)
+            use_settings(&connect()?.0, &bundle, seconds, &say)
         }
         Command::Backups => {
             let backups = connect()?.0.backups()?;
@@ -157,7 +166,7 @@ fn main() -> Result<()> {
                 return print_json(&backups);
             }
             for b in backups {
-                println!("{:>4}  {}  {}", b.id, when(b.at), b.topics.join(", "));
+                println!("{:>4}  {}  {}", b.id, when(b.at), about(&b));
             }
             Ok(())
         }
@@ -192,6 +201,8 @@ fn main() -> Result<()> {
             add_phone(&name, host, home_only, qr, &say)
         }
         Command::Firmware(command) => firmware::run(command, &say),
+        Command::Ports(command) => other::ports(command, cli.json, &say),
+        Command::Fritzbox { address, user } => other::fritzbox(address, &user, cli.json, &say),
         Command::UpdateAgent { packages } => {
             let packages = read_packages(&packages)?;
             install(&owner_session()?, &packages)?;
@@ -238,23 +249,29 @@ fn set_up(address: Address, packages: &PathBuf, change: bool, say: &ask::Ask) ->
     Ok(())
 }
 
-fn use_settings(
-    agent: &Agent,
-    bundle: &Bundle,
-    seconds: u32,
-    moves_to: Option<Address>,
-    say: &ask::Ask,
-) -> Result<()> {
+fn use_settings(agent: &Agent, bundle: &Bundle, seconds: u32, say: &ask::Ask) -> Result<()> {
     show_changes(&plan(agent, bundle)?)?;
     say.go_ahead("Use these settings?")?;
     println!("Saving a backup and changing the settings...");
-    let started = agent.change(bundle, seconds, moves_to)?;
-    if let Some(address) = moves_to {
+    let started = agent.apply(bundle, seconds)?;
+    keep(agent, &started)?;
+    println!("Done, and the router still answers. To go back: hueter-router undo {}", started.id);
+    Ok(())
+}
+
+fn keep(agent: &Agent, started: &Started) -> Result<()> {
+    let old = agent.client().address();
+    if let Some(new) = started.address.as_deref().filter(|a| *a != old.ip().to_string()) {
+        println!(
+            "The router moves to {new}. If this PC loses it, reconnect the cable or Wi-Fi now."
+        );
+    }
+    let now = agent.wait_and_keep(started)?;
+    if now != old {
         let mut pairing = saved::load()?;
-        pairing.address = address;
+        pairing.address = now;
         saved::save(&pairing)?;
     }
-    println!("Done, and the router still answers. To go back: hueter-router undo {}", started.id);
     Ok(())
 }
 
@@ -271,10 +288,10 @@ fn undo(id: Option<u32>, say: &ask::Ask) -> Result<()> {
         None => backups.first(),
     };
     let backup = backup.context("there is no such backup on the router")?;
-    println!("Backup {} from {}: {}", backup.id, when(backup.at), backup.topics.join(", "));
+    println!("Backup {} from {}: {}", backup.id, when(backup.at), about(backup));
     say.go_ahead("Go back to it?")?;
     let started = agent.restore(backup.id, DEFAULT_SECONDS)?;
-    agent.wait_and_keep(&started, None)?;
+    keep(&agent, &started)?;
     println!("Done. The settings from before this step are backup {}.", started.id);
     Ok(())
 }
@@ -297,7 +314,7 @@ fn add_phone(
         println!("The home VPN is not on yet. This turns it on first.");
         bundle.vpn =
             Some(Vpn { address: "10.90.0.1/24".to_owned(), port: 51820, peers: Vec::new() });
-        use_settings(&agent, &bundle, DEFAULT_SECONDS, None, say)?;
+        use_settings(&agent, &bundle, DEFAULT_SECONDS, say)?;
     }
     let info = agent.info()?;
     let key = info.vpn_public_key.context("the router has no VPN key")?;
@@ -306,7 +323,7 @@ fn add_phone(
     let vpn = bundle.vpn.as_mut().context("the VPN is not set up")?;
     let side = RouterSide { public_key: &key, host: &host, home: &home };
     let profile = add_device(vpn, name, &side, through)?;
-    use_settings(&agent, &bundle, DEFAULT_SECONDS, None, say)?;
+    use_settings(&agent, &bundle, DEFAULT_SECONDS, say)?;
 
     if let Some(path) = qr {
         saved::write_private(&path, profile.qr_svg()?.as_bytes())?;
@@ -419,6 +436,14 @@ fn parse_bedtime(text: &str, days: Vec<String>) -> Result<BedtimeChange> {
     }
     let (from, to) = text.split_once('-').context("bedtime looks like 21:00-07:00")?;
     Ok(BedtimeChange::Set(Bedtime { from: from.to_owned(), to: to.to_owned(), days }))
+}
+
+/// A backup holds the settings from before a change. This is that change.
+fn about(backup: &Backup) -> String {
+    match backup.topics.as_slice() {
+        [] => "before going back".to_owned(),
+        topics => format!("before changing {}", topics.join(", ")),
+    }
 }
 
 fn one_line(value: &Value) -> String {

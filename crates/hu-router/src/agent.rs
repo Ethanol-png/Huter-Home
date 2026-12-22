@@ -122,7 +122,7 @@ impl Info {
             version: self.board.version.clone(),
             revision: self.board.revision.clone(),
             filesystem: self.board.filesystem.clone(),
-            efi: self.board.efi,
+            efi: Some(self.board.efi),
         }
     }
 
@@ -159,6 +159,10 @@ pub struct Change {
 pub struct Started {
     pub id: u32,
     pub seconds: u32,
+    /// Where the router answers with the new settings. A change of the home
+    /// network moves it.
+    #[serde(default)]
+    pub address: Option<String>,
     #[serde(default)]
     pub changes: Vec<Change>,
 }
@@ -367,36 +371,30 @@ impl Agent {
         Ok(self.client.call::<Reply>("hueter", "cancel", json!({ "id": id }))?.cancelled)
     }
 
-    /// Applies a change, waits until the router answers with the new settings,
-    /// and keeps it. If it can't be reached any more, the router goes back and
-    /// this returns [`AgentError::WentBack`].
+    /// Waits until the router answers with the new settings, and keeps them. If
+    /// it can't be reached any more, the router goes back by itself and this
+    /// returns [`AgentError::WentBack`].
     ///
-    /// `moved_to` is the router's new address when the change moves it.
-    pub fn change(
-        &self,
-        bundle: &Bundle,
-        seconds: u32,
-        moved_to: Option<Address>,
-    ) -> Result<Started, AgentError> {
-        let started = self.apply(bundle, seconds)?;
-        self.wait_and_keep(&started, moved_to)?;
-        Ok(started)
-    }
+    /// Returns where the router is now. When a change moves it, this PC needs a
+    /// new address as well, so the person may have to reconnect in the
+    /// meantime.
+    pub fn wait_and_keep(&self, started: &Started) -> Result<Address, AgentError> {
+        let moved = started
+            .address
+            .as_deref()
+            .and_then(|a| a.parse().ok())
+            .filter(|ip| *ip != self.client.address().ip())
+            .map(|ip| self.client.moved_to(ip))
+            .transpose()?
+            .map(|client| Self { client });
 
-    pub fn wait_and_keep(
-        &self,
-        started: &Started,
-        moved_to: Option<Address>,
-    ) -> Result<(), AgentError> {
-        let moved =
-            moved_to.map(|a| self.client.moved_to(a)).transpose()?.map(|client| Self { client });
         // Going back takes the router a moment as well.
         let give_up = Instant::now() + Duration::from_secs(u64::from(started.seconds) + 45);
-        loop {
-            std::thread::sleep(Duration::from_secs(2));
+        while Instant::now() < give_up {
+            std::thread::sleep(Duration::from_secs(1));
             for agent in moved.iter().chain([self]) {
                 match agent.keep(started.id) {
-                    Ok(Kept::Kept) => return Ok(()),
+                    Ok(Kept::Kept) => return Ok(agent.client.address()),
                     Ok(Kept::TooEarly) => break,
                     Ok(Kept::Gone) => return Err(AgentError::WentBack),
                     Err(AgentError::Client(e)) if e.is_no_answer() => {}
@@ -407,10 +405,8 @@ impl Agent {
                     Err(e) => return Err(e),
                 }
             }
-            if Instant::now() > give_up {
-                return Err(AgentError::WentBack);
-            }
         }
+        Err(AgentError::WentBack)
     }
 
     pub fn backups(&self) -> Result<Vec<Backup>, AgentError> {

@@ -164,4 +164,4 @@ function collect(last_bundle) {
 	return facts;
 }
 
-export { collect, as_list, zone_has_wan, REMOTE_PORTS };
+export { collect, lan_address, as_list, zone_has_wan, REMOTE_PORTS };

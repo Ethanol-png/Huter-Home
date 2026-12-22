@@ -82,7 +82,7 @@ up)
 	for a in $RESOLVERS 198.51.100.10; do
 		ns internet dnsmasq --no-resolv --no-hosts --pid-file="$LAB/dns-$a.pid" --bind-interfaces \
 			--listen-address="$a" --except-interface=lo --address="/whoami.hueter-lab.org/$a" \
-			--address="/site.hueter-lab.org/198.51.100.10" --address=/www.google.com/198.51.100.10 \
+			--address="/site.hueter-lab.org/9.9.9.9" --address=/www.google.com/198.51.100.10 \
 			--log-facility=/dev/null
 	done
 	mkdir -p "$LAB/www"

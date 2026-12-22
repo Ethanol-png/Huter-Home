@@ -9,7 +9,7 @@ import { connect } from 'ubus';
 import { popen } from 'fs';
 import { validate } from 'hueter.validate';
 import { translate } from 'hueter.translate';
-import { collect } from 'hueter.facts';
+import { collect, lan_address } from 'hueter.facts';
 import * as store from 'hueter.store';
 
 const SECRET = [ 'key', 'private_key', 'preshared_key' ];
@@ -120,6 +120,11 @@ function clamp(seconds) {
 	return min(max(type(seconds) == 'int' ? seconds : 90, MIN_SECONDS), MAX_SECONDS);
 }
 
+// Where the router answers once the settings that were just written are used.
+function new_address() {
+	return split(lan_address(cursor()) ?? '', '/')[0];
+}
+
 function apply(bundle, seconds, reason) {
 	if (store.pending())
 		return { error: 'busy' };
@@ -142,7 +147,7 @@ function apply(bundle, seconds, reason) {
 		store.roll_back('error');
 		return { error: 'write-failed' };
 	}
-	return { id, seconds: change.seconds, changes: planned.changes };
+	return { id, seconds: change.seconds, address: new_address(), changes: planned.changes };
 }
 
 // "Go back" is a change like any other: it gets its own backup and its own
@@ -163,7 +168,7 @@ function restore(id, seconds) {
 		store.roll_back('error');
 		return { error: 'write-failed' };
 	}
-	return { id: safety, seconds: change.seconds };
+	return { id: safety, seconds: change.seconds, address: new_address() };
 }
 
 export { plan, apply, restore };
