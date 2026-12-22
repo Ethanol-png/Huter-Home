@@ -1,0 +1,57 @@
+# What the undo history says about Windows settings that Hüter changed.
+
+["settings.done.firewall"]
+title = "Turned the firewall on"
+means = "Windows blocks connections to this PC that you didn't ask for, on every kind of network."
+
+["settings.done.windows-update"]
+title = "Let Windows Update run again"
+means = "The part of Windows that finds and installs updates was disabled. It starts by itself again."
+
+["settings.done.resume-updates"]
+title = "Ended the pause of Windows updates"
+means = "Windows looks for updates again and installs them."
+
+["settings.done.smartscreen"]
+title = "Turned on the check of downloaded programs"
+means = "Windows warns before it runs a program from the internet that it doesn't know."
+
+["settings.done.permission-prompts"]
+title = "Turned on permission prompts"
+means = "After a restart, Windows asks before a program changes the system."
+
+["settings.done.strong-prompts"]
+title = "Made permission prompts ask every time"
+means = "Windows asks before a program changes the system, on a screen that other programs can't reach."
+
+["settings.done.old-sharing"]
+title = "Turned off old file sharing"
+means = "Windows no longer speaks the first version of its file sharing, which worms spread through. It is gone after a restart. If a very old network drive or printer stops working, undo this."
+
+["settings.done.remote-desktop-off"]
+title = "Turned Remote Desktop off"
+means = "Nobody can sign in to this PC from another one."
+
+["settings.done.remote-desktop-sign-in"]
+title = "Made Remote Desktop ask for the password first"
+means = "Another PC sees nothing of this one before it has signed in."
+
+["settings.done.driver-blocklist"]
+title = "Turned on the list of unsafe drivers"
+means = "After a restart, Windows refuses drivers that attackers are known to use."
+
+["settings.done.diagnostic-data"]
+title = "Turned off extra diagnostic data"
+means = "Windows sends Microsoft only what it has to."
+
+["settings.done.autoplay"]
+title = "Turned AutoPlay off"
+means = "Nothing opens by itself when you plug in a USB stick."
+
+["settings.done.advertising-id"]
+title = "Turned the advertising ID off"
+means = "Apps can't use it to recognise you for ads."
+
+["settings.done.clipboard-sync"]
+title = "Turned clipboard sync off"
+means = "What you copy stays on this PC."

@@ -2,7 +2,10 @@
   import { Button } from '@huter/design-system';
   import { onMount } from 'svelte';
 
+  import type { Trouble } from '../lib/bindings/fixes/Trouble';
   import type { Change } from '../lib/bindings/pc/Change';
+  import type { History } from '../lib/bindings/pc/History';
+  import { trouble } from '../lib/fixes/api';
   import { dashboard } from '../lib/dashboard.svelte';
   import { pc } from '../lib/pc/api';
   import { day, files, moment, size, splitPath, why } from '../lib/pc/words';
@@ -10,6 +13,9 @@
   import ScreenHeader from '../shell/ScreenHeader.svelte';
 
   let changes = $state.raw<Change[] | null>(null);
+  let missing = $state.raw<Trouble | null>(null);
+  /** A change that was changed again since. It can be undone all the same. */
+  let changed = $state<string | null>(null);
   let message = $state<string | null>(null);
   let error = $state<string | null>(null);
   let busy = $state(false);
@@ -30,15 +36,25 @@
     }
   }
 
-  const load = async () => {
-    changes = await (await pc()).changes();
+  const show_history = (history: History) => {
+    changes = history.changes;
+    missing = history.missing;
   };
+
+  const load = async () => show_history(await (await pc()).changes());
 
   onMount(() => act(load));
 
-  const undo = (change: Change) =>
+  const undo = (change: Change, anyway = false) =>
     act(async () => {
-      changes = await (await pc()).changeUndo(change.id);
+      changed = null;
+      try {
+        show_history(await (await pc()).changeUndo(change.id, anyway));
+      } catch (reason) {
+        const problem = trouble(reason);
+        if (problem.id === 'fix.problem.changed-since') changed = change.id;
+        throw `${problem.title}. ${problem.means}`;
+      }
       message = 'The setting is back to what it was.';
       void dashboard.refresh();
     });
@@ -74,6 +90,7 @@
 
 <div class="page">
   {#if error}<p role="alert">{error}</p>{/if}
+  {#if missing}<p role="alert">Some changes can't be listed. {missing.title}. {missing.means}</p>{/if}
   <p role="status" class={{ empty: !message }}>{message ?? ''}</p>
 
   {#each changes ?? [] as change (change.id)}
@@ -108,9 +125,12 @@
       {:else if change.can_undo}
         <div class="actions">
           <Button icon="undo" onclick={() => undo(change)} disabled={busy}>Undo</Button>
+          {#if changed === change.id}
+            <Button onclick={() => undo(change, true)} disabled={busy}>Undo anyway</Button>
+          {/if}
         </div>
       {:else}
-        <p class="when">Undone.</p>
+        <p class="when">{change.undone ? 'Undone.' : "This can't be undone."}</p>
       {/if}
     </article>
   {:else}

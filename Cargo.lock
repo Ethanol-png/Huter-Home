@@ -3974,6 +3974,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
+name = "hu-app-updates"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-fix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ts-rs",
+ "windows 0.62.2",
+ "windows-collections 0.3.2",
+ "windows-core 0.62.2",
+ "windows-future 0.3.2",
+]
+
+[[package]]
 name = "hu-apps"
 version = "0.1.0"
 dependencies = [
@@ -4001,6 +4017,16 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "tempfile",
+]
+
+[[package]]
+name = "hu-breach"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "sha1",
+ "thiserror 2.0.21",
+ "zeroize",
 ]
 
 [[package]]
@@ -4094,6 +4120,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-defender"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-fix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ts-rs",
+ "wmi",
+]
+
+[[package]]
+name = "hu-dns"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-fix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ts-rs",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "hu-drive-cli"
 version = "0.1.0"
 dependencies = [
@@ -4107,6 +4159,36 @@ dependencies = [
  "serde_json",
  "tempfile",
  "zeroize",
+]
+
+[[package]]
+name = "hu-fix"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "proptest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
+]
+
+[[package]]
+name = "hu-ipc"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "hu-core",
+ "hu-fix",
+ "proptest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
+ "tokio",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -4219,6 +4301,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-settings"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-fix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "windows 0.62.2",
+ "windows-registry",
+]
+
+[[package]]
 name = "hu-shred"
 version = "0.1.0"
 dependencies = [
@@ -4300,6 +4395,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-wifi"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "hueter-router"
 version = "0.1.0"
 dependencies = [
@@ -4315,26 +4418,49 @@ dependencies = [
 ]
 
 [[package]]
+name = "hueterd"
+version = "0.1.0"
+dependencies = [
+ "hu-defender",
+ "hu-dns",
+ "hu-fix",
+ "hu-ipc",
+ "hu-settings",
+ "tokio",
+ "windows 0.62.2",
+ "windows-service",
+]
+
+[[package]]
 name = "huter-desktop"
 version = "0.1.0"
 dependencies = [
  "dirs",
  "gethostname",
+ "hu-app-updates",
  "hu-apps",
  "hu-backup",
+ "hu-breach",
  "hu-checkup",
  "hu-cleaner",
  "hu-core",
  "hu-deepclean",
+ "hu-defender",
+ "hu-dns",
+ "hu-fix",
+ "hu-ipc",
  "hu-photo",
  "hu-quarantine",
  "hu-router",
  "hu-scan",
  "hu-secrets",
+ "hu-settings",
  "hu-shred",
  "hu-sysinfo",
  "hu-vault",
  "hu-watch",
+ "hu-wifi",
+ "hueterd",
  "keyring",
  "open",
  "rfd",
@@ -9029,7 +9155,19 @@ dependencies = [
  "mio",
  "pin-project-lite",
  "socket2",
+ "tokio-macros",
  "windows-link 0.101.0",
+]
+
+[[package]]
+name = "tokio-macros"
+version = "2.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -10395,6 +10533,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "widestring"
+version = "1.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72069c3113ab32ab29e5584db3c6ec55d416895e60715417b5b883a357c3e471"
+
+[[package]]
 name = "winapi"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10638,6 +10782,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5"
 dependencies = [
  "windows-link 0.2.1",
+]
+
+[[package]]
+name = "windows-service"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "857224b3b211c6f3616921f081ee54721ee3ad2ace2fac6a6337e032f7b4dcf2"
+dependencies = [
+ "bitflags 2.13.2",
+ "widestring",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

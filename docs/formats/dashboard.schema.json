@@ -240,7 +240,7 @@
           "$ref": "#/$defs/ActionGroup"
         },
         "id": {
-          "description": "Stable name of the action, such as `fix.firewall.turn-on`.",
+          "description": "Stable name of the action, such as `firewall.turn-on`.",
           "type": "string"
         },
         "needs": {
@@ -250,6 +250,10 @@
             "apps_closed": false,
             "restart": false
           }
+        },
+        "params": {
+          "description": "What the action needs to know, such as which app. Only the action itself\nunderstands it.",
+          "default": null
         },
         "risk": {
           "$ref": "#/$defs/Risk"

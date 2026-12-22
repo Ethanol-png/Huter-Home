@@ -142,3 +142,59 @@ fn the_privacy_commands_check_what_they_are_given() {
     assert_eq!(call("main", "guide_tick", tick).unwrap_err()["code"], "unknown");
     assert!(call("other", "app_permissions", json!({})).is_err());
 }
+
+macro_rules! commands {
+    ($($module:ident :: $name:ident),* $(,)?) => {
+        const COMMANDS: &[&str] = &[$(stringify!($name)),*];
+    };
+}
+include!("../src/commands.rs");
+
+/// Every command has its permission in a capability that the app loads. A file in
+/// `capabilities/` that `tauri.conf.json` doesn't name allows nothing.
+#[test]
+fn every_command_is_allowed() {
+    let read = |path: &str| -> Value {
+        let path = format!("{}/{path}", env!("CARGO_MANIFEST_DIR"));
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    };
+    let config = read("tauri.conf.json");
+    let allowed: Vec<String> = config["app"]["security"]["capabilities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|name| {
+            let capability = read(&format!("capabilities/{}.json", name.as_str().unwrap()));
+            capability["permissions"].as_array().unwrap().clone()
+        })
+        .filter_map(|permission| permission.as_str().map(str::to_owned))
+        .collect();
+    for command in COMMANDS {
+        let permission = format!("allow-{}", command.replace('_', "-"));
+        assert!(allowed.contains(&permission), "{command} has no permission");
+    }
+}
+
+/// The same through Tauri's own check, for the commands behind the fixes.
+#[test]
+fn the_fix_commands_can_be_called() {
+    let change = json!({
+        "action": "no.such.action",
+        "params": null,
+        "finding": "",
+        "language": "en",
+        "progress": "__CHANNEL__:7",
+    });
+    for (command, body) in [
+        ("change_make", change),
+        ("password_judge", json!({ "password": "correct horse", "language": "en" })),
+        ("defender_overview", json!({ "language": "en" })),
+        ("dns_overview", json!({ "language": "en" })),
+    ] {
+        if let Err(message) = call("main", command, body) {
+            let message = message.to_string();
+            assert!(!message.contains("not allowed"), "{command} has no permission: {message}");
+            assert!(!message.contains("missing required key"), "{command}: {message}");
+        }
+    }
+}
