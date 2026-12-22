@@ -49,7 +49,7 @@ jobs:
       # `cargo test` leaves them out, so that nobody's own PC is changed.
       - name: Fix, check and undo on real Windows
         if: runner.os == 'Windows'
-        run: cargo test --workspace --locked --test this_pc -- --ignored --test-threads=1 --nocapture
+        run: cargo test --workspace --locked --no-fail-fast --test this_pc -- --ignored --test-threads=1 --nocapture
       - name: Generated types and schemas are current
         if: runner.os == 'Linux'
         run: |
