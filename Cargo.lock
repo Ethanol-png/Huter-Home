@@ -2306,6 +2306,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-breach"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "sha1",
+ "thiserror 2.0.21",
+ "zeroize",
+]
+
+[[package]]
 name = "hu-checkup"
 version = "0.1.0"
 dependencies = [
@@ -2556,6 +2566,14 @@ dependencies = [
  "thiserror 2.0.21",
  "unicode-normalization",
  "zeroize",
+]
+
+[[package]]
+name = "hu-wifi"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "windows 0.62.2",
 ]
 
 [[package]]
