@@ -10,8 +10,10 @@ Makes changes to a PC in a way that can be taken back.
   service, and their history is in a folder only administrators can write to.
 - `Approval` says when Windows has to ask an administrator. If you aren't sure,
   use `Approval::Always`.
-- A check offers a fix with `action.offer(&params)`. The app sends back only the
-  id of the finding, never the parameters.
+- `action.offer(&params)` is the offer of a fix that goes on a finding. When the
+  person clicks, the action reads the parameters strictly before anything
+  happens.
+- A slow action reports how far it is with `apply_telling`.
 - A `Look` only reads, for what a normal user can't read.
 
 Test it with `cargo test -p hu-fix`. The tests use a pretend PC.

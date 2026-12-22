@@ -4,6 +4,8 @@
 apps/desktop            the app: runs as the signed-in user, no administrator rights
   └─ web/desktop-ui     its screens; can only call commands listed in capabilities/
 crates/hu-core          shared types, the health score, plain-words text
+crates/hueterd          the service that makes changes to the whole PC
+crates/hu-ipc           the line between the app and that service
 crates/hu-fix           makes changes that can be taken back, and the undo history
 crates/hu-update        checks signed releases and rule bundles
 crates/hu-netscan       looks at the home network and this PC's connections
@@ -38,15 +40,17 @@ Protection check has an answer and nothing is urgent.
 
 ## How a change is made
 
-1. A crate implements `hu_fix::Action`: read the state, change it, put it back. A
-   check puts the offer on its finding with `action.offer(&params)`.
-2. The screen sends the id of the finding the person clicked. The app looks up
-   the fix that belongs to it.
+1. A crate implements `hu_fix::Action`: read the state, change it, put it back.
+   The app puts the offer of a fix on each finding that has one
+   (`apps/desktop/src/fixes.rs`).
+2. When the person clicks, the screen names the action and its parameters. The
+   app makes the person's own changes itself and asks the service for the rest.
 3. `hu_fix::Engine` writes an `UndoRecord`, makes the change, and reads the state
    again. If the change didn't work it is put back, and the screen says so.
 
-There is no way to ask for anything that isn't in the engine's list of actions,
-and no action runs a command that it is given.
+There is no way to ask for anything that isn't in the engine's list of actions.
+Each action reads its parameters strictly, and none runs a command that it is
+given. [The service](adr/0004-service.md) says who may ask for what.
 
 ## Encrypted drives
 
@@ -97,3 +101,10 @@ Each one is added to this table with its reason before it ships.
 | `www.cloudflare.com` | Nothing but the request | The home's public address | "Yes, ask both" |
 | `internetdb.shodan.io` | The home's public address | Open doors a public scanner has seen | "Yes, ask both" |
 | `locate.measurementlab.net`, and the test server it names | The test data. M-Lab publishes the result with the public address | The speed test | "Test the speed", after agreeing to that once |
+| `api.pwnedpasswords.com` | The first 5 of the 40 characters of the password's SHA-1 hash | To see whether a password is in a known leak | When the person clicks "Check for leaks" |
+| Microsoft's app list, by way of Windows' package manager (winget) | A request for the list. The comparison with the installed apps happens on the PC | To find newer versions of apps | When the checkup runs or the App updates screen opens, at most every 30 minutes |
+| The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update" |
+| Microsoft, by way of Defender | What Defender itself sends for an update | To get new virus definitions | When the person clicks the fix for old definitions |
+
+Safe DNS is a Windows setting. Once the person picks a provider, Windows sends
+this PC's address look-ups there, for every app. Hüter itself sends nothing to it.

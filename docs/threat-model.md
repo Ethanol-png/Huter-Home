@@ -32,6 +32,9 @@ This is a first version. It grows with each module.
 | Use Hüter's firewall rules against another security program | Blocking always asks for an administrator, and Windows, Defender and Hüter itself can't be blocked. |
 | Trick the app with a device's name or answer | Names are cut, stripped of hidden characters and only ever shown as text. Answers have a size limit. |
 | Hide a problem by breaking a check | A broken or failed check is shown as `Unknown`, and the app won't say "protected". |
+| Use the service to change a PC they shouldn't | The service checks who is asking, takes only a short list of requests with strict limits, and asks for an administrator for anything that isn't a plain strengthening. |
+| Pretend to be the service | The app talks only to a pipe that the system or the administrators own. |
+| Learn a password from the leak check | Only 5 characters of its hash are sent, and the answer is padded. |
 | Slip in through a dependency | Exact versions are locked, CI checks licences and known flaws, and build actions are pinned by commit. |
 | Take over the maintainer's account | The release key is kept offline, so the account alone can't sign a release. See `docs/keys.md`. |
 

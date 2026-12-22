@@ -1,0 +1,58 @@
+name: Fuzz
+
+# The service treats everything it is sent as hostile. This throws generated
+# input at both ends of the line between the app and the service, for an hour.
+# A crash fails the job and keeps the input that caused it.
+
+on:
+  pull_request:
+    paths:
+      - crates/hu-ipc/**
+      - crates/hu-fix/**
+      - fuzz/**
+      - .github/workflows/fuzz.yml
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # libFuzzer needs a nightly compiler. A fixed one keeps runs repeatable.
+  NIGHTLY: nightly-2026-12-01
+
+jobs:
+  fuzz:
+    name: Fuzz (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [request, reply]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$NIGHTLY" --profile minimal
+      - run: cargo +"$NIGHTLY" install cargo-fuzz --version 0.13.2 --locked
+      - name: Fuzz for an hour
+        env:
+          TARGET: ${{ matrix.target }}
+          # The pretend PC's undo history is written to memory, not to disk.
+          TMPDIR: /dev/shm
+        run: |
+          mkdir -p "fuzz/corpus/$TARGET"
+          cargo +"$NIGHTLY" fuzz run "$TARGET" "fuzz/corpus/$TARGET" "fuzz/seeds/$TARGET" -- \
+            -dict=fuzz/messages.dict -max_total_time=3600 -print_final_stats=1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: crash-${{ matrix.target }}
+          path: fuzz/artifacts/
