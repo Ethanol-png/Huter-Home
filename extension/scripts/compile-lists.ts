@@ -5,6 +5,7 @@ import { buildThreatIndex, type ThreatKind } from '../src/lib/threat-index.ts';
 
 export interface Condition {
   urlFilter?: string;
+  regexFilter?: string;
   isUrlFilterCaseSensitive?: boolean;
   requestDomains?: string[];
   initiatorDomains?: string[];

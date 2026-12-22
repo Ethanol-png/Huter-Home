@@ -4,3 +4,4 @@
 ||analytics.test^$third-party
 /collect-stats.js?$script
 @@||tracker.test/needed.js$script,domain=shop.test
+/page-counter.js?$script

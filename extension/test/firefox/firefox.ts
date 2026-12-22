@@ -66,8 +66,17 @@ export async function startFirefox(proxyPort: number, extension: string | null =
     throw error;
   });
   session = `/${sessionId}`;
-  await send('POST', '/moz/context', { context: 'chrome' });
-  if (extension) await send('POST', '/moz/addon/install', { path: extension, temporary: true });
+  const close = async () => {
+    await send('DELETE', '');
+    driver.kill();
+  };
+  try {
+    await send('POST', '/moz/context', { context: 'chrome' });
+    if (extension) await send('POST', '/moz/addon/install', { path: extension, temporary: true });
+  } catch (error) {
+    await close();
+    throw error;
+  }
 
   const run = <T>(script: string, ...args: unknown[]) => send<T>('POST', '/execute/async', { script, args });
 
@@ -121,10 +130,7 @@ export async function startFirefox(proxyPort: number, extension: string | null =
       }
       throw new Error('The extension opened no page');
     },
-    async close() {
-      await send('DELETE', '');
-      driver.kill();
-    },
+    close,
   };
   return firefox;
 }

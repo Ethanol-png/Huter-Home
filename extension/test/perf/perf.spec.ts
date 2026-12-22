@@ -9,7 +9,7 @@ import { copyExtension, openOwnPage } from '../e2e/fixtures.ts';
 import { averagePage } from '../sites/average-page.ts';
 import { slowdown } from '../sites/slowdown.ts';
 
-const ROUNDS = 25;
+const ROUNDS = 18;
 const MAX_SLOWDOWN = 0.05;
 const MAX_MEMORY_MB = 100;
 

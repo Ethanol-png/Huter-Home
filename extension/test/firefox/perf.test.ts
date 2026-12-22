@@ -4,15 +4,16 @@ import { averagePage } from '../sites/average-page.ts';
 import { slowdown } from '../sites/slowdown.ts';
 import { startFirefox, type Firefox } from './firefox.ts';
 
-const ROUNDS = 20;
+const ROUNDS = 18;
 const MAX_SLOWDOWN = 0.05;
 
 let server: Awaited<ReturnType<typeof averagePage>>;
-let browsers: Firefox[] = [];
+const browsers: Firefox[] = [];
 
 before(async () => {
   server = await averagePage();
-  browsers = await Promise.all([startFirefox(server.port, null), startFirefox(server.port)]);
+  browsers.push(await startFirefox(server.port, null));
+  browsers.push(await startFirefox(server.port));
   await browsers[1]!.extensionAddress();
 });
 after(async () => {

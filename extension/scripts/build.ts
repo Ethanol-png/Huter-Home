@@ -14,6 +14,7 @@ import {
   compileFilterList, compileThreats, intoFiles, isHost, lookalikeExceptions, MAX_RULES, parseAdguardRules, parseHosts, parsePopular,
   POPULAR, PRIORITY, removePopular, VERY_POPULAR, type Rule, type ThreatEntries,
 } from './compile-lists.ts';
+import { joinFilters } from './firefox-rules.ts';
 import { manifest, type Browser } from './manifest.ts';
 import { SHIPPED, SOURCES, type ListRecord, type SourceId } from './sources.ts';
 import { unzipFirst } from './zip.ts';
@@ -21,6 +22,9 @@ import { unzipFirst } from './zip.ts';
 const ROOT = new URL('../', import.meta.url);
 const DIST = new URL('dist/', ROOT);
 const { version } = JSON.parse(await readFile(new URL('package.json', ROOT), 'utf8')) as { version: string };
+
+/** Firefox goes through every rule for every request. This many take about 10 ms for a whole page. */
+const MAX_FIREFOX_RULES = 1_500;
 
 const LICENCES = [
   ['autoconsent', 'node_modules/@duckduckgo/autoconsent/LICENSE'],
@@ -82,7 +86,7 @@ async function compileLists(folder: URL) {
   };
   const total = threats.rules.length + trackers.length + miners.length;
   return {
-    rules: new Map([...intoFiles('threats', threats.rules), ...intoFiles('trackers', trackers), ...intoFiles('miners', miners)]),
+    rules: { threats: threats.rules, trackers, miners },
     index: threats.index,
     exceptions,
     about,
@@ -120,6 +124,11 @@ function checkLists(counts: Record<SourceId, number>, ranked: string[], exceptio
 
 async function buildFor(browser: Browser): Promise<void> {
   const out = new URL(`${browser}/`, DIST);
+  const files = Object.entries(lists.rules).flatMap(([list, rules]) => [
+    ...intoFiles(list, browser === 'firefox' ? joinFilters(rules) : rules),
+  ]);
+  const total = files.flatMap(([, rules]) => rules).length;
+  if (browser === 'firefox' && total > MAX_FIREFOX_RULES) throw new Error(`${total} rules would slow Firefox down`);
   const common = {
     absWorkingDir: fileURLToPath(ROOT),
     bundle: true,
@@ -163,12 +172,12 @@ async function buildFor(browser: Browser): Promise<void> {
   const write = (path: string, content: unknown) =>
     writeFile(new URL(path, out), content instanceof ArrayBuffer ? new Uint8Array(content) : JSON.stringify(content));
   await Promise.all([
-    writeFile(new URL('manifest.json', out), `${JSON.stringify(manifest(browser, version, [...lists.rules.keys()]), null, 2)}\n`),
+    writeFile(new URL('manifest.json', out), `${JSON.stringify(manifest(browser, version, files.map(([name]) => name)), null, 2)}\n`),
     write('lists/threats.bin', lists.index),
     write('lists/lookalike-exceptions.json', lists.exceptions),
     write('lists/about.json', lists.about),
     cp(fileURLToPath(import.meta.resolve('@duckduckgo/autoconsent/rules/compact-rules.json')), new URL('lists/cookie-rules.json', out)),
-    ...[...lists.rules].map(([name, rules]) => write(`rules/${name}.json`, rules)),
+    ...files.map(([name, rules]) => write(`rules/${name}.json`, rules)),
   ]);
 }
 

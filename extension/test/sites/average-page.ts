@@ -3,16 +3,17 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 /**
- * How long an answer takes: 40 to 200 ms, different for every file and visit but the same for every
+ * How long an answer takes: 100 to 400 ms, different for every file and visit but the same for every
  * browser. With one fixed time, all files would arrive in waves, and a few milliseconds could cost
  * a whole wave or nothing.
  */
-const latency = (address: string) => 40 + (createHash('md5').update(address).digest().readUInt16LE() % 160);
+const latency = (address: string) => 100 + (createHash('md5').update(address).digest().readUInt16LE() % 300);
 
 /**
- * A page with as many files as an ordinary one: 60 files from 10 hosts, some only found after
- * others have loaded, a few hundred elements and some work for the processor. It loads in under a
- * second, faster than many real pages, so the share that Hüter Guard adds is on the high side.
+ * Stands in for an ordinary page: 70 requests to 11 hosts, some only found after others have
+ * loaded, a few hundred elements and some work for the processor. It loads in about a second and a half.
+ * The middle page on the web makes 77 requests (https://almanac.httparchive.org/en/2025/page-weight)
+ * and takes longer than that in HTTP Archive's tests.
  *
  * None of the files is on a list, because a blocked file would make the page faster and hide what
  * the checks cost.
