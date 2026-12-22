@@ -5,7 +5,7 @@ use serde_json::Value;
 use time::OffsetDateTime;
 
 use crate::actions::AnyAction;
-use crate::{Actions, Entry, Journal, Problem, Stage};
+use crate::{Actions, Approval, Entry, Journal, Problem, Stage};
 
 /// How a change ended.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,6 +30,13 @@ impl Engine {
 
     pub fn actions(&self) -> &Actions {
         &self.actions
+    }
+
+    /// Whether there is nothing to change. Only reads.
+    pub fn is_done(&self, name: &str, params: &Value) -> Result<bool, Problem> {
+        let action = self.actions.action(name)?;
+        action.about(params)?;
+        action.is_done(params, &action.read(params)?)
     }
 
     /// Makes a change the person approved. `finding` is the id of the finding it
@@ -140,7 +147,15 @@ impl Engine {
         Ok(entries.into_iter().map(|entry| entry.record).collect())
     }
 
-    /// One change, to decide whether undoing it needs approval.
+    /// What undoing a change needs. Fails if it can't be undone. Only reads.
+    pub fn approval_to_undo(&self, id: &str) -> Result<Approval, Problem> {
+        let entry = self.entry(id)?;
+        if !entry.record.can_undo(OffsetDateTime::now_utc()) {
+            return Err(Problem::TooLate);
+        }
+        Ok(self.actions.about(&entry.record.fix_id, &entry.params)?.approval)
+    }
+
     pub fn entry(&self, id: &str) -> Result<Entry, Problem> {
         self.journal()
             .read(id)
