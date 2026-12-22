@@ -4,7 +4,7 @@
   import type { FindingView } from './bindings/FindingView';
   import { dashboard } from './dashboard.svelte';
   import { pc } from './pc/api';
-  import { href } from './route.svelte';
+  import { href, type Page } from './route.svelte';
 
   interface Props {
     finding: FindingView;
@@ -15,11 +15,12 @@
   let error = $state<string | null>(null);
 
   /** Findings that are dealt with in the app itself. */
-  const parts: Record<string, { page: 'clean' | 'router'; part: string; label: string } | undefined> = {
+  const parts: Record<string, { page: Page; part: string; label: string } | undefined> = {
     'clean.startup': { page: 'clean', part: 'startup', label: 'See startup items' },
     'clean.free-space': { page: 'clean', part: 'junk', label: 'Make room' },
     'clean.speed': { page: 'clean', part: 'speed', label: 'See the speed test' },
     'router.settings': { page: 'router', part: '', label: 'See your router' },
+    'scan.last': { page: 'scan', part: '', label: 'Go to Scan & remove' },
   };
   const inside = $derived(finding.words.will_do ? parts[finding.id] : undefined);
 

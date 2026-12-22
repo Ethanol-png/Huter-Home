@@ -52,6 +52,7 @@ pub struct LastView {
     #[serde(with = "time::serde::rfc3339")]
     #[cfg_attr(feature = "bindings", ts(type = "string"))]
     pub started: OffsetDateTime,
+    #[cfg_attr(feature = "bindings", ts(type = "number"))]
     pub checked: u64,
     pub stopped: bool,
     pub still_there: usize,
@@ -63,6 +64,7 @@ pub struct LastView {
 pub struct QuarantineItem {
     pub id: ItemId,
     pub path: String,
+    #[cfg_attr(feature = "bindings", ts(type = "number"))]
     pub bytes: u64,
     pub detections: Vec<Detection>,
     #[serde(with = "time::serde::rfc3339")]
@@ -102,7 +104,7 @@ pub struct NotMoved {
     pub reason: String,
 }
 
-/// Why a quarantined file didn't come back.
+/// How putting a file back went.
 #[derive(Serialize)]
 #[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[cfg_attr(feature = "bindings", ts(export, export_to = "scan/"))]
@@ -327,7 +329,7 @@ impl Check for LastScanCheck {
         let last = Scanning::of_this_pc().and_then(|files| read_last(&files));
         last.map(|last| finding(last.as_ref(), OffsetDateTime::now_utc())).unwrap_or_else(|_| {
             let (module, area) = (self.module(), self.area());
-            Finding::new(self.id(), module, area, Status::Unknown, "core.check-failed")
+            Finding::new(self.id(), module, area, Status::Unknown, "scan.last.unknown")
         })
     }
 }

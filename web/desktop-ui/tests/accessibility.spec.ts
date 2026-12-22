@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc'];
+const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'scan', 'scan/quarantine'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
@@ -12,6 +12,7 @@ const RESULTS = [
   { path: 'clean/map', button: 'Measure folders', shows: 'Program Files' },
   { path: 'clean/apps', button: 'Remove Text Editor', shows: "Hüter can't bring the app back" },
   { path: 'clean/apps', button: 'Look', shows: 'OldRecorder' },
+  { path: 'scan', button: 'Start the scan', shows: 'invoice.pdf.exe' },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
 ];
 
@@ -61,7 +62,7 @@ test('the large text of a narrow window does not cut off a Deep Clean review', a
   expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-for (const path of ['', 'protect', 'undo', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc']) {
+for (const path of ['', 'protect', 'undo', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'scan', 'scan/quarantine']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

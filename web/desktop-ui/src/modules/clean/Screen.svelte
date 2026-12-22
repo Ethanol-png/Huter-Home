@@ -2,6 +2,7 @@
   import { StatusIcon } from '@huter/design-system';
 
   import { dashboard } from '../../lib/dashboard.svelte';
+  import PartNav from '../../lib/PartNav.svelte';
   import { href, route } from '../../lib/route.svelte';
   import Apps from './Apps.svelte';
   import BigFiles from './BigFiles.svelte';
@@ -61,16 +62,7 @@
   </ul>
 {/if}
 
-<nav aria-label="Clean and speed up">
-  <ul>
-    {#each PARTS as { id, title } (id)}
-      <li>
-        <a href={href('clean', id)} aria-current={id === part.id ? 'page' : undefined}>{title}</a>
-      </li>
-    {/each}
-  </ul>
-</nav>
-
+<PartNav page="clean" label="Clean and speed up" parts={PARTS} current={part.id} />
 <div class="part">
   <Part />
 </div>
@@ -116,35 +108,6 @@
     color: inherit;
     text-decoration-color: var(--hu-border-strong);
     text-underline-offset: 3px;
-  }
-
-  nav {
-    margin: var(--hu-space-5) 0 var(--hu-space-4);
-    border-bottom: 1px solid var(--hu-border);
-  }
-
-  nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--hu-space-5);
-  }
-
-  nav a {
-    display: block;
-    padding: 10px 2px;
-    border-bottom: 3px solid transparent;
-    color: var(--hu-text-2);
-    font: 700 0.9375rem / 1.3 var(--hu-font-display);
-    text-decoration: none;
-  }
-
-  nav a:hover {
-    color: var(--hu-text);
-  }
-
-  nav a[aria-current] {
-    border-color: var(--hu-accent);
-    color: var(--hu-text);
   }
 
   .part {
