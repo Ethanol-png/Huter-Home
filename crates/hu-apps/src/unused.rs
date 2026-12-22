@@ -91,10 +91,12 @@ impl References {
     fn points_into(&self, folder: &Path) -> bool {
         let folder = plain(&path_serde::readable(folder));
         let inside = format!("{folder}\\");
-        self.texts.iter().any(|text| {
+        self.texts.iter().filter(|text| text.contains(&folder)).any(|text| {
             text.contains(&inside)
                 // The folder itself, alone or in a list such as `PATH`.
-                || text.split(';').any(|part| part.trim_matches([' ', '"', '\\']) == folder)
+                || text.split(';').any(|part| {
+                    part.trim_start_matches([' ', '"']).trim_end_matches([' ', '"', '\\']) == folder
+                })
         })
     }
 }
@@ -204,15 +206,21 @@ pub fn references(probe: &dyn Probe, installed: &[App], locations: &Locations) -
             });
         }
     }
+    // `PATH`, and variables that say where a tool is kept.
     for (hive, key) in [
         (Hive::LocalMachine, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
         (Hive::CurrentUser, "Environment"),
     ] {
-        match probe.text(hive, key, "Path") {
-            Ok(path) => found.add(path.as_deref().unwrap_or_default(), locations),
+        match probe.values(hive, key) {
+            Ok(values) => {
+                for value in values.unwrap_or_default().into_values() {
+                    add_value(&mut found, &value, locations);
+                }
+            }
             Err(_) => ok = false,
         }
     }
+    ok &= installed_files(&mut found, probe, locations);
     if !ok {
         found.could_not_check("parts of the registry");
     }
@@ -232,6 +240,27 @@ pub fn references(probe: &dyn Probe, installed: &[App], locations: &Locations) -
         }
     }
     found
+}
+
+/// What Windows Installer put where. Many of its apps name no folder.
+fn installed_files(found: &mut References, probe: &dyn Probe, locations: &Locations) -> bool {
+    let users = format!(r"{CURRENT}\Installer\UserData");
+    let mut ok = true;
+    let listed = each_key(probe, Hive::LocalMachine, &users, |user| {
+        ok &= each_key(probe, Hive::LocalMachine, &format!(r"{user}\Components"), |component| {
+            // A few are closed to everyone.
+            let Ok(Some(values)) = probe.values(Hive::LocalMachine, &component) else {
+                return;
+            };
+            for value in values.into_values() {
+                if let Value::Text(path) = value {
+                    // Some are written `C?\...`.
+                    found.add(&path.replacen("?\\", ":\\", 1), locations);
+                }
+            }
+        });
+    });
+    listed && ok
 }
 
 fn add_value(found: &mut References, value: &Value, locations: &Locations) {
@@ -267,11 +296,36 @@ fn each_key(probe: &dyn Probe, hive: Hive, key: &str, mut visit: impl FnMut(Stri
     }
 }
 
-/// Looks for unused program folders. Changes nothing.
+/// Who a program file says made it. `None` if it doesn't say, or away from
+/// Windows.
+pub fn maker(program: &Path) -> Option<String> {
+    #[cfg(windows)]
+    return crate::windows::company(program);
+    #[cfg(not(windows))]
+    {
+        let _ = program;
+        None
+    }
+}
+
+/// Parts of Windows often have no uninstall entry and nothing pointing at them,
+/// so a folder is left out if half or more of the programs that name a maker
+/// name Microsoft. Not every one: most apps bring a few of Microsoft's
+/// libraries with them.
+fn mostly_microsoft(programs: &[PathBuf], maker: &dyn Fn(&Path) -> Option<String>) -> bool {
+    let makers: Vec<String> = programs.iter().filter_map(|program| maker(program)).collect();
+    let microsoft =
+        makers.iter().filter(|maker| maker.to_lowercase().contains("microsoft")).count();
+    microsoft > 0 && microsoft * 2 >= makers.len()
+}
+
+/// Looks for unused program folders. Changes nothing. `maker` is [`maker`],
+/// except in tests.
 pub fn find(
     installed: &[App],
     references: &References,
     locations: &Locations,
+    maker: &dyn Fn(&Path) -> Option<String>,
     control: &Control<'_>,
     now: SystemTime,
 ) -> Search {
@@ -291,11 +345,10 @@ pub fn find(
                 && !references.points_into(folder)
         })
         .filter_map(|folder| {
-            let found = survey(&folder, MOST_FILES, control)?;
-            let quiet = now.duration_since(found.newest).is_ok_and(|age| age >= QUIET);
+            let found = survey(&folder, MOST_FILES, now.checked_sub(QUIET)?, control)?;
             // Only folders with libraries: the point is program files that
             // were left behind, not anybody's data.
-            (found.libraries > 0 && quiet).then(|| Unused {
+            (found.libraries > 0 && !mostly_microsoft(&found.samples, maker)).then(|| Unused {
                 folder: path_serde::readable(&folder),
                 bytes: found.bytes,
                 programs: found.programs,
@@ -381,7 +434,14 @@ mod tests {
 
     fn look(probe: &Fake, installed: &[App], locations: &Locations, now: SystemTime) -> Search {
         let references = references(probe, installed, locations);
-        find(installed, &references, locations, &Control::unattended(), now)
+        find(installed, &references, locations, &says, &Control::unattended(), now)
+    }
+
+    /// A pretend program "says" who made it by its name.
+    fn says(program: &Path) -> Option<String> {
+        let name = program.file_name()?.to_string_lossy().into_owned();
+        let maker = name.strip_prefix("by ")?.split('.').next()?;
+        Some(format!("{maker} Corporation"))
     }
 
     #[test]
@@ -401,6 +461,14 @@ mod tests {
         file(&program_files(&locations, "Microsoft Thing"), "m.dll");
         file(&program_files(&locations, "Common Files"), "c.dll");
         file(&program_files(&locations, "Only Data"), "saved game.txt");
+        // Half of what says anything says Microsoft, so it is Windows' own.
+        let feature = program_files(&locations, "Web Features");
+        file(&feature, "by Microsoft.dll");
+        file(&feature, "by Contoso.dll");
+        let installed = program_files(&locations, "Put There");
+        file(&installed, "i.dll");
+        let tool = program_files(&locations, "Tool Kit");
+        file(&tool, "t.dll");
         let fresh = file(&program_files(&locations, "Fresh"), "f.dll");
         File::options().write(true).open(fresh).unwrap().set_modified(now - 10 * DAY).unwrap();
 
@@ -421,16 +489,33 @@ mod tests {
                 Value::Text(format!(r"C:\Windows;{}\", on_path.display())),
             )
             .set(
+                Hive::LocalMachine,
+                &format!(r"{CURRENT}\Installer\UserData\S-1-5-18\Components\ABC"),
+                "DEF",
+                Value::Text(installed.join("i.dll").display().to_string()),
+            )
+            .set(
+                Hive::CurrentUser,
+                "Environment",
+                "TOOL_HOME",
+                Value::Text(tool.display().to_string()),
+            )
+            .set(
                 Hive::CurrentUser,
                 &format!(r"{CURRENT}\Run"),
                 "Starts",
                 Value::Text(r"%LocalAppData%\Programs\Starts\r.exe --quiet".to_owned()),
             );
 
+        // An app that brings a Microsoft library along is still listed.
+        file(&left, "by Microsoft.dll");
+        file(&left, "by Contoso.dll");
+        file(&left, "by Fabrikam.dll");
+
         let search = look(&probe, &[app("Known App 2.1")], &locations, now);
 
         assert_eq!(names(&search), ["old thing"]);
-        assert_eq!((search.folders[0].programs, search.folders[0].bytes), (2, 16));
+        assert_eq!((search.folders[0].programs, search.folders[0].bytes), (5, 40));
         assert!(search.not_checked.is_empty(), "{:?}", search.not_checked);
     }
 
@@ -452,6 +537,7 @@ mod tests {
             &[],
             &References::default(),
             &locations,
+            &says,
             &Control::unattended(),
             SystemTime::now(),
         );
@@ -459,7 +545,9 @@ mod tests {
 
         let big = program_files(&locations, "New");
         file(&big, "second.dll");
-        assert_eq!(survey(&big, 1, &Control::unattended()), None);
+        let later = SystemTime::now() + DAY;
+        assert!(survey(&big, 2, later, &Control::unattended()).is_some());
+        assert_eq!(survey(&big, 1, later, &Control::unattended()), None);
     }
 
     #[cfg(unix)]
@@ -470,7 +558,8 @@ mod tests {
         file(&elsewhere, "mine.dll");
         fs::create_dir_all(&locations.program_files[0]).unwrap();
         std::os::unix::fs::symlink(&elsewhere, program_files(&locations, "Linked")).unwrap();
-        let search = find(&[], &References::default(), &locations, &Control::unattended(), now);
+        let search =
+            find(&[], &References::default(), &locations, &says, &Control::unattended(), now);
         assert!(search.folders.is_empty());
     }
 }

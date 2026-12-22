@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use windows::Win32::Foundation::{ERROR_CANCELLED, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND};
+use windows::Win32::Storage::FileSystem::{
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+};
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoCreateInstance,
     CoInitializeEx, CoTaskMemFree, CoUninitialize, IPersistFile, STGM_READ,
@@ -102,6 +105,46 @@ fn expand(text: &str) -> String {
         1..=32_768 => String::from_utf16_lossy(&buffer[..length - 1]),
         _ => text.to_owned(),
     }
+}
+
+/// The company named in a program file's version information.
+pub fn company(program: &Path) -> Option<String> {
+    let program = HSTRING::from(program);
+    // SAFETY: the name ends with a zero. The call only reads.
+    let size = unsafe { GetFileVersionInfoSizeW(&program, None) };
+    if size == 0 {
+        return None;
+    }
+    // Whole words, so that what Windows points into is aligned.
+    let mut block = vec![0u32; (size as usize).div_ceil(4)];
+    // SAFETY: the block holds at least the `size` bytes that are passed on.
+    unsafe { GetFileVersionInfoW(&program, None, size, block.as_mut_ptr().cast()) }.ok()?;
+
+    let find = |what: &str| -> Option<(*const u16, usize)> {
+        let what = HSTRING::from(what);
+        let mut value = std::ptr::null_mut();
+        let mut length = 0;
+        // SAFETY: the block was filled by the call above, and the name ends
+        // with a zero. The answer points into the block.
+        let found =
+            unsafe { VerQueryValueW(block.as_ptr().cast(), &what, &mut value, &mut length) };
+        (found.as_bool() && !value.is_null() && length > 0)
+            .then_some((value.cast_const().cast(), length as usize))
+    };
+    // The language and code page of the texts; English and Unicode if unsaid.
+    let language = match find(r"\VarFileInfo\Translation") {
+        // SAFETY: a translation is two 16-bit numbers, and `length` counts bytes.
+        Some((value, length)) if length >= 4 => unsafe {
+            format!("{:04x}{:04x}", *value, *value.add(1))
+        },
+        _ => "040904b0".to_owned(),
+    };
+    let (value, length) = find(&format!(r"\StringFileInfo\{language}\CompanyName"))?;
+    // SAFETY: for a text, `length` counts its 16-bit units, all inside the block.
+    let text = unsafe { std::slice::from_raw_parts(value, length) };
+    let text = String::from_utf16_lossy(text);
+    let text = text.trim_end_matches('\0').trim();
+    (!text.is_empty()).then(|| text.to_owned())
 }
 
 fn known_folder(id: &GUID) -> Option<PathBuf> {

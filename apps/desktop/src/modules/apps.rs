@@ -58,6 +58,7 @@ pub async fn apps_unused() -> Result<unused::Search, String> {
             &installed,
             &references,
             &locations,
+            &unused::maker,
             &Control::unattended(),
             SystemTime::now(),
         ))

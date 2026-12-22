@@ -33,7 +33,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         [("Now", SystemTime::now()), ("In 200 days", later)].into_iter().enumerate()
     {
         let started = Instant::now();
-        let search = unused::find(&apps, &references, &locations, &Control::unattended(), now);
+        let search = unused::find(
+            &apps,
+            &references,
+            &locations,
+            &unused::maker,
+            &Control::unattended(),
+            now,
+        );
         println!(
             "\n{title}: {} folders in {:.1} s, couldn't check: {:?}",
             search.folders.len(),

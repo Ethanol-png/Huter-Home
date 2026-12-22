@@ -11,10 +11,11 @@
   <h2 id="unused-heading">Unused program folders</h2>
   <p>
     Looks for folders with program files that no installed app, service, shortcut or scheduled task points at, and that
-    haven't changed for six months. Hüter only lists them. It can't be sure nothing needs them, so it doesn't remove
-    them.
+    haven't changed for six months. Folders that are mostly Microsoft's are left out. Hüter only lists them. It can't be
+    sure nothing needs them, so it doesn't remove them.
   </p>
   <Button onclick={unused.look}>{unused.looking ? 'Looking' : unused.found ? 'Look again' : 'Look'}</Button>
+  {#if unused.looking}<p role="status">Looking through your program folders. This can take a few minutes.</p>{/if}
   {#if unused.error}<p role="alert">{unused.error}</p>{/if}
 
   {#if unused.found && !unused.looking}
