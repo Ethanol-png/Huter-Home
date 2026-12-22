@@ -1,13 +1,13 @@
-# Runs the encrypted drive tests on the two formats USB sticks come with. The
+# Runs the encrypted drive and backup tests on the two formats USB sticks come with. The
 # sticks are image files on the runner; no real drive is involved.
 name: Drive formats
 
 on:
   push:
     branches: [main]
-    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', '.github/workflows/drive-formats.yml']
+    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', 'crates/hu-backup/**', '.github/workflows/drive-formats.yml']
   pull_request:
-    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', '.github/workflows/drive-formats.yml']
+    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', 'crates/hu-backup/**', '.github/workflows/drive-formats.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: cargo test -p hu-vault --locked --no-run
+      - run: cargo test -p hu-vault -p hu-backup --locked --no-run
       - name: Make two virtual sticks
         run: |
           sudo apt-get update
@@ -50,6 +50,6 @@ jobs:
           findmnt "$RUNNER_TEMP/vfat"
           findmnt "$RUNNER_TEMP/exfat"
       - name: FAT32
-        run: TMPDIR="$RUNNER_TEMP/vfat" cargo test -p hu-vault --locked
+        run: TMPDIR="$RUNNER_TEMP/vfat" cargo test -p hu-vault -p hu-backup --locked
       - name: exFAT
-        run: TMPDIR="$RUNNER_TEMP/exfat" cargo test -p hu-vault --locked
+        run: TMPDIR="$RUNNER_TEMP/exfat" cargo test -p hu-vault -p hu-backup --locked

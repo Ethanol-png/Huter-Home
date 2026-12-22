@@ -6,3 +6,4 @@
 *.age binary
 # Sample drives: any changed byte is damage.
 crates/hu-vault/tests/data/** binary
+crates/hu-backup/tests/data/** binary
