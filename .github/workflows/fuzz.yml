@@ -18,9 +18,11 @@ on:
 permissions:
   contents: read
 
+# A newer run waits for the one that is going, so that pushes don't keep
+# cutting the hour short.
 concurrency:
   group: fuzz-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always

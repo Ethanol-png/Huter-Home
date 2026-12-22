@@ -104,9 +104,10 @@ fn installed() -> Result<Vec<CatalogPackage>, Problem> {
         return Err(Problem::failed("the list of apps can't be read"));
     }
     let matches = found.Matches().map_err(problem)?;
-    matches
-        .into_iter()
-        .map(|found| found.CatalogPackage())
+    // By position: asked from another program, winget's lists don't offer an
+    // iterator ("no such interface").
+    (0..matches.Size().map_err(problem)?)
+        .map(|position| matches.GetAt(position)?.CatalogPackage())
         .collect::<windows_core::Result<_>>()
         .map_err(problem)
 }
