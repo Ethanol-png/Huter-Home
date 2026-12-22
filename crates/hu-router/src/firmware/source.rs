@@ -8,7 +8,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use time::OffsetDateTime;
 
-use super::release::{Checksums, Release, ReleaseError};
+use super::release::{Checksums, Release, ReleaseError, Title};
 use super::signature::TrustedKey;
 
 /// The lists of the biggest folders are well under this.
@@ -32,6 +32,15 @@ pub enum SourceError {
     Release(#[from] ReleaseError),
 }
 
+/// One supported router, as the release overview lists it.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Model {
+    pub id: String,
+    pub target: String,
+    #[serde(default)]
+    pub titles: Vec<Title>,
+}
+
 /// Somewhere that has OpenWrt's release folders.
 ///
 /// Nothing from a source is trusted: everything is checked against OpenWrt's
@@ -53,6 +62,21 @@ pub trait Source {
             serde_json::from_slice(&text).map_err(|_| SourceError::Unreadable)?;
         check_name(&versions.stable_version, 1)?;
         Ok(versions.stable_version)
+    }
+
+    /// Every router a release supports, to look one up by the name on its
+    /// label. This list has no signature. It only says which folder to open,
+    /// and [`Source::release`] checks that folder.
+    fn models(&self, version: &str) -> Result<Vec<Model>, SourceError> {
+        #[derive(Deserialize)]
+        struct Overview {
+            profiles: Vec<Model>,
+        }
+        check_name(version, 1)?;
+        let text = self.read(&format!("releases/{version}/.overview.json"), MAX_LIST)?;
+        let overview: Overview =
+            serde_json::from_slice(&text).map_err(|_| SourceError::Unreadable)?;
+        Ok(overview.profiles)
     }
 
     fn read(&self, path: &str, limit: u64) -> Result<Vec<u8>, SourceError> {

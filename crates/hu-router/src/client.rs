@@ -25,6 +25,8 @@ const MAX_BACKUP: u64 = 64 * 1024 * 1024;
 pub enum ClientError {
     #[error("{0} is not an address inside a home network")]
     NotAtHome(IpAddr),
+    #[error("{0:?} is not an address like 192.168.1.1")]
+    BadAddress(String),
     #[error("the router doesn't answer")]
     NoAnswer(#[source] reqwest::Error),
     #[error("this is not the router Hüter knows: its certificate changed")]
@@ -102,6 +104,25 @@ impl Address {
 
     fn url(&self, path: &str) -> String {
         format!("https://{}/{path}", self.0)
+    }
+}
+
+impl fmt::Display for Address {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.0.port() == 443 { self.ip().fmt(f) } else { self.0.fmt(f) }
+    }
+}
+
+/// `192.168.1.1`, or `192.168.1.1:8443` for a port of its own.
+impl std::str::FromStr for Address {
+    type Err = ClientError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        if let Ok(ip) = text.parse() {
+            return Self::new(ip);
+        }
+        let at: SocketAddr = text.parse().map_err(|_| ClientError::BadAddress(text.to_owned()))?;
+        Self::with_port(at.ip(), at.port())
     }
 }
 
@@ -348,6 +369,14 @@ mod tests {
         for ip in ["8.8.8.8", "172.32.0.1", "2001:db8::1", "0.0.0.0"] {
             assert!(Address::new(ip.parse().unwrap()).is_err(), "{ip}");
         }
+    }
+
+    #[test]
+    fn addresses_read_back_as_they_were_written() {
+        for text in ["192.168.1.1", "10.0.0.1:8443", "fd00::1"] {
+            assert_eq!(text.parse::<Address>().unwrap().to_string(), text);
+        }
+        assert!("router.example".parse::<Address>().is_err());
     }
 
     #[test]

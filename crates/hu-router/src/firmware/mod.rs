@@ -23,4 +23,4 @@ mod release;
 pub use image::{CheckedFile, FactoryImage, ImageError, VerifiedImage};
 pub use release::{Build, Checksums, Image, ImageKind, Release, ReleaseError, Title};
 pub use signature::{SignatureError, TrustedKey};
-pub use source::{Mirror, Source, SourceError};
+pub use source::{Mirror, Model, Source, SourceError};

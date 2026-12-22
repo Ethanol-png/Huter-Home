@@ -48,6 +48,12 @@ impl DeviceProfile {
             code.render::<qrcode::render::svg::Color<'_>>().min_dimensions(240, 240).build(),
         ))
     }
+
+    /// The same QR code for a terminal.
+    pub fn qr_text(&self) -> Result<Zeroizing<String>, VpnError> {
+        let code = qrcode::QrCode::new(self.config.as_bytes()).map_err(|_| VpnError::Qr)?;
+        Ok(Zeroizing::new(code.render::<qrcode::render::unicode::Dense1x2>().build()))
+    }
 }
 
 /// Everything about the router that a device needs to know.

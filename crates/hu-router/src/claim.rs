@@ -64,6 +64,37 @@ impl Pairing {
     }
 }
 
+/// As text for the system's password store. It contains the secret.
+#[derive(Deserialize, serde::Serialize)]
+struct SavedPairing {
+    address: String,
+    fingerprint: Fingerprint,
+    username: String,
+    secret: Zeroizing<String>,
+}
+
+impl Pairing {
+    pub fn to_secret_text(&self) -> Zeroizing<String> {
+        let saved = SavedPairing {
+            address: self.address.to_string(),
+            fingerprint: self.fingerprint,
+            username: self.login.username.clone(),
+            secret: self.login.password.clone(),
+        };
+        Zeroizing::new(json!(saved).to_string())
+    }
+
+    /// `None` when the text is not a pairing.
+    pub fn from_secret_text(text: &str) -> Option<Self> {
+        let saved: SavedPairing = serde_json::from_str(text).ok()?;
+        Some(Self {
+            address: saved.address.parse().ok()?,
+            fingerprint: saved.fingerprint,
+            login: Login::new(saved.username, &**saved.secret),
+        })
+    }
+}
+
 impl std::fmt::Debug for Pairing {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Pairing")
@@ -170,7 +201,10 @@ pub fn install(root: &Client, packages: &AgentPackages) -> Result<(), ClaimError
         let size = package.len() as u64;
         root.upload(std::io::Cursor::new(package.clone()), size, PACKAGE_PATH)?;
         let done = root
-            .exec("/usr/libexec/package-manager-call", &["install", PACKAGE_PATH])
+            // The package has all it needs. Without this the router first asks
+            // OpenWrt's server for eight lists, and a fresh router often has
+            // no internet yet.
+            .exec("/usr/libexec/package-manager-call", &["install", PACKAGE_PATH, "--no-network"])
             .map_err(|e| ClaimError::Install(e.to_string()))?;
         let answer: Value = serde_json::from_str(&done.stdout).unwrap_or_default();
         if done.code != 0 || answer["code"].as_i64() != Some(0) {
@@ -218,7 +252,8 @@ pub fn pair(root: &Client, label: &str) -> Result<Pairing, ClaimError> {
     // router's small processor computes it at every login.
     let params = sha_crypt::Params::new(1000).map_err(|_| ClaimError::PairingRefused)?;
     let hash = ShaCrypt::new(sha_crypt::Algorithm::Sha512Crypt, params)
-        .hash_password(password.as_bytes())
+        // 12 bytes become the 16 characters that this format uses.
+        .hash_password_with_salt(password.as_bytes(), &rand::random::<[u8; 12]>())
         .map_err(|_| ClaimError::PairingRefused)?
         .to_string();
 
@@ -256,6 +291,20 @@ mod tests {
         for v in ["24.10.8", "19.07.10", "", "vendor-1.2"] {
             assert!(!at_least(v, (25, 12)), "{v}");
         }
+    }
+
+    #[test]
+    fn a_pairing_can_be_stored_and_does_not_leak_into_logs() {
+        let pairing = Pairing {
+            address: "192.168.1.1".parse().unwrap(),
+            fingerprint: "ab".repeat(32).parse().unwrap(),
+            login: Login::new("hueter-00000001", "very-secret"),
+        };
+        let back = Pairing::from_secret_text(&pairing.to_secret_text()).unwrap();
+        assert_eq!(back.address, pairing.address);
+        assert_eq!(*back.login.password, "very-secret");
+        assert!(!format!("{back:?}").contains("very-secret"));
+        assert!(Pairing::from_secret_text("{}").is_none());
     }
 
     #[test]
