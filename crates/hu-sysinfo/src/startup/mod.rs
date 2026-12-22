@@ -78,6 +78,14 @@ pub struct Item {
     pub slowed_by_ms: Option<u64>,
 }
 
+/// The name without what only Windows needs: `Notes.lnk` is a shortcut to "Notes".
+pub fn readable_name(name: &str) -> &str {
+    match name.rsplit_once('.') {
+        Some((readable, "lnk" | "LNK" | "url")) if !readable.is_empty() => readable,
+        _ => name,
+    }
+}
+
 /// Why there are no measurements, if there aren't.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
@@ -276,7 +284,7 @@ impl<F: Fn() -> Read<Startup> + Send + Sync> Check for StartupCheck<F> {
                 Status::Attention,
                 TextRef::new("clean.startup.slow")
                     .with("count", &count)
-                    .with("app", &slowest.name)
+                    .with("app", readable_name(&slowest.name))
                     .with("seconds", seconds(slowest.slowed_by_ms.unwrap_or_default())),
             ),
             None => {
@@ -362,6 +370,13 @@ mod tests {
         assert_eq!(startup.items.len(), 1);
         assert_eq!(startup.items[0].name, "Tool.lnk");
         assert_eq!(startup.items[0].source, Source::UserFolder);
+    }
+
+    #[test]
+    fn people_see_an_app_and_not_its_shortcut_file() {
+        assert_eq!(readable_name("Notes.lnk"), "Notes");
+        assert_eq!(readable_name("Paint.NET"), "Paint.NET");
+        assert_eq!(readable_name(".lnk"), ".lnk");
     }
 
     #[test]

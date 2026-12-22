@@ -238,13 +238,27 @@ fn junk_files(
 /// Unpacking an old archive gives new files old dates, so the date a file
 /// appeared on this PC counts as well.
 fn is_older_than(metadata: &fs::Metadata, rule: &Rule, now: SystemTime) -> bool {
-    let newest = metadata.modified().ok().into_iter().chain(metadata.created().ok()).max();
-    match newest {
+    let dates = [metadata.modified().ok(), metadata.created().ok(), changed(metadata)];
+    match dates.into_iter().flatten().max() {
         Some(newest) => {
             now.duration_since(newest).map_or(rule.min_age.is_zero(), |age| age >= rule.min_age)
         }
         None => false,
     }
+}
+
+/// macOS moves the creation date back together with the modification date, so
+/// there only this one, which nobody can set, tells when a file appeared.
+#[cfg(unix)]
+fn changed(metadata: &fs::Metadata) -> Option<SystemTime> {
+    use std::os::unix::fs::MetadataExt;
+    let seconds = u64::try_from(metadata.ctime()).ok()?;
+    SystemTime::UNIX_EPOCH.checked_add(std::time::Duration::from_secs(seconds))
+}
+
+#[cfg(not(unix))]
+fn changed(_: &fs::Metadata) -> Option<SystemTime> {
+    None
 }
 
 /// The result of [`apply`].

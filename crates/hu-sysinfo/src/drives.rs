@@ -60,11 +60,7 @@ pub fn list(probe: &dyn Probe) -> Read<Vec<Drive>> {
          FROM MSFT_PhysicalDisk",
     )?;
     let partitions = probe.query(STORAGE, "SELECT DiskNumber, DriveLetter FROM MSFT_Partition")?;
-    let volumes = probe.query(
-        r"ROOT\CIMV2",
-        "SELECT DeviceID, Size, FreeSpace FROM Win32_LogicalDisk \
-         WHERE DriveType = 2 OR DriveType = 3",
-    )?;
+    let volumes = volumes(probe)?;
     let mut drives = disks
         .iter()
         .map(|disk| {
@@ -81,19 +77,29 @@ pub fn list(probe: &dyn Probe) -> Read<Vec<Drive>> {
                 health: health(disk, kind),
                 volumes: volumes
                     .iter()
-                    .filter_map(volume)
                     .filter(|volume| {
                         partitions.iter().any(|partition| {
                             partition.number("DiskNumber") == Some(number.into())
                                 && letter(partition) == Some(volume.letter)
                         })
                     })
+                    .cloned()
                     .collect(),
             })
         })
         .collect::<Read<Vec<Drive>>>()?;
     drives.sort_by_key(|drive| drive.number);
     Ok(drives)
+}
+
+/// Everything on local drives that has a letter.
+fn volumes(probe: &dyn Probe) -> Read<Vec<Volume>> {
+    let rows = probe.query(
+        r"ROOT\CIMV2",
+        "SELECT DeviceID, Size, FreeSpace FROM Win32_LogicalDisk \
+         WHERE DriveType = 2 OR DriveType = 3",
+    )?;
+    Ok(rows.iter().filter_map(volume).collect())
 }
 
 fn kind(disk: &Row) -> Kind {
@@ -125,10 +131,9 @@ fn volume(row: &Row) -> Option<Volume> {
     })
 }
 
-/// The letter is a 16-bit character: a number to WMI, and 0 if there is none.
+/// The character with the code 0 stands for "no letter".
 fn letter(partition: &Row) -> Option<char> {
-    let code = u32::try_from(partition.number("DriveLetter")?).ok()?;
-    char::from_u32(code).filter(char::is_ascii_alphabetic)
+    partition.text("DriveLetter")?.chars().next().filter(char::is_ascii_alphabetic)
 }
 
 fn size(row: &Row, name: &str) -> u64 {
@@ -219,12 +224,18 @@ impl Check for FreeSpaceCheck {
         let finding = |status, text: TextRef| {
             Finding::new(self.id(), self.module(), self.area(), status, text)
         };
-        let volumes: Vec<Volume> = match list(&*self.0) {
-            Ok(drives) => drives
+        // A volume that spans several drives belongs to none of them, so this
+        // starts from the volumes and only leaves out those on USB drives.
+        let on_usb: Vec<char> = list(&*self.0)
+            .unwrap_or_default()
+            .iter()
+            .filter(|drive| drive.kind == Kind::Usb)
+            .flat_map(|drive| drive.volumes.iter().map(|volume| volume.letter))
+            .collect();
+        let volumes: Vec<Volume> = match volumes(&*self.0) {
+            Ok(volumes) => volumes
                 .into_iter()
-                .filter(|drive| drive.kind != Kind::Usb)
-                .flat_map(|drive| drive.volumes)
-                .filter(|volume| volume.bytes > 0)
+                .filter(|volume| volume.bytes > 0 && !on_usb.contains(&volume.letter))
                 .collect(),
             Err(error) => {
                 return finding(Status::Unknown, "clean.free-space.unknown".into())
@@ -288,8 +299,8 @@ mod tests {
                 .class(
                     "MSFT_Partition",
                     Ok(vec![
-                        row([("DiskNumber", 0u32.into()), ("DriveLetter", 0u32.into())]),
-                        row([("DiskNumber", 0u32.into()), ("DriveLetter", 67u32.into())]),
+                        row([("DiskNumber", 0u32.into()), ("DriveLetter", "\0".into())]),
+                        row([("DiskNumber", 0u32.into()), ("DriveLetter", "C".into())]),
                     ]),
                 )
                 .class(
@@ -335,5 +346,13 @@ mod tests {
         assert_eq!(status("15000000000"), Status::Attention);
         assert_eq!(status("2000000000"), Status::Urgent);
         assert_eq!(FreeSpaceCheck(Arc::new(Fake::default())).run().status, Status::Unknown);
+    }
+
+    #[test]
+    fn free_space_counts_volumes_that_span_drives_but_not_usb_drives() {
+        let status = |disk| FreeSpaceCheck(pc(vec![disk], "2000000000")).run().status;
+        // Windows numbers the drives of a storage pool apart from the pool.
+        assert_eq!(status(disk("7", 11, 3, 0)), Status::Urgent);
+        assert_eq!(status(disk("0", 7, 0, 0)), Status::Unknown);
     }
 }

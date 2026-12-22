@@ -5,9 +5,9 @@ export default {
   icon: 'clean',
   intro: 'Frees space and finds what slows this PC down. You see everything before it goes.',
   features: [
+    { label: 'Junk and browser cleanup', ready: true },
+    { label: 'Big files and duplicates', ready: true },
+    { label: 'Startup items and speed test', ready: true },
     { label: 'App updates in one click', ready: false },
-    { label: 'Startup items', ready: false },
-    { label: 'Junk and browser cleanup', ready: false },
-    { label: 'Driver and disk health', ready: false },
   ],
 } satisfies ModuleInfo;

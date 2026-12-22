@@ -1,7 +1,7 @@
 //! What starts with Windows.
 
 use hu_core::{ActionGroup, Fix, Risk, TextRef, UndoRecord, UndoSupport};
-use hu_sysinfo::startup::{Source, Startup, change, list_this_pc};
+use hu_sysinfo::startup::{Source, Startup, change, list_this_pc, readable_name};
 use serde_json::json;
 
 use crate::folders;
@@ -41,7 +41,7 @@ pub async fn startup_switch(
                 new_id(),
                 &fix,
                 "clean.startup",
-                TextRef::new(text).with("app", &name),
+                TextRef::new(text).with("app", readable_name(&name)),
                 serde_json::to_value(&before).map_err(|error| error.to_string())?,
                 json!({ "enabled": enabled }),
             ))

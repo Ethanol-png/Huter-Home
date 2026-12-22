@@ -11,21 +11,26 @@ const PAGES: ReadonlySet<string> = new Set([
   ...modules.map((m) => m.id),
 ]);
 
-export function parse(hash: string): Page {
-  const name = hash.replace(/^#\/?/, '');
-  return PAGES.has(name) ? (name as Page) : 'overview';
+/** `#/clean/startup` is the page `clean` with its part `startup`. */
+export function parse(hash: string): { page: Page; part: string } {
+  const [name = '', part = ''] = hash.replace(/^#\/?/, '').split('/');
+  return PAGES.has(name) ? { page: name as Page, part } : { page: 'overview', part: '' };
 }
 
 class Route {
-  page = $state<Page>(parse(location.hash));
+  #now = $state(parse(location.hash));
+
+  page = $derived(this.#now.page);
+  /** The part of the page, for screens that have several. */
+  part = $derived(this.#now.part);
 
   constructor() {
     window.addEventListener('hashchange', () => {
-      this.page = parse(location.hash);
+      this.#now = parse(location.hash);
     });
   }
 }
 
 export const route = new Route();
 
-export const href = (page: Page) => `#/${page}`;
+export const href = (page: Page, part?: string) => (part ? `#/${page}/${part}` : `#/${page}`);
