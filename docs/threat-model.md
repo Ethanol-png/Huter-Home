@@ -26,6 +26,9 @@ This is a first version. It grows with each module.
 | Serve a fake or changed update | `hu-update` needs a signature from a built-in key, over the exact bytes. No key is built in yet, so every update is refused. |
 | Serve an old release with a known flaw | Older versions are refused unless the person picks "Go back", and manifests expire. |
 | Run a script in the app's window | Only files that ship with the app load. A command has to be granted before a screen can call it. |
+| Open a stolen drive with its password | With an authenticator, the setup key is part of the lock and isn't on the drive. With a password alone, only the password's length helps. |
+| Guess a drive's password | Every guess costs 256 MiB of memory and about a second of processor time, and easy passwords are refused. |
+| Change an encrypted drive so that it harms the PC that opens it | Nothing is used before its check passes, limits stop a drive from asking for endless work, and names can't lead outside the folder the person picked. |
 | Hide a problem by breaking a check | A broken or failed check is shown as `Unknown`, and the app won't say "protected". |
 | Slip in through a dependency | Exact versions are locked, CI checks licences and known flaws, and build actions are pinned by commit. |
 | Take over the maintainer's account | The release key is kept offline, so the account alone can't sign a release. See `docs/keys.md`. |
@@ -33,5 +36,7 @@ This is a first version. It grows with each module.
 ## Not covered yet
 
 - Installers aren't signed, so Windows warns about them.
-- There is no independent review.
+- There is no independent review. That includes the encrypted drive format.
+- Someone who can write to an encrypted drive can put back an older copy of all of
+  it, and Hüter won't notice.
 - Builds aren't checked for being reproducible.

@@ -1,0 +1,55 @@
+# Runs the encrypted drive tests on the two formats USB sticks come with. The
+# sticks are image files on the runner; no real drive is involved.
+name: Drive formats
+
+on:
+  push:
+    branches: [main]
+    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', '.github/workflows/drive-formats.yml']
+  pull_request:
+    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', '.github/workflows/drive-formats.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drive-formats-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  sticks:
+    name: FAT32 and exFAT
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo test -p hu-vault --locked --no-run
+      - name: Make two virtual sticks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dosfstools exfatprogs exfat-fuse
+          for format in vfat exfat; do
+            truncate -s 1G "$RUNNER_TEMP/$format.img"
+            mkdir "$RUNNER_TEMP/$format"
+          done
+          mkfs.vfat -F 32 -n STICK "$RUNNER_TEMP/vfat.img"
+          mkfs.exfat -L STICK "$RUNNER_TEMP/exfat.img"
+          mine="uid=$(id -u),gid=$(id -g)"
+          sudo mount -t vfat -o "loop,utf8,$mine" "$RUNNER_TEMP/vfat.img" "$RUNNER_TEMP/vfat"
+          # Not every runner's kernel has exFAT built in.
+          sudo mount -t exfat -o "loop,$mine" "$RUNNER_TEMP/exfat.img" "$RUNNER_TEMP/exfat" ||
+            sudo mount.exfat-fuse -o "$mine,allow_other" \
+              "$(sudo losetup --find --show "$RUNNER_TEMP/exfat.img")" "$RUNNER_TEMP/exfat"
+          findmnt "$RUNNER_TEMP/vfat"
+          findmnt "$RUNNER_TEMP/exfat"
+      - name: FAT32
+        run: TMPDIR="$RUNNER_TEMP/vfat" cargo test -p hu-vault --locked
+      - name: exFAT
+        run: TMPDIR="$RUNNER_TEMP/exfat" cargo test -p hu-vault --locked

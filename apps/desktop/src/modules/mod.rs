@@ -2,6 +2,7 @@
 //! the work belongs in the module's own crate.
 
 pub mod clean;
+pub mod drive;
 pub mod files;
 pub mod overview;
 pub mod protect;

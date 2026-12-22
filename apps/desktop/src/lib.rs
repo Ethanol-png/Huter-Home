@@ -34,6 +34,7 @@ pub fn configure<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builde
         .manage(Shown::<Preview>::default())
         .manage(Shown::<LargeFiles>::default())
         .manage(Shown::<Duplicates>::default())
+        .manage(modules::drive::Drives::default())
         .invoke_handler(command_handler())
 }
 
