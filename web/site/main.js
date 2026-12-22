@@ -31,6 +31,30 @@ for (const start of [
   try { start(); } catch (error) { console.error(error); }
 }
 
+// Screens from the app, as tabs. Arrow keys move between them.
+const tabs = [...document.querySelectorAll('.tabs [role=tab]')];
+const panel = $('shot-panel'), picture = panel.querySelector('img');
+function show(tab, focus) {
+  tabs.forEach((t) => { t.setAttribute('aria-selected', String(t === tab)); t.tabIndex = t === tab ? 0 : -1; });
+  panel.setAttribute('aria-labelledby', tab.id);
+  picture.src = tab.dataset.src; picture.alt = tab.dataset.alt;
+  picture.classList.remove('swap'); void picture.offsetWidth; picture.classList.add('swap');
+  if (focus) tab.focus();
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => show(tab));
+  tab.addEventListener('keydown', (e) => {
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    show(tabs[(next + tabs.length) % tabs.length], true);
+  });
+});
+
+// The browser guard list arrives line by line the first time it is seen.
+const sites = $('sites');
+new IntersectionObserver(([e], seen) => { if (e.isIntersecting) { sites.classList.add('go'); seen.disconnect(); } }, { threshold: 0.4 }).observe(sites);
+
 // The app picture grows to full width as it scrolls into view.
 const shot = document.querySelector('.shot img');
 const grow = () => {

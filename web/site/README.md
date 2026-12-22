@@ -19,8 +19,11 @@ Then open http://localhost:8000. Opening `index.html` as a file won't work, beca
 
 Update these together, so the site and the repository never disagree:
 
-- the module list in `index.html` (`building`, `planned`, and `ready` once it has shipped in a release)
-- the "What's being built" table in the root `README.md`
+- the module list in `index.html` (`built` once it is merged and tested, `building`, `planned`, and a new `ready` state once something ships in a release)
+- the "What's built" table in the root `README.md`
+- "How far it has got" in both, when something is first tried on real hardware
+
+The app screens in `assets/app-*.webp` are photographs of `web/desktop-ui` running in a browser with sample data. Take them again when the screens change.
 
 If the encryption menu changes, also update `drive.js` and `docs/assets/readme/build.py`, then run `build.py` to redraw the README pictures.
 

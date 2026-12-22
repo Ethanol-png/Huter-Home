@@ -46,7 +46,7 @@ export function clean(panel) {
     go.disabled = again.disabled = true;
     rows.forEach((r) => { r.box.disabled = true; });
     progress(0);
-    stage('apply', 'Saving a restore point, then applying your picks.');
+    stage('apply', 'Applying only what you ticked.');
     await wait(700);
     for (const [i, r] of list.entries()) {
       r.li.className = 'on'; r.small.textContent = 'Working';
