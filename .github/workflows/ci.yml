@@ -26,9 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The Mac tests run on an Intel image: on 22 December 2026 GitHub gave
-        # jobs asking for its Apple silicon Macs no machine.
-        os: [ubuntu-24.04, windows-latest, macos-15-intel]
+        # `macos-latest` is Apple silicon, and `macos-15-intel` is Intel.
+        os: [ubuntu-24.04, windows-latest, macos-latest, macos-15-intel]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
