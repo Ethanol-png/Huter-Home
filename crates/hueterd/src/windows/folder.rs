@@ -7,7 +7,7 @@ use std::os::windows::fs::{MetadataExt as _, OpenOptionsExt as _};
 use std::os::windows::io::AsRawHandle as _;
 use std::path::{Path, PathBuf};
 
-use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, HANDLE};
 use windows::Win32::Security::Authorization::SE_FILE_OBJECT;
 use windows::Win32::Storage::FileSystem::{
     CreateDirectoryW, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS,
@@ -63,8 +63,10 @@ pub fn make_private(folder: &Path) -> io::Result<()> {
     let attributes = security.attributes();
     // SAFETY: the path and the attributes outlive the call.
     let made = unsafe { CreateDirectoryW(&HSTRING::from(folder), Some(&attributes)) };
-    match made.map_err(io::Error::from) {
-        Err(error) if error.kind() != io::ErrorKind::AlreadyExists => Err(error),
+    match made {
+        Err(error) if error.code() != ERROR_ALREADY_EXISTS.to_hresult() => {
+            Err(io::Error::other(error))
+        }
         _ if is_ours(folder)? => Ok(()),
         _ => Err(io::Error::from(io::ErrorKind::PermissionDenied)),
     }

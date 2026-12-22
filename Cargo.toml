@@ -19,6 +19,8 @@ publish = false
 # Cargo.toml, so that parallel work doesn't collide here.
 [workspace.dependencies]
 hu-core = { path = "crates/hu-core" }
+hu-defender = { path = "crates/hu-defender" }
+hu-dns = { path = "crates/hu-dns" }
 hu-fix = { path = "crates/hu-fix" }
 hu-ipc = { path = "crates/hu-ipc" }
 hu-settings = { path = "crates/hu-settings" }
