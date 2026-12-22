@@ -78,7 +78,7 @@ up)
 	mkdir -p "$LAB"
 	rm -f "$LAB/console.log"
 	qemu-img create -q -f qcow2 -F "${3:-raw}" -b "$(realpath "$2")" "$LAB/disk.qcow2"
-	for n in wires home guest away internet; do
+	for n in wires home guest internet; do
 		ip netns add "hu-$n"
 	done
 	link home hu-lan 192.168.1.50/24
