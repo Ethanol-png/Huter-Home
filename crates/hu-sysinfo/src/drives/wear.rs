@@ -103,19 +103,23 @@ fn parse(log: &[u8]) -> Read<Wear> {
     let large = |at| -> Read<u64> {
         Ok(u64::try_from(u128::from_le_bytes(number(log, at)?)).unwrap_or(u64::MAX))
     };
-    let kelvin = u16::from_le_bytes(number(log, 1)?);
-    if kelvin == 0 && log.iter().all(|byte| *byte == 0) {
-        // Some virtual drives answer with nothing but zeros.
+    let spare = number::<1>(log, 3)?[0];
+    let spare_limit = number::<1>(log, 4)?[0];
+    let hours_on = large(128)?;
+    let written_bytes = large(48)?.saturating_mul(512_000);
+    // Some virtual drives fill in little or nothing. No real drive has no spare
+    // blocks, no limit for them, and has never been on or written to.
+    if spare == 0 && spare_limit == 0 && hours_on == 0 && written_bytes == 0 {
         return Err(ReadError::Unsupported);
     }
     Ok(Wear {
         warnings: number::<1>(log, 0)?[0],
-        spare: number::<1>(log, 3)?[0],
-        spare_limit: number::<1>(log, 4)?[0],
+        spare,
+        spare_limit,
         used: number::<1>(log, 5)?[0],
         // Counted in thousands of 512-byte blocks.
-        written_bytes: large(48)?.saturating_mul(512_000),
-        hours_on: large(128)?,
+        written_bytes,
+        hours_on,
         media_errors: large(160)?,
     })
 }
@@ -187,6 +191,17 @@ pub(super) mod tests {
         assert_eq!(health(&[(160, 1)]), Health::Watch);
         assert_eq!(health(&[(3, 9)]), Health::ReplaceSoon);
         assert_eq!(health(&[(0, 0b1000)]), Health::ReplaceSoon);
+    }
+
+    #[test]
+    fn a_log_with_only_a_temperature_is_no_log() {
+        // What a virtual drive on a Windows test machine answered.
+        let blank = [3, 4, 5, 48, 49, 50, 51, 128, 129].map(|at| (at, 0));
+        let pc = Fake::default().drive_answer(0, DEVICE_PROTOCOL_SPECIFIC, answer(&blank));
+        assert_eq!(read(&pc, 0), Err(ReadError::Unsupported));
+        // A drive that really has used up its spare blocks still says so.
+        let pc = Fake::default().drive_answer(0, DEVICE_PROTOCOL_SPECIFIC, answer(&[(3, 0)]));
+        assert_eq!(read(&pc, 0).unwrap().health(), Health::ReplaceSoon);
     }
 
     #[test]
