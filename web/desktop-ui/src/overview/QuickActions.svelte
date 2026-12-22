@@ -16,7 +16,7 @@
   }
 
   const actions: readonly Action[] = [
-    { title: 'Deep Clean', detail: 'One scan, you approve', icon: 'clean', module: 'clean', feature: 'Deep Clean: one scan, one review, undo all' },
+    { title: 'Deep Clean', detail: 'One scan, you approve', icon: 'clean', module: 'clean', feature: 'Deep Clean' },
     { title: 'Full scan', detail: 'Checks every file', icon: 'search', module: 'scan', feature: 'Malware and adware scan' },
     { title: 'Update all apps', detail: 'Browsers first', icon: 'updates', module: 'clean', feature: 'App updates in one click' },
     { title: 'Clean junk files', detail: 'You see them first', icon: 'clean', module: 'clean', feature: 'Junk and browser cleanup', part: 'junk' },
