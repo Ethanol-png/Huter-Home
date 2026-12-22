@@ -99,7 +99,16 @@ home() { $lab in home "$@"; }
 guest() { $lab in guest "$@"; }
 tool() { home "$TOOL" "$@"; }
 info() { tool info --json | jq -r "$1"; }
-asked() { "$1" dig +short +time=3 +tries=2 "@$2" "$3"; }
+# A name server that is just restarting doesn't answer at all; only then it is
+# asked again. Any answer, right or wrong, is taken as it is.
+asked() {
+	local answer='' _
+	for _ in $(seq 10); do
+		answer=$("$1" dig +short +time=3 +tries=2 "@$2" "$3") && break
+		sleep 1
+	done
+	printf '%s\n' "$answer"
+}
 web() { "$1" curl -sk --noproxy '*' -m 4 -o /dev/null "$2"; }
 no_web() { ! web "$@"; }
 
