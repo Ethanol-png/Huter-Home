@@ -63,6 +63,8 @@ jobs:
         run: ./target/release/examples/real_browsers --yes
       - name: An app goes with everything it left behind
         run: ./target/release/examples/test_app --yes
+      - name: Unused program folders
+        run: ./target/release/examples/unused
       - name: A Deep Clean, and everything back again
         run: ./target/release/examples/deep_clean --yes
       # Shared runners are noisy, so this only shows how far apart two runs are.
