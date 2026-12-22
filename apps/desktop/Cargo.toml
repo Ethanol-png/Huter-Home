@@ -29,6 +29,7 @@ tauri = { version = "2.13.1", features = [] }
 zeroize = { version = "1.9", features = ["derive"] }
 
 [dev-dependencies]
+tempfile = "3"
 tauri = { version = "2.13.1", features = ["test"] }
 
 [lints]

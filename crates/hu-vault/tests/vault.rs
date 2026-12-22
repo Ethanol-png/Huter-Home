@@ -522,15 +522,24 @@ fn folders_come_in_and_go_out_whole() {
     assert!(source.join("tax/2026/return.pdf").exists());
     assert_eq!(
         names(&vault),
-        ["PC", "PC/empty", "PC/hüter.txt", "PC/tax", "PC/tax/2026", "PC/tax/2026/return.pdf"]
+        [
+            "PC",
+            "PC/Documents",
+            "PC/Documents/empty",
+            "PC/Documents/hüter.txt",
+            "PC/Documents/tax",
+            "PC/Documents/tax/2026",
+            "PC/Documents/tax/2026/return.pdf"
+        ]
     );
 
     let out = tempfile::tempdir().unwrap();
-    vault.copy_out(&path("PC"), out.path()).unwrap();
-    assert_eq!(fs::read(out.path().join("PC/tax/2026/return.pdf")).unwrap(), vec![7; 200_000]);
-    assert!(out.path().join("PC/empty").is_dir());
-    vault.copy_out(&path("PC/hüter.txt"), out.path()).unwrap();
-    let again = vault.copy_out(&path("PC/hüter.txt"), out.path()).unwrap();
+    vault.copy_out(&path("PC/Documents"), out.path()).unwrap();
+    let whole = out.path().join("Documents");
+    assert_eq!(fs::read(whole.join("tax/2026/return.pdf")).unwrap(), vec![7; 200_000]);
+    assert!(whole.join("empty").is_dir());
+    vault.copy_out(&path("PC/Documents/hüter.txt"), out.path()).unwrap();
+    let again = vault.copy_out(&path("PC/Documents/hüter.txt"), out.path()).unwrap();
     assert_eq!(again, [out.path().join("hüter (2).txt")]);
 }
 
@@ -547,9 +556,11 @@ fn originals_are_only_deleted_after_a_matching_read_back() {
     assert_eq!((report.added, report.originals_deleted), (2, 2));
     assert!(report.skipped.is_empty(), "{:?}", report.skipped);
     assert!(!root.join("a.txt").exists());
-    assert_eq!(names(&vault), ["a.txt", "b.txt"]);
+    let name = root.file_name().unwrap().to_str().unwrap();
+    let b = format!("{name}/b.txt");
+    assert_eq!(names(&vault), [name, &format!("{name}/a.txt"), &b]);
     drop(vault);
-    assert_eq!(read(&stick.unlock().unwrap(), "b.txt").unwrap(), b"b");
+    assert_eq!(read(&stick.unlock().unwrap(), &b).unwrap(), b"b");
 }
 
 #[test]

@@ -500,7 +500,8 @@ impl Vault {
         Ok(size)
     }
 
-    /// Encrypts a file or a whole folder into the vault, under `into` if given.
+    /// Encrypts a file or a whole folder into the vault, inside `into` if given.
+    /// It keeps its name.
     ///
     /// With `delete_originals`, each original is deleted, but only once its
     /// encrypted copy was read back from the drive and matched. `progress`
@@ -517,7 +518,8 @@ impl Vault {
         let mut found = Vec::new();
         let own_folder = fs::canonicalize(&self.folder)?;
         collect(source, &own_folder, &mut found, &mut report.skipped)?;
-        let base = if source.is_dir() { source } else { source.parent().unwrap_or(source) };
+        // A folder keeps its own name in the vault. A whole disk has none.
+        let base = source.file_name().and(source.parent()).unwrap_or(source);
 
         let mut waiting = Vec::new();
         for (local, is_folder) in found {

@@ -83,7 +83,7 @@
 
 <form onsubmit={open}>
   <Card title="Open {info.name}">
-    <p>{type}. Opening takes about a second, on purpose: it slows down anyone who tries to guess.</p>
+    <p>{type}. Opening takes a moment, on purpose: it slows down anyone who tries to guess.</p>
     {#if recovering}
       <Field
         label="Recovery code"
