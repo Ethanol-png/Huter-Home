@@ -88,6 +88,11 @@ title = "No Wi-Fi for guests"
 means = "Visitors have to use your own Wi-Fi, where they can reach your PCs and printers."
 will_do = "Turn on guest Wi-Fi under Wi-Fi and networks."
 
+["router.new-devices"]
+title = "New devices on your network"
+means = "Some devices on your network aren't marked as yours ({count}). One of them may belong to somebody else."
+will_do = "Look at Devices on the Router page. Press It's mine for each one you know, and pause any you don't."
+
 ["router.other"]
 title = "The router reports something new"
 means = "It calls it {id}. This version of Hüter doesn't know what that means."

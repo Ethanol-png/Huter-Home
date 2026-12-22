@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use hu_core::{Catalog, Check, PlainWords, Status, TextRef};
 use hu_router::agent::{
-    Agent, AgentError, Backup, DEFAULT_SECONDS, Info, Noticed, Pending, Started,
+    Agent, AgentError, Backup, DEFAULT_SECONDS, HomeDevice, Info, Noticed, Pending, Started,
 };
 use hu_router::bundle::Bundle;
 use hu_router::claim::{AgentPackages, ClaimError, Found, Owner, Pairing, claim, look};
@@ -512,8 +512,12 @@ pub async fn router_forget<R: Runtime>(app: AppHandle<R>) -> Answer<Router> {
 struct RouterCheck(Pairing);
 
 impl RouterCheck {
+    /// The weak spots, and whether there are devices nobody has claimed.
     fn look(&self) -> Result<Vec<Noticed>, AgentError> {
-        self.0.connect()?.0.audit()
+        let agent = self.0.connect()?.0;
+        let mut found = agent.audit()?;
+        found.extend(new_devices(&agent.devices()?));
+        Ok(found)
     }
 }
 
@@ -548,6 +552,16 @@ impl Check for RouterCheck {
             .with("first", format!("{first}."));
         finding(status(worst), text)
     }
+}
+
+fn new_devices(devices: &[HomeDevice]) -> Option<Noticed> {
+    let count = devices.iter().filter(|d| !d.known).count();
+    (count > 0).then(|| Noticed {
+        id: "new-devices".to_owned(),
+        risk: "attention".to_owned(),
+        details: serde_json::json!({ "count": count }),
+        fix: None,
+    })
 }
 
 #[cfg(test)]
@@ -626,6 +640,21 @@ mod tests {
         let finding = routers.check().unwrap().run();
         assert_eq!(finding.status, Status::Unknown);
         assert_eq!(finding.text.id, "router.settings.unknown");
+    }
+
+    #[test]
+    fn devices_nobody_has_claimed_are_pointed_out() {
+        let device = |known: bool| -> HomeDevice {
+            serde_json::from_value(json!({
+                "mac": "02:00:00:00:00:01", "zone": "home", "online": true, "known": known,
+                "first_seen": 0, "private_address": false, "paused": false, "paused_by_hand": false,
+            }))
+            .unwrap()
+        };
+        assert!(new_devices(&[device(true)]).is_none());
+        let found = new_devices(&[device(true), device(false)]).unwrap();
+        let shown = words(&found, &catalog().unwrap());
+        assert!(shown.means.contains("(1)"), "{}", shown.means);
     }
 
     #[test]
