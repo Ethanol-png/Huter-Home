@@ -1,7 +1,8 @@
 /**
  * A pretend router for looking at the screens in a plain browser. It lives in
  * memory, changes nothing, and the title bar says that it is sample data.
- * `?router=none` or `?router=away` shows the other states.
+ * `?router=none` or `?router=away` shows the other states, `?router=bare` a router
+ * without WireGuard.
  */
 import type { HomeDevice } from '../../lib/bindings/router/HomeDevice';
 import type { Here } from '../../lib/bindings/router/Here';
@@ -84,6 +85,7 @@ const device = (more: Partial<HomeDevice> & Pick<HomeDevice, 'mac'>): HomeDevice
 export function sampleRouter(): RouterApi {
   const which = new URLSearchParams(location.search).get('router');
   const router = here();
+  if (which === 'bare') router.vpn = { can: 'no-wireguard', devices: [] };
   let state: 'here' | 'none' | 'away' = which === 'none' || which === 'away' ? which : 'here';
   let devices = [
     device({ mac: '02:00:00:00:00:01', name: 'Family tablet', ip: '192.168.1.21', bedtime: { from: '21:00', to: '07:00', days: ['mon', 'tue', 'wed', 'thu', 'sun'] } }),
@@ -176,6 +178,11 @@ export function sampleRouter(): RouterApi {
         };
       });
       return copy(devices);
+    },
+    vpnSetup: async (password) => {
+      if (password !== 'sample password') return fail('password', 'The router refused that password.');
+      router.vpn.can = 'ready';
+      return now();
     },
     vpnAdd: async (name) => {
       router.vpn.devices.push({ name, address: `10.90.0.${router.vpn.devices.length + 2}` });

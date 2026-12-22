@@ -23,7 +23,7 @@
 		},
 		"write": {
 			"ubus": {
-				"hueter": [ "pair", "unpair", "keep_package" ]
+				"hueter": [ "pair", "unpair", "keep_package", "add_vpn" ]
 			}
 		}
 	}

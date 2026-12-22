@@ -180,6 +180,7 @@ is "only this user can read the saved login" "$(stat -c %a "$HUETER_CONFIG_DIR/r
 login=$HUETER_CONFIG_DIR/router.json
 paired=$(session "$(jq -r .username "$login")" "$(jq -r .secret "$login")")
 for call in 'hueter pair {"username":"hueter-00000000","password_hash":"x","label":"x"}' \
+	'hueter add_vpn {}' \
 	'file read {"path":"/etc/shadow"}' 'file write {"path":"/etc/passwd","data":"x"}' \
 	'file exec {"command":"/sbin/sysupgrade","params":["/tmp/firmware.bin"]}' \
 	'uci get {"config":"wireless"}' 'luci setPassword {"username":"root","password":"x"}'; do
@@ -315,18 +316,23 @@ if [ "$PART" != firmware ]; then
 	# With a mirror there is no package server to fetch WireGuard from.
 	if [ -z "${OPENWRT_MIRROR:-}" ]; then
 		section "Home VPN"
-		# OpenWrt doesn't come with WireGuard. Its own package tool fetches it
-		# here and checks OpenWrt's signatures; the router only installs it.
+		# OpenWrt doesn't come with WireGuard. The lab router has no way to
+		# OpenWrt's package server, so this PC copies what it needs from there,
+		# signed lists and all, and the router installs it the way the app
+		# has it do.
 		mkdir "$work/wg"
-		docker run --rm -v "$work/wg:/out" "openwrt/rootfs:x86-64-$VERSION" sh -c \
-			'mkdir -p /var/lock && apk update && apk fetch --recursive -o /out kmod-wireguard wireguard-tools' \
-			> "$work/fetch.log" 2>&1 || { cat "$work/fetch.log" >&2; fail "fetching WireGuard"; }
-		(cd "$work/wg" && ls -- *.apk > list) && cp "$work/wg/"* "$work/share/"
-		on_console "cd /tmp && wget -q http://192.168.1.50:8000/list && for f in \$(cat list); do wget -q http://192.168.1.50:8000/\$f; done && apk add --no-network --allow-untrusted \$(sed 's|^|./|' list) && /etc/init.d/network restart"
-		# The network restarts, so wait for the internet connection too.
+		# shellcheck disable=SC2016 # expanded in the container
+		docker run --rm -v "$work/wg:/out" "openwrt/rootfs:x86-64-$VERSION" sh -c '
+			mkdir -p /var/lock && apk update && apk fetch --recursive -o /tmp kmod-wireguard wireguard-tools || exit 1
+			for url in $(grep ^https /etc/apk/repositories.d/distfeeds.list); do
+				dir=/out/${url#https://downloads.openwrt.org/}
+				mkdir -p "${dir%/*}" && wget -q -O "$dir" "$url" && cp /tmp/*.apk "${dir%/*}/" || exit 1
+			done' > "$work/fetch.log" 2>&1 || { cat "$work/fetch.log" >&2; fail "fetching WireGuard"; }
+		cp -r "$work/wg/releases" "$work/share/"
+		on_console "sed -i 's|https://downloads.openwrt.org|http://192.168.1.50:8000|' /etc/apk/repositories.d/distfeeds.list"
+		check "WireGuard is installed with the main password" tool add-vpn --yes <<< "$PASSWORD"
 		has_wireguard() { [ "$(info '.capabilities.wireguard and .internet.address != null')" = true ]; }
-		check "the router can run a VPN once it has WireGuard" soon 180 has_wireguard
-
+		check "the router can run a VPN now" soon 180 has_wireguard
 		add_phone() { tool add-phone phone --yes > "$work/phone.txt"; }
 		check "a phone is added" add_phone
 		sed -n '/^\[Interface\]/,$p' "$work/phone.txt" > "$work/phone.conf"

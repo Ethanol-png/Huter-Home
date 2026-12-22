@@ -105,6 +105,7 @@ Each one is added to this table with its reason before it ships.
 | Where to | What is sent | Why | When |
 | --- | --- | --- | --- |
 | `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
+| `downloads.openwrt.org` (asked by the router, not the PC) | A plain download, so OpenWrt sees the router's internet address, version and chip family | To install WireGuard for the home VPN | Only when the person asks for it |
 | The router at home | The login and the settings | To show and change its settings, and its line on the overview | When the person opens or uses the router screen or the overview |
 | A FRITZ!Box at home | The user name and password the person typed, over an encrypted connection | To read its status | When the person asks for it |
 | `www.spamhaus.org` (asked by the router, not the PC) | A plain download, so Spamhaus sees the router's internet address | The DROP list of networks run by criminals, to block them. Credit: The Spamhaus Project, [terms](https://www.spamhaus.org/drop/terms/) | Once a day, only while the person has turned the blocking on |

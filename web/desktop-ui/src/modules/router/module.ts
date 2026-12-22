@@ -10,7 +10,7 @@ export default {
     { label: 'Guest network and smart-device zone', ready: true },
     { label: 'Pause and bedtime for devices', ready: true },
     { label: 'Checked firmware updates', ready: true },
-    { label: 'Home VPN with QR code', ready: false },
-    { label: 'Bad address blocking', ready: false },
+    { label: 'Home VPN with QR code', ready: true },
+    { label: 'Bad address blocking', ready: true },
   ],
 } satisfies ModuleInfo;
