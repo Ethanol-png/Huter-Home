@@ -11,6 +11,7 @@ import type { DeepUndone } from '../../lib/bindings/deep/DeepUndone';
 import type { JunkLine } from '../../lib/bindings/pc/JunkLine';
 import { dashboard } from '../../lib/dashboard.svelte';
 import { pc, type PcApi } from '../../lib/pc/api';
+import { UPKEEP } from './deep-words';
 import { job } from './job.svelte';
 
 /** The person's ticks on one item. `differing` holds the files whose box is not like the item's. */
@@ -43,6 +44,7 @@ class Deep {
     let fixes = 0;
     let updates = 0;
     let startup = 0;
+    let upkeep = 0;
     let forGood = false;
     for (const item of this.found?.items ?? []) {
       const { ticked, differing } = this.ticksOf(item);
@@ -52,6 +54,7 @@ class Deep {
       if (item.step === 'fixes') fixes += 1;
       if (item.step === 'updates') updates += 1;
       if (item.step === 'startup') startup += 1;
+      if (UPKEEP.includes(item.step)) upkeep += 1;
       // Emptying the bin is the one choice that asks a second time.
       if (item.step === 'recycle-bin') forGood = true;
       // A saved file that hasn't been listed counts as an average one.
@@ -59,7 +62,7 @@ class Deep {
       const apart = [...differing.values()].reduce<number>((sum, size) => sum + (size ?? average), 0);
       bytes += ticked ? item.bytes - apart : apart;
     }
-    return { items, bytes: Math.max(0, bytes), fixes, updates, startup, forGood };
+    return { items, bytes: Math.max(0, bytes), fixes, updates, startup, upkeep, forGood };
   });
 
   async load() {

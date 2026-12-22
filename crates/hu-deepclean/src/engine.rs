@@ -315,7 +315,8 @@ impl Engine {
                 let _ = history.add(Timing {
                     step: row.step,
                     phase,
-                    units: row.total.unwrap_or(row.count),
+                    // What was known up front, as the next guess asks by that.
+                    units: units(step.id()).or(row.total).unwrap_or(row.count),
                     seconds: start.elapsed().as_secs_f64(),
                 });
             }

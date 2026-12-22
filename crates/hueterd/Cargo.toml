@@ -13,6 +13,7 @@ publish.workspace = true
 hu-defender.workspace = true
 hu-dns.workspace = true
 hu-fix.workspace = true
+hu-maintenance = { path = "../hu-maintenance" }
 hu-settings.workspace = true
 
 [target.'cfg(windows)'.dependencies]

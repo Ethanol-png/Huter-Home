@@ -2,12 +2,18 @@
   import { Button } from '@huter/design-system';
 
   import type { ActionGroup } from '../../lib/bindings/ActionGroup';
-  import { date, number, size } from '../../lib/pc/words';
+  import type { DeepItemView } from '../../lib/bindings/deep/DeepItemView';
+  import { date, moment, number, size } from '../../lib/pc/words';
   import Confirm from './Confirm.svelte';
+  import { UPKEEP } from './deep-words';
   import { deep } from './deep.svelte';
   import DeepItem from './DeepItem.svelte';
 
-  const GROUPS: { id: ActionGroup; title: string; note: string }[] = [
+  type Section = ActionGroup | 'upkeep';
+
+  const section = (item: DeepItemView): Section => (UPKEEP.includes(item.step) ? 'upkeep' : item.fix.group);
+
+  const GROUPS: { id: Section; title: string; note: string }[] = [
     {
       id: 'updates',
       title: 'Updates',
@@ -23,6 +29,11 @@
       title: 'Protection and settings',
       note: 'Each can be switched back in the undo history. Windows may ask for permission.',
     },
+    {
+      id: 'upkeep',
+      title: 'Windows upkeep',
+      note: "Windows' own tools do these. None of them is an undo for deleted files or app updates.",
+    },
     { id: 'startup-and-apps', title: 'Startup and apps', note: 'Never ticked for you. You can switch each back on.' },
     { id: 'needs-you', title: 'Needs you', note: "Hüter can't do these for you. Nothing here is applied." },
   ];
@@ -30,12 +41,12 @@
   const groups = $derived(
     GROUPS.map((group) => ({
       ...group,
-      items: (deep.found?.items ?? []).filter((item) => item.fix.group === group.id),
+      items: (deep.found?.items ?? []).filter((item) => section(item) === group.id),
     })).filter((group) => group.items.length > 0),
   );
 
   const summary = $derived.by(() => {
-    const { items, bytes, fixes, updates, startup } = deep.chosen;
+    const { items, bytes, fixes, updates, startup, upkeep } = deep.chosen;
     if (items === 0) return 'Nothing ticked';
     const parts = [];
     const some = (count: number, one: string, many: string) => {
@@ -45,12 +56,22 @@
     if (bytes > 0) parts.push(`${size(bytes)} to clear`);
     some(updates, 'app update', 'app updates');
     some(startup, 'start-up change', 'start-up changes');
+    some(upkeep, 'Windows task', 'Windows tasks');
     return parts.join(', ') || `${number(items)} ticked`;
   });
 </script>
 
 {#if deep.found?.incomplete}
   <p class="notice">This isn't everything: a part of the scan was skipped or didn't work.</p>
+{/if}
+{#if deep.found?.restore_point}
+  <p class="notice">
+    Windows has a restore point from {moment(deep.found.restore_point)}. Hüter relies on it, as Windows makes at most one
+    a day.
+  </p>
+{/if}
+{#if deep.found?.restart_pending}
+  <p class="notice">Windows is waiting for a restart, so its own clean-up isn't offered until then.</p>
 {/if}
 {#if deep.found?.saved_at}
   <p class="notice">

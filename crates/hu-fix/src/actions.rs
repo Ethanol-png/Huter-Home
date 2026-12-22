@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use hu_core::Fix;
+use hu_core::{Fix, TextRef};
 use serde_json::Value;
 
 use crate::{About, Action, Look, Problem, Reach, Tell};
@@ -92,6 +92,7 @@ pub(crate) trait AnyAction: Send + Sync {
     fn apply(&self, params: &Value, before: &Value, tell: Tell<'_>) -> Result<(), Problem>;
     fn restore(&self, params: &Value, before: &Value) -> Result<(), Problem>;
     fn same(&self, a: &Value, b: &Value) -> Result<bool, Problem>;
+    fn interrupted(&self, params: &Value) -> Option<TextRef>;
 }
 
 impl<A: Action> AnyAction for A {
@@ -127,6 +128,10 @@ impl<A: Action> AnyAction for A {
 
     fn same(&self, a: &Value, b: &Value) -> Result<bool, Problem> {
         Ok(state_of::<A::State>(a)? == state_of::<A::State>(b)?)
+    }
+
+    fn interrupted(&self, params: &Value) -> Option<TextRef> {
+        Action::interrupted(self, &params_of::<A::Params>(params).ok()?)
     }
 }
 

@@ -1,11 +1,14 @@
-//! The steps of a Deep Clean that need no administrator rights.
+//! The steps of a Deep Clean. None of them has administrator rights: what needs
+//! them is asked of the Hüter service, through what the app hands each step.
 
+mod chores;
 mod health;
 mod junk;
 mod recycle_bin;
 mod startup;
 mod updates;
 
+pub use chores::{Chore, Chores};
 pub use health::{Health, Repairs};
 pub use junk::Junk;
 pub use recycle_bin::{Bin, Emptying, ThisBin};

@@ -2,9 +2,10 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use hu_core::{UndoState, UndoSupport};
+use hu_core::{TextRef, UndoState, UndoSupport};
 use hu_fix::{About, Action, Actions, Applied, Engine, Journal, Look, Problem, Reach, Stage};
 use proptest::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -374,6 +375,7 @@ fn every_problem_has_words() {
         Problem::DidNotStick,
         Problem::ChangedSince,
         Problem::TooLate,
+        Problem::Busy,
         Problem::HalfDone { detail: "x".into() },
         Problem::failed("x"),
     ] {
@@ -404,4 +406,111 @@ fn ids_that_are_paths_find_nothing() {
         assert!(journal.remove(id).is_err(), "{id}");
     }
     assert!(folder.path().join("secret.json").exists());
+}
+
+/// A change that waits until it is told to go on, like a long clean-up. Its state
+/// can't show afterwards whether it happened.
+struct Slow {
+    started: std::sync::mpsc::Sender<()>,
+    go_on: Mutex<std::sync::mpsc::Receiver<()>>,
+    done: AtomicBool,
+}
+
+impl Action for Slow {
+    const NAME: &'static str = "test.slow";
+    const REACH: Reach = Reach::Pc;
+    type Params = ();
+    type State = bool;
+
+    fn about(&self, (): &()) -> Result<About, Problem> {
+        Ok(About { undo: UndoSupport::None, ..About::protective("test.slow-done") })
+    }
+
+    fn read(&self, (): &()) -> Result<bool, Problem> {
+        Ok(self.done.load(Ordering::Acquire))
+    }
+
+    fn is_done(&self, (): &(), done: &bool) -> bool {
+        *done
+    }
+
+    fn apply(&self, (): &(), _: &bool) -> Result<(), Problem> {
+        self.started.send(()).unwrap();
+        self.go_on.lock().unwrap().recv().map_err(|_| Problem::failed("cut off"))?;
+        self.done.store(true, Ordering::Release);
+        Ok(())
+    }
+
+    fn restore(&self, (): &(), _: &bool) -> Result<(), Problem> {
+        Err(Problem::TooLate)
+    }
+
+    fn interrupted(&self, (): &()) -> Option<TextRef> {
+        Some("test.cut-off".into())
+    }
+}
+
+/// The engine, and the ends to watch a slow change start and to let it finish.
+fn slow(folder: &TempDir) -> (Engine, std::sync::mpsc::Receiver<()>, std::sync::mpsc::Sender<()>) {
+    let (started, seen) = std::sync::mpsc::channel();
+    let (go_on, waits) = std::sync::mpsc::channel();
+    let slow = Slow { started, go_on: Mutex::new(waits), done: AtomicBool::new(false) };
+    let pc = Arc::new(Mutex::new(Pc { folder: folder.path().into(), ..Pc::default() }));
+    let actions = Actions::new().with(slow).with(TurnOn(pc));
+    (Engine::new(actions, Journal::open(folder.path()).unwrap()), seen, go_on)
+}
+
+#[test]
+fn the_history_can_be_read_while_a_long_change_runs() {
+    let folder = TempDir::new().unwrap();
+    let (engine, started, go_on) = slow(&folder);
+    let firewall = json!({ "name": "firewall" });
+    let Applied::Changed(earlier) = engine.apply("test.turn-on", &firewall, "").unwrap() else {
+        panic!("nothing was changed");
+    };
+
+    std::thread::scope(|scope| {
+        let long = scope.spawn(|| engine.apply("test.slow", &Value::Null, ""));
+        started.recv().unwrap();
+
+        let history = engine.history().unwrap();
+        assert_eq!(history.len(), 1, "what runs now isn't history yet");
+        assert_eq!(history[0].id, earlier.id);
+        // Others are turned away, not left waiting.
+        assert_eq!(
+            engine.apply("test.turn-on", &json!({ "name": "other" }), ""),
+            Err(Problem::Busy)
+        );
+        assert_eq!(engine.undo(&earlier.id, false), Err(Problem::Busy));
+
+        go_on.send(()).unwrap();
+        assert!(matches!(long.join().unwrap(), Ok(Applied::Changed(_))));
+    });
+
+    assert_eq!(engine.history().unwrap().len(), 2);
+    engine.undo(&earlier.id, false).unwrap();
+}
+
+#[test]
+fn a_cut_off_change_that_cant_be_seen_stays_in_the_history() {
+    let folder = TempDir::new().unwrap();
+    let (engine, started, go_on) = slow(&folder);
+    std::thread::scope(|scope| {
+        let long = scope.spawn(|| engine.apply("test.slow", &Value::Null, ""));
+        started.recv().unwrap();
+        // The program dies here: what is on disk now is all the next start has.
+        let on_disk = files(folder.path());
+        go_on.send(()).unwrap();
+        long.join().unwrap().unwrap();
+        let entry = on_disk.first().unwrap();
+        let name = format!("{}.json", entry["record"]["id"].as_str().unwrap());
+        fs::write(folder.path().join(name), serde_json::to_vec(entry).unwrap()).unwrap();
+    });
+
+    let (next, ..) = slow(&folder);
+    next.recover().unwrap();
+    let history = next.history().unwrap();
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].text.id, "test.cut-off");
+    assert_eq!(next.entry(&history[0].id).unwrap().stage, Stage::Finished);
 }

@@ -9,6 +9,7 @@ pub fn actions() -> Actions {
         .and(hu_settings::actions(&hu_settings::this_pc()))
         .and(hu_defender::actions(&hu_defender::this_pc()))
         .and(hu_dns::actions(&hu_dns::this_pc()))
+        .and(hu_maintenance::actions(&hu_maintenance::this_pc()))
         .only(Reach::Pc)
 }
 

@@ -4202,6 +4202,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-maintenance"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-fix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
+ "windows-registry",
+ "wmi",
+]
+
+[[package]]
 name = "hu-quarantine"
 version = "0.1.0"
 dependencies = [
@@ -4426,6 +4440,7 @@ dependencies = [
  "hu-dns",
  "hu-fix",
  "hu-ipc",
+ "hu-maintenance",
  "hu-settings",
  "tokio",
  "windows 0.62.2",
@@ -4451,6 +4466,7 @@ dependencies = [
  "hu-fix",
  "hu-hijack",
  "hu-ipc",
+ "hu-maintenance",
  "hu-quarantine",
  "hu-router",
  "hu-scan",

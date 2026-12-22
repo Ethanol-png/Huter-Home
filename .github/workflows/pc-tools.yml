@@ -12,6 +12,7 @@ on:
       - crates/hu-checkup/**
       - crates/hu-cleaner/**
       - crates/hu-deepclean/**
+      - crates/hu-maintenance/**
       - crates/hu-sysinfo/**
       - .github/workflows/pc-tools.yml
   workflow_dispatch:
@@ -44,7 +45,7 @@ jobs:
           persist-credentials: false
       - run: rustup show active-toolchain || rustup toolchain install
       - name: Build
-        run: cargo build --release --locked --examples -p hu-apps -p hu-checkup -p hu-cleaner -p hu-deepclean -p hu-sysinfo
+        run: cargo build --release --locked --examples -p hu-apps -p hu-checkup -p hu-cleaner -p hu-deepclean -p hu-maintenance -p hu-sysinfo
       - name: What the checks say
         run: ./target/release/examples/this_pc
       - name: Drives and startup items
@@ -67,6 +68,9 @@ jobs:
         run: ./target/release/examples/unused
       - name: A Deep Clean, and everything back again
         run: ./target/release/examples/deep_clean --yes
+      - name: Windows' own upkeep
+        timeout-minutes: 15
+        run: ./target/release/examples/upkeep --yes --components
       # Shared runners are noisy, so this only shows how far apart two runs are.
       - name: Speed test, twice
         run: ./target/release/examples/speed

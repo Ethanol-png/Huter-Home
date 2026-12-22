@@ -59,6 +59,7 @@ hu-dns.workspace = true
 hu-fix.workspace = true
 hu-hijack = { path = "../../crates/hu-hijack" }
 hu-ipc.workspace = true
+hu-maintenance = { path = "../../crates/hu-maintenance" }
 hu-quarantine = { path = "../../crates/hu-quarantine" }
 hu-router = { path = "../../crates/hu-router" }
 hu-scan = { path = "../../crates/hu-scan" }
