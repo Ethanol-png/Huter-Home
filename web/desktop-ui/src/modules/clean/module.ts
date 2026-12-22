@@ -5,6 +5,7 @@ export default {
   icon: 'clean',
   intro: 'Frees space and finds what slows this PC down. You see everything before it goes.',
   features: [
+    { label: 'Deep Clean: one scan, one review, undo all', ready: true },
     { label: 'Junk and browser cleanup', ready: true },
     { label: 'Big files and duplicates', ready: true },
     { label: 'Removing apps and what they leave behind', ready: true },

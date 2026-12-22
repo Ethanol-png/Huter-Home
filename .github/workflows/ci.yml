@@ -48,7 +48,7 @@ jobs:
       - name: Generated types and schemas are current
         if: runner.os == 'Linux'
         run: |
-          cargo test -p hu-core -p hu-cleaner -p hu-sysinfo -p hu-apps -p huter-desktop --features bindings --locked
+          cargo test -p hu-core -p hu-cleaner -p hu-sysinfo -p hu-apps -p hu-deepclean -p huter-desktop --features bindings --locked
           git diff --exit-code
 
   msrv:

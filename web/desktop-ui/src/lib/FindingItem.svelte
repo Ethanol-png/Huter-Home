@@ -17,7 +17,7 @@
   /** Findings about cleaning are dealt with in the app itself. */
   const parts: Record<string, { part: string; label: string } | undefined> = {
     'clean.startup': { part: 'startup', label: 'See startup items' },
-    'clean.free-space': { part: '', label: 'Make room' },
+    'clean.free-space': { part: 'junk', label: 'Make room' },
     'clean.speed': { part: 'speed', label: 'See the speed test' },
   };
   const inside = $derived(finding.words.will_do ? parts[finding.id] : undefined);
