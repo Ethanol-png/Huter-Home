@@ -116,6 +116,7 @@
 <style>
   form {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--hu-space-4);
   }
 

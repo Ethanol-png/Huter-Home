@@ -82,6 +82,7 @@
 
   .steps {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--hu-space-3);
     align-content: start;
   }

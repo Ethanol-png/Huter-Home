@@ -24,6 +24,7 @@
 <style>
   section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--hu-space-4);
     padding: var(--hu-space-5);
     border: 1px solid var(--hu-border);

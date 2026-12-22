@@ -80,7 +80,7 @@ pub const CIPHERS: [Choice; 3] = [
         detail: "Fast on every PC, old or new.",
         tag: Some("Recommended"),
         protects: "Keeps files secret and notices any change. Uses a 256-bit key.",
-        limit: "None that matters here. The library had an independent audit in 2020.",
+        limit: "Slower than AES on PCs with AES hardware. The library had an independent audit in 2020.",
     },
     Choice {
         id: "aes-256-gcm",

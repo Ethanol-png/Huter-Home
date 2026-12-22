@@ -201,6 +201,7 @@
 <style>
   .page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--hu-space-4);
     max-width: 980px;
   }

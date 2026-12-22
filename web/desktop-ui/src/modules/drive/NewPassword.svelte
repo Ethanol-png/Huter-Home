@@ -61,6 +61,7 @@
   .pair {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    align-items: start;
     gap: var(--hu-space-4);
   }
 

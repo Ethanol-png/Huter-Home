@@ -33,7 +33,7 @@
       bind:value
     />
     {#if secret}
-      <button type="button" aria-pressed={shown} aria-label="Show {label.toLowerCase()}" onclick={() => (shown = !shown)}>
+      <button type="button" aria-pressed={shown} aria-label="Show what is typed in {label}" onclick={() => (shown = !shown)}>
         {shown ? 'Hide' : 'Show'}
       </button>
     {/if}
@@ -47,6 +47,7 @@
 <style>
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
 

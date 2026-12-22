@@ -163,7 +163,7 @@
       {#each rows as row (row.path)}
         <li>
           <span class="name">
-            <Icon name={row.folder ? 'drive' : 'guide'} size={18} />
+            <Icon name={row.folder ? 'folder' : 'file'} size={18} />
             {#if row.folder}
               <button type="button" onclick={() => (folder = row.path)}>{row.name}</button>
             {:else}
