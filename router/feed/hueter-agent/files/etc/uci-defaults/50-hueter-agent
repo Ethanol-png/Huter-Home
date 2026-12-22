@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# After each firewall start, tell it again which devices are paused.
+uci -q batch <<-EOT
+	set firewall.hueteragent=include
+	set firewall.hueteragent.type='script'
+	set firewall.hueteragent.path='/usr/libexec/hueter/firewall-ready'
+	set firewall.hueteragent.fw4_compatible='1'
+	commit firewall
+EOT
+exit 0

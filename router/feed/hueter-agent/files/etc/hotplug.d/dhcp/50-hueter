@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Remember devices the first time they ask for an address.
+[ "$ACTION" = add ] || [ "$ACTION" = update ] || exit 0
+exec /usr/libexec/hueter/device-seen "$MACADDR" "$HOSTNAME"
