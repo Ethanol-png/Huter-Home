@@ -1,0 +1,42 @@
+{
+	"hueter": {
+		"description": "Hüter app: settings, devices, backups and firmware updates",
+		"read": {
+			"ubus": {
+				"hueter": [ "info", "bundle", "plan", "backups", "audit", "devices" ],
+				"session": [ "access" ],
+				"system": [ "board", "info" ],
+				"file": [ "stat" ]
+			},
+			"cgi-io": [ "backup" ]
+		},
+		"write": {
+			"ubus": {
+				"hueter": [ "apply", "keep", "cancel", "restore", "device_set" ],
+				"file": [ "exec" ],
+				"system": [ "validate_firmware_image" ]
+			},
+			"cgi-io": [ "upload" ],
+			"file": {
+				"/tmp/firmware.bin": [ "write" ],
+				"/sbin/sysupgrade --test /tmp/firmware.bin": [ "exec" ],
+				"/sbin/sysupgrade /tmp/firmware.bin": [ "exec" ],
+				"/sbin/sysupgrade -n /tmp/firmware.bin": [ "exec" ]
+			}
+		}
+	},
+
+	"hueter-owner": {
+		"description": "Hüter: add or remove apps that may manage this router",
+		"read": {
+			"ubus": {
+				"hueter": [ "paired" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"hueter": [ "pair", "unpair", "keep_package" ]
+			}
+		}
+	}
+}

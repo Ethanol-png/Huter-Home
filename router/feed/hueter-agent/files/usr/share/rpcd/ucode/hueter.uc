@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The Hüter agent's ubus object. Thin on purpose: a fixed list of named
+// actions with checked input, and no way to run a command.
+// The API is described in docs/formats/router-agent-api.md.
+
+'use strict';
+
+import { cursor } from 'uci';
+import { connect } from 'ubus';
+import { access, readfile, stat, popen, mkdir, rename, unlink } from 'fs';
+import * as store from 'hueter.store';
+import * as changes from 'hueter.change';
+import * as devices from 'hueter.devices';
+import { audit } from 'hueter.audit';
+import { collect } from 'hueter.facts';
+
+const API = 1;
+const PACKAGES = [ 'hueter-agent', 'hueter-webui' ];
+
+function describe_pending() {
+	const change = store.pending();
+	return change ? { id: change.id, seconds_left: store.seconds_left(change) } : null;
+}
+
+function logins() {
+	const found = [];
+	cursor().foreach('rpcd', 'login', (l) => {
+		if (index(l['.name'], 'hueter_') == 0)
+			push(found, { username: l.username, label: l.hueter_label ?? '' });
+	});
+	return found;
+}
+
+const methods = {
+	// Who is this router, and what can it do?
+	info: {
+		call: function() {
+			const facts = collect(null);
+			const board = connect().call('system', 'board') ?? {};
+			return {
+				api: API,
+				board: {
+					name: board.board_name, model: board.model, hostname: board.hostname,
+					target: board.release?.target, version: board.release?.version, revision: board.release?.revision
+				},
+				capabilities: { ...facts.capabilities, wifi: length(facts.radios) > 0 },
+				radios: facts.radios,
+				ports: facts.ports,
+				lan: facts.lan,
+				pending: describe_pending(),
+				last_change: store.last_change()
+			};
+		}
+	},
+
+	// The bundle that was kept last, or null when Hüter has not set anything up.
+	bundle: {
+		call: function() {
+			return { bundle: store.current_bundle() };
+		}
+	},
+
+	plan: {
+		args: { bundle: {} },
+		call: function(request) {
+			const planned = changes.plan(request.args.bundle);
+			return planned.errors ? { errors: planned.errors } : { changes: planned.changes };
+		}
+	},
+
+	apply: {
+		args: { bundle: {}, seconds: 90 },
+		call: function(request) {
+			return changes.apply(request.args.bundle, request.args.seconds, 'change');
+		}
+	},
+
+	// "It works, keep it." Whoever can say this can still reach the router,
+	// which is exactly what the timer wants to know.
+	keep: {
+		args: { id: 1 },
+		call: function(request) {
+			return { kept: store.keep(request.args.id) };
+		}
+	},
+
+	// "Go back now", without waiting for the timer.
+	cancel: {
+		args: { id: 1 },
+		call: function(request) {
+			const change = store.pending();
+			if (!change || change.id != request.args.id)
+				return { cancelled: false };
+			change.deadline = 0;
+			store.update_pending(change);
+			return { cancelled: true };
+		}
+	},
+
+	backups: {
+		call: function() {
+			return { backups: store.backups() };
+		}
+	},
+
+	restore: {
+		args: { id: 1, seconds: 90 },
+		call: function(request) {
+			return changes.restore(request.args.id, request.args.seconds);
+		}
+	},
+
+	audit: {
+		call: function() {
+			return { findings: audit() };
+		}
+	},
+
+	devices: {
+		call: function() {
+			return { devices: devices.list() };
+		}
+	},
+
+	device_set: {
+		args: { mac: '', name: '', known: true, paused: true, bedtime: {} },
+		call: function(request) {
+			return devices.change(request.args);
+		}
+	},
+
+	// Gives the Hüter app its own login, so it never has to store the router's
+	// main password. Only a session that already has the main password may.
+	pair: {
+		args: { username: '', password_hash: '', label: '' },
+		call: function(request) {
+			const username = request.args.username, password_hash = request.args.password_hash, label = request.args.label;
+			if (!match(username ?? '', /^hueter-[0-9a-f]{8}$/))
+				return { error: 'username' };
+			// SHA-512 crypt only. The app hashes the secret; it is never sent here.
+			if (!match(password_hash ?? '', /^\$6\$(rounds=[0-9]{4,6}\$)?[.\/A-Za-z0-9]{8,16}\$[.\/A-Za-z0-9]{86}$/))
+				return { error: 'password-hash' };
+			if (type(label) != 'string' || length(label) > 40 || match(label, /[[:cntrl:]]/))
+				return { error: 'text' };
+
+			const uci = cursor();
+			const id = replace(username, '-', '_');
+			uci.set('rpcd', id, 'login');
+			uci.set('rpcd', id, 'username', username);
+			uci.set('rpcd', id, 'password', password_hash);
+			uci.set('rpcd', id, 'read', [ 'hueter' ]);
+			uci.set('rpcd', id, 'write', [ 'hueter' ]);
+			uci.set('rpcd', id, 'hueter_label', label);
+			return { paired: !!uci.commit('rpcd') };
+		}
+	},
+
+	unpair: {
+		args: { username: '' },
+		call: function(request) {
+			const uci = cursor();
+			const id = replace(request.args.username ?? '', '-', '_');
+			if (!match(id, /^hueter_[0-9a-f]{8}$/) || !uci.get('rpcd', id))
+				return { unpaired: false };
+			uci.delete('rpcd', id);
+			return { unpaired: !!uci.commit('rpcd') };
+		}
+	},
+
+	paired: {
+		call: function() {
+			return { logins: logins() };
+		}
+	},
+
+	// Keeps a copy of Hüter's own package, so the agent can put itself back
+	// after a firmware update replaces everything that isn't a setting.
+	keep_package: {
+		args: { name: '' },
+		call: function(request) {
+			const name = request.args.name;
+			if (!(name in PACKAGES))
+				return { error: 'name' };
+			// apk checks the signature against the keys this router trusts.
+			if (system([ '/usr/bin/apk', 'verify', '/tmp/upload.apk' ]) != 0)
+				return { error: 'signature' };
+			store.prepare();
+			mkdir('/etc/hueter/packages');
+			if (system([ '/bin/cp', '/tmp/upload.apk', `/etc/hueter/packages/${name}.apk` ]) != 0)
+				return { error: 'write-failed' };
+			unlink('/tmp/upload.apk');
+			return { kept: true };
+		}
+	}
+};
+
+return { hueter: methods };

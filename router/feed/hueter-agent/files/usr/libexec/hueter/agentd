@@ -1,0 +1,73 @@
+#!/usr/bin/ucode -S
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The one Hüter process that keeps running on the router. It does two things:
+// puts the old settings back when a change is not kept in time, and pauses
+// devices when their bedtime starts.
+
+'use strict';
+
+import * as store from 'hueter.store';
+import * as devices from 'hueter.devices';
+import { access, readfile, writefile, chmod } from 'fs';
+
+const RETURN_SCRIPT = '/etc/uci-defaults/99-hueter-return';
+
+const reload = () => system('/sbin/reload_config >/dev/null 2>&1');
+
+function watch_change() {
+	const change = store.pending();
+
+	if (!change) {
+		if (store.interrupted() && store.roll_back('no-answer'))
+			reload();
+		return;
+	}
+	if (!change.reloaded) {
+		reload();
+		change.reloaded = true;
+		store.update_pending(change);
+	}
+	else if (store.seconds_left(change) == 0 && store.roll_back('no-answer')) {
+		reload();
+	}
+}
+
+// OpenWrt runs and removes this script on every start, so it has to be put
+// there again each time. It only does something after a firmware update.
+function prepare_return() {
+	if (access(RETURN_SCRIPT) || !access('/etc/hueter/packages/hueter-agent.apk'))
+		return;
+	writefile(RETURN_SCRIPT, readfile('/usr/share/hueter/return.sh'));
+	chmod(RETURN_SCRIPT, 0o755);
+}
+
+switch (ARGV[0]) {
+case 'boot':
+	// The router restarted before anybody kept the change. This runs before the
+	// network starts, so the unconfirmed settings are never used.
+	if (store.interrupted())
+		store.roll_back('restart');
+	break;
+
+case 'sync-devices':
+	// The firewall was reloaded and forgot who is paused.
+	devices.sync(true);
+	break;
+
+default:
+	for (let tick = 0; true; tick++) {
+		// One bad file must not stop the timer that rescues the router.
+		try {
+			watch_change();
+			if (tick % 10 == 0)
+				devices.sync(tick == 0);
+			if (tick % 60 == 0)
+				prepare_return();
+		}
+		catch (e) {
+			warn(`hueter: ${e}\n`);
+		}
+		sleep(1000);
+	}
+}

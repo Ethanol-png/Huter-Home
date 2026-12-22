@@ -1,0 +1,73 @@
+# Search engines' own "safe search" addresses, applied to the whole home.
+# These are the addresses the engines publish for this purpose. Google says to
+# look its address up again now and then: compare with forcesafesearch.google.com,
+# restrictmoderate.youtube.com and strict.bing.com before each release.
+216.239.38.120 www.google.com
+216.239.38.120 www.google.com.au
+216.239.38.120 www.google.ca
+216.239.38.120 www.google.co.uk
+216.239.38.120 www.google.ie
+216.239.38.120 www.google.co.nz
+216.239.38.120 www.google.de
+216.239.38.120 www.google.at
+216.239.38.120 www.google.ch
+216.239.38.120 www.google.fr
+216.239.38.120 www.google.be
+216.239.38.120 www.google.nl
+216.239.38.120 www.google.lu
+216.239.38.120 www.google.es
+216.239.38.120 www.google.pt
+216.239.38.120 www.google.it
+216.239.38.120 www.google.com.br
+216.239.38.120 www.google.com.mx
+216.239.38.120 www.google.com.ar
+216.239.38.120 www.google.cl
+216.239.38.120 www.google.co.in
+216.239.38.120 www.google.com.sg
+216.239.38.120 www.google.com.my
+216.239.38.120 www.google.com.ph
+216.239.38.120 www.google.co.id
+216.239.38.120 www.google.co.th
+216.239.38.120 www.google.com.vn
+216.239.38.120 www.google.com.hk
+216.239.38.120 www.google.com.tw
+216.239.38.120 www.google.co.jp
+216.239.38.120 www.google.co.kr
+216.239.38.120 www.google.co.za
+216.239.38.120 www.google.com.tr
+216.239.38.120 www.google.gr
+216.239.38.120 www.google.pl
+216.239.38.120 www.google.cz
+216.239.38.120 www.google.sk
+216.239.38.120 www.google.hu
+216.239.38.120 www.google.ro
+216.239.38.120 www.google.bg
+216.239.38.120 www.google.hr
+216.239.38.120 www.google.si
+216.239.38.120 www.google.rs
+216.239.38.120 www.google.com.ua
+216.239.38.120 www.google.ee
+216.239.38.120 www.google.lv
+216.239.38.120 www.google.lt
+216.239.38.120 www.google.fi
+216.239.38.120 www.google.se
+216.239.38.120 www.google.no
+216.239.38.120 www.google.dk
+216.239.38.120 www.google.is
+216.239.38.120 www.google.ae
+216.239.38.120 www.google.com.sa
+216.239.38.120 www.google.com.eg
+216.239.38.120 www.google.co.il
+216.239.38.120 www.google.com.ng
+216.239.38.120 www.google.co.ke
+
+# YouTube, moderate restricted mode
+216.239.38.119 www.youtube.com
+216.239.38.119 m.youtube.com
+216.239.38.119 youtubei.googleapis.com
+216.239.38.119 youtube.googleapis.com
+216.239.38.119 www.youtube-nocookie.com
+
+# Bing
+204.79.197.220 www.bing.com
+204.79.197.220 bing.com
