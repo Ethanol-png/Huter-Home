@@ -18,7 +18,7 @@ impl Winget for ThisPc {
     fn updates(&self) -> Result<Vec<crate::Update>, hu_fix::Problem> {
         Err(hu_fix::Problem::Unsupported)
     }
-    fn install(&self, _: &str, _: &mut dyn FnMut(crate::Progress)) -> Result<(), hu_fix::Problem> {
+    fn install(&self, _: &str, _: hu_fix::Tell<'_>) -> Result<(), hu_fix::Problem> {
         Err(hu_fix::Problem::Unsupported)
     }
 }

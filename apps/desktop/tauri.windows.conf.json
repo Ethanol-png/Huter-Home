@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "../../crates/hu-app-updates/winmd/Microsoft.Management.Deployment.winmd": "Microsoft.Management.Deployment.winmd"
+    }
+  }
+}

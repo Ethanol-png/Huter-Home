@@ -54,17 +54,21 @@ impl<F: Fn() -> Option<Connection> + Send + Sync> Check for WifiCheck<F> {
             Finding::new(self.id(), self.module(), self.area(), status, text)
         };
         let protection = match (self.0)() {
-            None => return finding(Status::Unknown, "wifi.unknown".into()),
-            Some(Connection::NotWifi) => return finding(Status::Good, "wifi.not-used".into()),
+            None => return finding(Status::Unknown, "network.wifi.unknown".into()),
+            Some(Connection::NotWifi) => {
+                return finding(Status::Good, "network.wifi.not-used".into());
+            }
             Some(Connection::Wifi(protection)) => protection,
         };
         let (status, text, name) = match protection {
-            Protection::Wpa3 => (Status::Good, "wifi.good", "WPA3"),
-            Protection::Wpa2 => (Status::Good, "wifi.good", "WPA2"),
-            Protection::EnhancedOpen => (Status::Good, "wifi.enhanced-open", "Enhanced Open"),
-            Protection::OldWpa => (Status::Attention, "wifi.old", "WPA with TKIP"),
-            Protection::Wep => (Status::Attention, "wifi.wep", "WEP"),
-            Protection::Open => (Status::Attention, "wifi.open", "None"),
+            Protection::Wpa3 => (Status::Good, "network.wifi.good", "WPA3"),
+            Protection::Wpa2 => (Status::Good, "network.wifi.good", "WPA2"),
+            Protection::EnhancedOpen => {
+                (Status::Good, "network.wifi.enhanced-open", "Enhanced Open")
+            }
+            Protection::OldWpa => (Status::Attention, "network.wifi.old", "WPA with TKIP"),
+            Protection::Wep => (Status::Attention, "network.wifi.wep", "WEP"),
+            Protection::Open => (Status::Attention, "network.wifi.open", "None"),
         };
         finding(status, TextRef::new(text).with("protection", name))
             .with_evidence(Evidence::new("Protection", name))
@@ -128,14 +132,14 @@ mod tests {
         let catalog = Catalog::load("en").unwrap();
         let wifi = |protection| Some(Connection::Wifi(protection));
         for (connection, status, text) in [
-            (None, Status::Unknown, "wifi.unknown"),
-            (Some(Connection::NotWifi), Status::Good, "wifi.not-used"),
-            (wifi(Protection::Wpa3), Status::Good, "wifi.good"),
-            (wifi(Protection::Wpa2), Status::Good, "wifi.good"),
-            (wifi(Protection::EnhancedOpen), Status::Good, "wifi.enhanced-open"),
-            (wifi(Protection::OldWpa), Status::Attention, "wifi.old"),
-            (wifi(Protection::Wep), Status::Attention, "wifi.wep"),
-            (wifi(Protection::Open), Status::Attention, "wifi.open"),
+            (None, Status::Unknown, "network.wifi.unknown"),
+            (Some(Connection::NotWifi), Status::Good, "network.wifi.not-used"),
+            (wifi(Protection::Wpa3), Status::Good, "network.wifi.good"),
+            (wifi(Protection::Wpa2), Status::Good, "network.wifi.good"),
+            (wifi(Protection::EnhancedOpen), Status::Good, "network.wifi.enhanced-open"),
+            (wifi(Protection::OldWpa), Status::Attention, "network.wifi.old"),
+            (wifi(Protection::Wep), Status::Attention, "network.wifi.wep"),
+            (wifi(Protection::Open), Status::Attention, "network.wifi.open"),
         ] {
             let finding = WifiCheck(move || connection).run();
             assert_eq!((finding.status, finding.text.id.as_str()), (status, text));

@@ -10,6 +10,8 @@ use serde::Serialize;
 use time::OffsetDateTime;
 
 use super::clean::MovedView;
+use super::fixes::Trouble;
+use crate::fixes;
 use crate::folders::{self, Cleaner};
 use crate::jobs::background;
 
@@ -26,6 +28,18 @@ pub struct Change {
     #[cfg_attr(feature = "bindings", ts(type = "string"))]
     pub at: OffsetDateTime,
     pub can_undo: bool,
+    pub undone: bool,
+}
+
+/// The whole undo history.
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
+pub struct History {
+    /// Newest first.
+    pub changes: Vec<Change>,
+    /// Set if some changes couldn't be read, with the reason.
+    pub missing: Option<Trouble>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -61,26 +75,31 @@ fn from_batch(batch: &Batch, catalog: &Catalog) -> Change {
         }),
         at: time(batch.created),
         can_undo: true,
+        undone: false,
     }
 }
 
-fn from_record(record: &UndoRecord, catalog: &Catalog) -> Change {
-    Change {
-        id: record.id.clone(),
-        words: catalog.words(&record.text),
-        held: None,
-        at: record.applied_at,
-        can_undo: record.can_undo(OffsetDateTime::now_utc()),
+impl Change {
+    pub fn from_record(record: &UndoRecord, catalog: &Catalog) -> Self {
+        Self {
+            id: record.id.clone(),
+            words: catalog.words(&record.text),
+            held: None,
+            at: record.applied_at,
+            can_undo: record.can_undo(OffsetDateTime::now_utc()),
+            undone: matches!(record.undo, UndoState::Undone { .. }),
+        }
     }
 }
 
-/// Newest first.
 #[tauri::command]
-pub async fn changes(language: String) -> Result<Vec<Change>, String> {
+pub async fn changes(language: String) -> Result<History, String> {
     background(move || list(&language)).await
 }
 
-fn list(language: &str) -> Result<Vec<Change>, String> {
+/// Three lists in one: files in the holding area, startup items, and the changes
+/// that `hu-fix` made in the app and in the service.
+fn list(language: &str) -> Result<History, String> {
     let catalog = Catalog::load(language).map_err(|e| e.to_string())?;
     let batches = Cleaner::of_this_pc()?
         .holding
@@ -92,38 +111,57 @@ fn list(language: &str) -> Result<Vec<Change>, String> {
         .map_err(|error| format!("Hüter can't read its list of changes: {error}"))?;
     let mut changes: Vec<Change> =
         batches.iter().map(|batch| from_batch(batch, &catalog)).collect();
-    changes.extend(records.iter().map(|record| from_record(record, &catalog)));
+    let (fixed, problem) = fixes::history();
+    changes
+        .extend(records.iter().chain(&fixed).map(|record| Change::from_record(record, &catalog)));
     changes.sort_by_key(|change| std::cmp::Reverse(change.at));
-    Ok(changes)
+    let missing = problem.map(|problem| Trouble::new(&problem, &catalog));
+    Ok(History { changes, missing })
 }
 
-/// Puts a setting back to what it was. Returns the new list.
+/// Puts a setting back to what it was, and returns the new list. If it was changed
+/// again in the meantime, it stays as it is unless `anyway` is set.
 #[tauri::command]
-pub async fn change_undo(id: String, language: String) -> Result<Vec<Change>, String> {
-    background(move || {
-        let undoable = folders::changes()?;
-        let mut records = undoable
-            .list
-            .read()
-            .map_err(|error| format!("Hüter can't read its list of changes: {error}"))?;
-        let now = OffsetDateTime::now_utc();
-        let record = records
-            .iter_mut()
-            .find(|record| record.id == id && record.can_undo(now))
-            .ok_or("This change can't be undone any more.")?;
-        let before: change::Before = serde_json::from_value(record.before.clone())
-            .map_err(|_| "This version of Hüter can't undo this change.".to_owned())?;
-        change::undo(&before).map_err(|error| format!("The setting wasn't put back: {error}."))?;
-        record.undo = UndoState::Undone { at: now };
-        undoable
-            .list
-            .write(&records)
-            .map_err(|error| format!("The setting is back, but the list isn't updated: {error}"))?;
-        // `list` takes its own turn.
-        drop(undoable);
-        list(&language)
-    })
-    .await
+pub async fn change_undo(
+    id: String,
+    anyway: Option<bool>,
+    language: String,
+) -> Result<History, Trouble> {
+    let work = move || {
+        if !undo_startup(&id)?
+            && let Err(problem) = fixes::undo(&id, anyway.unwrap_or(false))
+        {
+            let catalog = Catalog::load(&language).map_err(|error| error.to_string())?;
+            return Ok(Err(Trouble::new(&problem, &catalog)));
+        }
+        list(&language).map(Ok)
+    };
+    background(work).await?
+}
+
+/// Switches a startup item back. Returns false if the change isn't one of those.
+fn undo_startup(id: &str) -> Result<bool, String> {
+    let undoable = folders::changes()?;
+    let mut records = undoable
+        .list
+        .read()
+        .map_err(|error| format!("Hüter can't read its list of changes: {error}"))?;
+    let now = OffsetDateTime::now_utc();
+    let Some(record) = records.iter_mut().find(|record| record.id == id) else {
+        return Ok(false);
+    };
+    if !record.can_undo(now) {
+        return Err("This change can't be undone any more.".to_owned());
+    }
+    let before: change::Before = serde_json::from_value(record.before.clone())
+        .map_err(|_| "This version of Hüter can't undo this change.".to_owned())?;
+    change::undo(&before).map_err(|error| format!("The setting wasn't put back: {error}."))?;
+    record.undo = UndoState::Undone { at: now };
+    undoable
+        .list
+        .write(&records)
+        .map_err(|error| format!("The setting is back, but the list isn't updated: {error}"))?;
+    Ok(true)
 }
 
 /// The first files of a clean, with where they came from.

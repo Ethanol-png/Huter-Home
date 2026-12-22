@@ -19,7 +19,7 @@ mod engine;
 mod journal;
 mod problem;
 
-pub use action::{About, Action, Approval, Look, Reach};
+pub use action::{About, Action, Approval, Look, Reach, Tell};
 pub use actions::Actions;
 pub use engine::{Applied, Engine};
 pub use journal::{Entry, Journal, Stage};

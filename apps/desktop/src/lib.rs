@@ -5,6 +5,7 @@
 //! in `capabilities/`.
 
 pub mod checks;
+pub mod fixes;
 pub mod folders;
 pub mod jobs;
 pub mod modules;

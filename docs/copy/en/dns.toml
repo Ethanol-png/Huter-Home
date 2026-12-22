@@ -7,3 +7,23 @@ means = "Every app on this PC looks up site addresses there, instead of asking y
 ["dns.done.automatic"]
 title = "Switched DNS back to automatic"
 means = "This PC asks your router for site addresses again."
+
+["dns.provider.quad9"]
+title = "Quad9"
+means = "A Swiss foundation. Blocks sites known to spread malware or to steal passwords."
+
+["dns.provider.cloudflare-security"]
+title = "Cloudflare, block malware"
+means = "Cloudflare's free service that blocks sites known to spread malware."
+
+["dns.provider.cloudflare-family"]
+title = "Cloudflare, block malware and adult sites"
+means = "Like the one above, and also keeps adult sites out. Handy on a family PC."
+
+["dns.provider.cloudflare"]
+title = "Cloudflare, block nothing"
+means = "Only looks addresses up, encrypted where Windows can. Windows asks an administrator before this one."
+
+["dns.provider.automatic"]
+title = "Automatic (your router)"
+means = "This PC asks your router, as it did at the start. Windows asks an administrator before this one."

@@ -46,8 +46,21 @@ const good: FindingView[] = [
   finding('clean.speed', 'clean', 'device', 'good', 'PC speed', 'As fast as before'),
 ];
 
+const fix = (id: string, params: FindingView['fix'] extends infer F ? (F extends { params: infer P } ? P : never) : never): FindingView['fix'] => ({
+  id,
+  params,
+  group: 'settings',
+  risk: 'low',
+  undo: 'full',
+  needs: { admin: true, restart: false, apps_closed: false },
+  bytes: null,
+});
+
 const small: FindingView[] = [
-  finding('ransomware', 'protect', 'protection', 'attention', 'Ransomware shield', 'Folder protection off', 'Turn folder protection on. You can undo this.'),
+  {
+    ...finding('ransomware', 'protect', 'protection', 'attention', 'Ransomware shield', 'Folder protection off', 'Turn folder protection on. You can undo this.'),
+    fix: fix('defender.turn-on', { protection: 'ransomware-shield' }),
+  },
   finding('apps', 'protect', 'updates', 'attention', 'App updates', '4 apps out of date', 'Update the 4 apps.'),
 ];
 

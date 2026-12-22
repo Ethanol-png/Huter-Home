@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use hu_core::UndoRecord;
-use hu_fix::{About, Action, Actions, Approval, Engine, Journal, Look, Problem, Reach};
+use hu_fix::{About, Action, Actions, Approval, Engine, Journal, Look, Problem, Reach, Tell};
 use hu_ipc::caller::{Caller, Rights, Verdict, Way};
 use hu_ipc::{MAX_REQUEST, Reply, Request, Service, Ticket, VERSION, ask, serve};
 use proptest::prelude::*;
@@ -50,6 +50,41 @@ impl<const N: usize> Action for Switch<N> {
     }
 }
 
+/// Takes a while, and says how far it is.
+struct Slow(Arc<AtomicBool>);
+
+impl Action for Slow {
+    const NAME: &'static str = "test.slow";
+    const REACH: Reach = Reach::Pc;
+    type Params = ();
+    type State = bool;
+
+    fn about(&self, (): &()) -> Result<About, Problem> {
+        Ok(About::protective("test.done"))
+    }
+    fn read(&self, (): &()) -> Result<bool, Problem> {
+        Ok(self.0.load(Ordering::SeqCst))
+    }
+    fn is_done(&self, (): &(), on: &bool) -> bool {
+        *on
+    }
+    fn apply(&self, (): &(), before: &bool) -> Result<(), Problem> {
+        self.apply_telling(&(), before, &|_| ())
+    }
+    fn apply_telling(&self, (): &(), _: &bool, tell: Tell<'_>) -> Result<(), Problem> {
+        for done in [0.25, 0.75] {
+            tell(Some(done));
+            std::thread::sleep(Duration::from_millis(500));
+        }
+        self.0.store(true, Ordering::SeqCst);
+        Ok(())
+    }
+    fn restore(&self, (): &(), before: &bool) -> Result<(), Problem> {
+        self.0.store(*before, Ordering::SeqCst);
+        Ok(())
+    }
+}
+
 struct Breaks;
 
 impl Look for Breaks {
@@ -77,6 +112,7 @@ impl Pc {
             .with(Switch::<0>(on.clone()))
             .with(Switch::<1>(on.clone()))
             .with(Switch::<2>(on.clone()))
+            .with(Slow(on.clone()))
             .with_look(Breaks);
         let engine = Engine::new(actions, Journal::open(folder.path()).unwrap());
         Self { on, service: Arc::new(Service::new(engine, "1.2.3")), _folder: Arc::new(folder) }
@@ -97,15 +133,13 @@ impl Pc {
 
     /// Asks as someone who says no to every prompt.
     async fn ask(&self, caller: Caller, request: Request) -> Result<Reply, Problem> {
-        ask(self.connect(caller), &request, async |_| Err(Problem::NotApproved)).await
+        ask(self.connect(caller), &request, async |_| Err(Problem::NotApproved), &|_| ()).await
     }
 
     /// Asks as someone who says yes to the prompt.
     async fn ask_and_approve(&self, caller: Caller, request: Request) -> Result<Reply, Problem> {
-        ask(self.connect(caller), &request, async |ticket| {
-            self.ask(PROMPT, Request::Approve { ticket }).await.map(drop)
-        })
-        .await
+        let approve = async |ticket| self.ask(PROMPT, Request::Approve { ticket }).await.map(drop);
+        ask(self.connect(caller), &request, approve, &|_| ()).await
     }
 
     async fn turned_on(&self) -> UndoRecord {
@@ -394,4 +428,31 @@ proptest! {
         prop_assert!(!changed);
         prop_assert!(replied > 0);
     }
+}
+
+#[tokio::test]
+async fn a_slow_change_says_how_far_it_is() {
+    let pc = Pc::new();
+    let told = Mutex::new(Vec::new());
+    let request = apply("test.slow");
+    let no = async |_| Err(Problem::NotApproved);
+    let reply = ask(pc.connect(APP), &request, no, &|done| told.lock().unwrap().push(done)).await;
+    assert!(matches!(reply, Ok(Reply::Applied(Some(_)))), "{reply:?}");
+    assert_eq!(*told.lock().unwrap(), [Some(0.25), Some(0.75)]);
+}
+
+#[tokio::test]
+async fn a_change_is_finished_even_if_the_app_closes() {
+    let pc = Pc::new();
+    let mut app = pc.connect(APP);
+    let request = serde_json::to_vec(&apply("test.slow")).unwrap();
+    app.write_all(&u32::try_from(request.len()).unwrap().to_le_bytes()).await.unwrap();
+    app.write_all(&request).await.unwrap();
+    app.read_u8().await.unwrap(); // It has started.
+    drop(app);
+    assert!(!pc.is_on());
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert!(pc.is_on());
+    let Ok(Reply::History(history)) = pc.ask(APP, Request::History).await else { panic!() };
+    assert_eq!(history.len(), 1);
 }

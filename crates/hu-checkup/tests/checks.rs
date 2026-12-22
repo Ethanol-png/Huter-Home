@@ -519,12 +519,6 @@ fn texts_and_checks_match() {
     let written: BTreeSet<String> =
         catalog.ids().filter(|id| id.starts_with("checkup.")).map(str::to_owned).collect();
     assert_eq!(used, written);
-
-    // A button needs something to open.
-    for id in &written {
-        let words = catalog.words(&id.as_str().into());
-        let check = id.rsplit_once('.').unwrap().0;
-        let page = hu_checkup::settings_page(check);
-        assert!(words.button.is_none() || page.is_some(), "{id} has a button without a page");
-    }
+    // Whether every button does something is tested in the app, which knows which
+    // ones make a change themselves: `apps/desktop/tests/checks.rs`.
 }

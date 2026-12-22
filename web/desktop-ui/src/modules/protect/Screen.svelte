@@ -5,6 +5,8 @@
   import { dashboard } from '../../lib/dashboard.svelte';
   import FindingItem from '../../lib/FindingItem.svelte';
   import { count, needsAction } from '../../lib/findings';
+  import Defender from './Defender.svelte';
+  import Dns from './Dns.svelte';
   import Row from './Row.svelte';
 
   const own = $derived(dashboard.findings.filter((f) => f.module === 'protect'));
@@ -60,9 +62,9 @@
       </ul>
     </section>
   {/each}
-  <p class="note">
-    Hüter only reads these settings. Changing them for you, with one click to undo, comes with a later version.
-  </p>
+  <Defender />
+  <Dns />
+  <p class="note">Nothing changes without your click. Changes are listed in the undo history.</p>
 </div>
 
 <style>

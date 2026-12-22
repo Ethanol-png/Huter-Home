@@ -9,6 +9,7 @@
 //! Windows asks for them.
 
 pub mod fake;
+mod recent;
 mod this_pc;
 #[cfg(windows)]
 mod windows;
@@ -18,9 +19,10 @@ use std::sync::Arc;
 use hu_core::{
     ActionGroup, Area, Check, Evidence, Finding, Module, Needs, Risk, Status, TextRef, UndoSupport,
 };
-use hu_fix::{About, Action, Approval, Problem, Reach};
+use hu_fix::{About, Action, Approval, Problem, Reach, Tell};
 use serde::{Deserialize, Serialize};
 
+pub use recent::Recent;
 pub use this_pc::this_pc;
 
 /// An installed app with a newer version.
@@ -36,27 +38,15 @@ pub struct Update {
     pub available: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "step", rename_all = "kebab-case")]
-#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
-#[cfg_attr(feature = "bindings", ts(export, export_to = "updates/"))]
-pub enum Progress {
-    Waiting,
-    /// 0 to 1.
-    Downloading {
-        done: f64,
-    },
-    Installing,
-}
-
 /// The package manager of one PC. The real one is [`this_pc`], tests use
 /// [`fake::Fake`].
 pub trait Winget: Send + Sync {
     /// Only reads. Takes a few seconds, because winget first gets its newest list
     /// of apps.
     fn updates(&self) -> Result<Vec<Update>, Problem>;
-    /// Installs the newest version of an app that is on the list.
-    fn install(&self, id: &str, progress: &mut dyn FnMut(Progress)) -> Result<(), Problem>;
+    /// Installs the newest version of an app that is on the list. `tell` hears how
+    /// much is downloaded, and `None` while it waits or installs.
+    fn install(&self, id: &str, tell: Tell<'_>) -> Result<(), Problem>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -81,26 +71,8 @@ pub struct Versions {
     pub available: Option<String>,
 }
 
-type OnProgress = dyn Fn(&str, Progress) + Send + Sync;
-
 /// Updates one app.
-pub struct UpdateApp {
-    winget: Arc<dyn Winget>,
-    on_progress: Box<OnProgress>,
-}
-
-impl UpdateApp {
-    pub fn new(winget: Arc<dyn Winget>) -> Self {
-        Self { winget, on_progress: Box::new(|_, _| ()) }
-    }
-
-    /// Calls this with the app's id as the update moves on.
-    #[must_use]
-    pub fn telling(mut self, on_progress: impl Fn(&str, Progress) + Send + Sync + 'static) -> Self {
-        self.on_progress = Box::new(on_progress);
-        self
-    }
-}
+pub struct UpdateApp(pub Arc<dyn Winget>);
 
 impl Action for UpdateApp {
     const NAME: &'static str = "app.update";
@@ -129,7 +101,7 @@ impl Action for UpdateApp {
     }
 
     fn read(&self, params: &WhichApp) -> Result<Versions, Problem> {
-        let update = self.winget.updates()?.into_iter().find(|update| update.id == params.id);
+        let update = self.0.updates()?.into_iter().find(|update| update.id == params.id);
         Ok(match update {
             Some(update) => {
                 Versions { installed: Some(update.installed), available: Some(update.available) }
@@ -142,8 +114,17 @@ impl Action for UpdateApp {
         now.available.is_none()
     }
 
-    fn apply(&self, params: &WhichApp, _: &Versions) -> Result<(), Problem> {
-        self.winget.install(&params.id, &mut |progress| (self.on_progress)(&params.id, progress))
+    fn apply(&self, params: &WhichApp, before: &Versions) -> Result<(), Problem> {
+        self.apply_telling(params, before, &|_| ())
+    }
+
+    fn apply_telling(
+        &self,
+        params: &WhichApp,
+        _: &Versions,
+        tell: Tell<'_>,
+    ) -> Result<(), Problem> {
+        self.0.install(&params.id, tell)
     }
 
     fn restore(&self, _: &WhichApp, _: &Versions) -> Result<(), Problem> {

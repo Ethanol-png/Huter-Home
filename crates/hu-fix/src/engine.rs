@@ -5,7 +5,7 @@ use serde_json::Value;
 use time::OffsetDateTime;
 
 use crate::actions::AnyAction;
-use crate::{Actions, Approval, Entry, Journal, Problem, Stage};
+use crate::{Actions, Approval, Entry, Journal, Problem, Stage, Tell};
 
 /// How a change ended.
 #[derive(Debug, Clone, PartialEq)]
@@ -42,6 +42,17 @@ impl Engine {
     /// Makes a change the person approved. `finding` is the id of the finding it
     /// fixes, or empty.
     pub fn apply(&self, name: &str, params: &Value, finding: &str) -> Result<Applied, Problem> {
+        self.apply_telling(name, params, finding, &|_| ())
+    }
+
+    /// The same, for a change that takes long. `tell` hears how far it is.
+    pub fn apply_telling(
+        &self,
+        name: &str,
+        params: &Value,
+        finding: &str,
+        tell: Tell<'_>,
+    ) -> Result<Applied, Problem> {
         let action = self.actions.action(name)?;
         let about = action.about(params)?;
         let journal = self.journal();
@@ -60,7 +71,7 @@ impl Engine {
         let mut entry = Entry { stage: Stage::Started, params: params.clone(), record };
         journal.write(&entry).map_err(journal_problem)?;
 
-        let problem = match action.apply(params, &entry.record.before) {
+        let problem = match action.apply(params, &entry.record.before, tell) {
             Err(problem) => Some(problem),
             Ok(()) => match action.read(params).and_then(|now| {
                 let done = action.is_done(params, &now)?;

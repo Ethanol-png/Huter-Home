@@ -1,7 +1,8 @@
 # Sends one request to the hueterd service, the way any program could, and writes
 # down what comes back. It shares no code with the app.
 param(
-  [Parameter(Mandatory)] [string] $Request,
+  # The request as base64 of its UTF-8 bytes, so that no shell can change it.
+  [Parameter(Mandatory)] [string] $Encoded,
   [string] $Out,
   [int] $Wait = 10000
 )
@@ -15,7 +16,7 @@ function Invoke-Ask {
     [Security.Principal.TokenImpersonationLevel]::Identification, [IO.HandleInheritability]::None)
   try {
     $pipe.Connect($Wait)
-    $bytes = [Text.Encoding]::UTF8.GetBytes($Request)
+    $bytes = [Convert]::FromBase64String($Encoded)
     $pipe.Write([BitConverter]::GetBytes([uint32] $bytes.Length), 0, 4)
     $pipe.Write($bytes, 0, $bytes.Length)
     $reader = [IO.BinaryReader]::new($pipe)
