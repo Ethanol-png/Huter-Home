@@ -1,0 +1,41 @@
+# Where Hüter's threat data comes from.
+#
+# Only sources whose licence lets anyone pass the data on, for any purpose, may
+# be listed: Hüter is GPL software, so nobody who gets it may be told "not for
+# business". `docs/adr/0004-threat-data.md` lists what was left out and why.
+#
+# Each source is pinned to a commit. A change here is reviewed like code.
+
+[[source]]
+name = "huter"
+licence = "GPL-3.0-or-later"
+# Kept in this repository.
+folder = "rules/huter"
+yara = [{ path = "malware.yar", kind = "malware" }, { path = "test.yar", kind = "test" }]
+
+[[source]]
+name = "signature-base"
+url = "https://github.com/Neo23x0/signature-base"
+commit = "a64d7083c60480dac8771b5b8ed3f156c193d93c"
+licence = "Detection Rule License 1.1, https://github.com/Neo23x0/signature-base/blob/master/LICENSE"
+yara = [{ path = "yara", kind = "malware" }]
+# The repository also holds rules under other licences, some of them "not for
+# commercial use". Only rules that carry this text themselves are taken.
+only_with_licence = "Detection Rule License 1.1 https://github.com/Neo23x0/signature-base/blob/master/LICENSE"
+# Its authors' own scale. 75 is also what they give a rule without a score.
+min_score = 75
+# Meant for analysts: hints, admin tools, web servers and drivers. On a home PC
+# these mostly flag harmless files.
+leave_out = [
+  "SUSP_", "Suspicious_", "HKTL_", "HackTool_", "Hacktools_", "PUA_", "LOG_",
+  "VULN_", "WEBSHELL_", "WebShell_", "webshell_", "Webshell_", "Methodology_",
+]
+hashes = ["iocs/hash-iocs.txt"]
+
+[[source]]
+name = "reversinglabs"
+url = "https://github.com/reversinglabs/reversinglabs-yara-rules"
+commit = "e0a0be54aa1e11ccfd6854e4f19e9476f328fd84"
+licence = "MIT, Copyright (c) 2020 ReversingLabs"
+licence_file = "LICENSE"
+yara = [{ path = "yara", kind = "malware" }]
