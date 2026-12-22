@@ -1,0 +1,5 @@
+["core.check-failed"]
+title = "One check didn't finish"
+means = "Hüter couldn't read this setting, so it can't say whether it is safe. Nothing was changed."
+will_do = "Try the check again. If it keeps failing, copy a support report and open an issue."
+button = "Check again"

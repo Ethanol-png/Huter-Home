@@ -1,0 +1,14 @@
+/target/
+node_modules/
+dist/
+apps/desktop/gen/schemas/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+.env
+.env.*
+# Signing keys never belong in the repository.
+*.key
+*.sec
+*.pem

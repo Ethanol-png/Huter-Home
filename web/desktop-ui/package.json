@@ -1,0 +1,30 @@
+{
+  "name": "@huter/desktop-ui",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "check": "svelte-check --fail-on-warnings",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@huter/design-system": "workspace:*",
+    "@tauri-apps/api": "2.13.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/node": "22.19.1",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}

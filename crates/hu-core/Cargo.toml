@@ -1,0 +1,29 @@
+[package]
+name = "hu-core"
+description = "Shared types for Hüter Home: findings, fixes, undo records, the health score and plain-words text"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Generates the TypeScript types the app uses and the JSON Schemas in docs/formats.
+bindings = ["dep:schemars", "dep:ts-rs"]
+
+[dependencies]
+schemars = { version = "1.2.3", optional = true }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+toml.workspace = true
+ts-rs = { version = "12.0.1", optional = true, features = ["serde-json-impl"] }
+
+[dev-dependencies]
+proptest = "1.12.0"
+
+[lints]
+workspace = true

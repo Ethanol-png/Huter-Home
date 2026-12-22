@@ -1,0 +1,99 @@
+/* Made from tokens.json by scripts/tokens.mjs. Don't edit by hand. */
+:root {
+  --hu-brand-ink: #0B0B0C;
+  --hu-brand-paper: #F4F0E6;
+  --hu-brand-white: #FFFFFF;
+  --hu-brand-yellow: #FFD400;
+  --hu-brand-blue: #2F6BFF;
+  --hu-brand-red: #D7261E;
+  --hu-font-display: 'Saira', 'Segoe UI', system-ui, sans-serif;
+  --hu-font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --hu-font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  --hu-size-12: 0.75rem;
+  --hu-size-14: 0.875rem;
+  --hu-size-16: 1rem;
+  --hu-size-20: 1.25rem;
+  --hu-size-24: 1.5rem;
+  --hu-size-32: 2rem;
+  --hu-size-44: 2.75rem;
+  --hu-size-60: 3.75rem;
+  --hu-size-88: 5.5rem;
+  --hu-space-1: 4px;
+  --hu-space-2: 8px;
+  --hu-space-3: 12px;
+  --hu-space-4: 16px;
+  --hu-space-5: 24px;
+  --hu-space-6: 32px;
+  --hu-space-7: 40px;
+  --hu-space-8: 48px;
+  --hu-radius-tag: 0;
+  --hu-radius-control: 10px;
+  --hu-radius-card: 16px;
+  --hu-radius-pill: 999px;
+  --hu-motion-fast: 120ms;
+  --hu-motion-calm: 280ms;
+}
+
+:root,
+[data-theme='night'] {
+  color-scheme: dark;
+  --hu-bg: #0B0B0C;
+  --hu-titlebar: #080809;
+  --hu-sidebar: #111113;
+  --hu-panel: #161619;
+  --hu-card: #1A1A1E;
+  --hu-raised: #1E1E22;
+  --hu-chip: #2B2B30;
+  --hu-border: #2B2B30;
+  --hu-border-strong: #77777F;
+  --hu-text: #FFFFFF;
+  --hu-text-2: #C9C9CC;
+  --hu-text-3: #94949B;
+  --hu-accent: #FFD400;
+  --hu-accent-hover: #FFDF40;
+  --hu-accent-text: #FFD400;
+  --hu-on-accent: #0B0B0C;
+  --hu-info: #2F6BFF;
+  --hu-info-text: #7FA4FF;
+  --hu-on-info: #FFFFFF;
+  --hu-badge: #2A62F0;
+  --hu-danger: #D7261E;
+  --hu-danger-text: #FF8A84;
+  --hu-on-danger: #FFFFFF;
+  --hu-focus: #FFD400;
+}
+
+[data-theme='paper'] {
+  color-scheme: light;
+  --hu-bg: #F4F0E6;
+  --hu-titlebar: #EBE6D9;
+  --hu-sidebar: #EFEADE;
+  --hu-panel: #FFFFFF;
+  --hu-card: #FFFFFF;
+  --hu-raised: #E3DDCD;
+  --hu-chip: #E3DDCD;
+  --hu-border: #D6CFBD;
+  --hu-border-strong: #76715F;
+  --hu-text: #0B0B0C;
+  --hu-text-2: #3A3A3C;
+  --hu-text-3: #5C594F;
+  --hu-accent: #FFD400;
+  --hu-accent-hover: #F2C800;
+  --hu-accent-text: #0B0B0C;
+  --hu-on-accent: #0B0B0C;
+  --hu-info: #2F6BFF;
+  --hu-info-text: #1F4FCC;
+  --hu-on-info: #FFFFFF;
+  --hu-badge: #2A62F0;
+  --hu-danger: #D7261E;
+  --hu-danger-text: #B31D16;
+  --hu-on-danger: #FFFFFF;
+  --hu-focus: #0B0B0C;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hu-motion-fast: 0ms;
+    --hu-motion-calm: 0ms;
+  }
+}

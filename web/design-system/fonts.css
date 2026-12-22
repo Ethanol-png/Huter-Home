@@ -1,0 +1,17 @@
+/* Saira and Inter, bundled so that nothing is fetched from the internet.
+   Both are under the SIL Open Font License; see fonts/OFL-*.txt. */
+@font-face {
+  font-family: 'Saira';
+  src: url('./fonts/saira-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./fonts/inter-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}

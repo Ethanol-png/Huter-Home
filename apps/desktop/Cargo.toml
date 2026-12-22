@@ -1,0 +1,32 @@
+[package]
+name = "huter-desktop"
+description = "The Hüter Home desktop app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+name = "huter_desktop"
+
+[[bin]]
+name = "huter-home"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = "2.8.1"
+
+[dependencies]
+hu-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2.13.1", features = [] }
+
+[dev-dependencies]
+tauri = { version = "2.13.1", features = ["test"] }
+
+[lints]
+workspace = true

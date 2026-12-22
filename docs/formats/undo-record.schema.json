@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UndoRecord",
+  "description": "What was changed, and what it was before. Written before the change is\nmade, so that a crash in the middle still leaves a way back.",
+  "type": "object",
+  "properties": {
+    "after": true,
+    "applied_at": {
+      "type": "string"
+    },
+    "before": {
+      "description": "Whatever the fix needs to restore the old state. Only the crate that\nwrote it reads it."
+    },
+    "expires_at": {
+      "description": "When the way back goes away, such as the end of the holding period.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "finding_id": {
+      "type": "string"
+    },
+    "fix_id": {
+      "type": "string"
+    },
+    "id": {
+      "description": "Unique for each change.",
+      "type": "string"
+    },
+    "schema": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "text": {
+      "description": "What to show in the undo history.",
+      "$ref": "#/$defs/TextRef"
+    },
+    "undo": {
+      "$ref": "#/$defs/UndoState"
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "fix_id",
+    "finding_id",
+    "text",
+    "applied_at",
+    "before",
+    "after",
+    "undo"
+  ],
+  "$defs": {
+    "TextRef": {
+      "description": "Points at an entry in `docs/copy`, with the values to fill in.\n\nFindings carry this instead of finished sentences, so the same finding can\nbe shown in any language.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "UndoState": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "const": "available"
+            }
+          },
+          "required": [
+            "state"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string",
+              "const": "undone"
+            }
+          },
+          "required": [
+            "state",
+            "at"
+          ]
+        },
+        {
+          "description": "The change can't be taken back, and why.",
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/TextRef"
+            },
+            "state": {
+              "type": "string",
+              "const": "not-possible"
+            }
+          },
+          "required": [
+            "state",
+            "reason"
+          ]
+        }
+      ]
+    }
+  }
+}
