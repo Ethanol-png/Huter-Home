@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'scan', 'scan/quarantine'];
+const PAGES = ['overview', 'to-fix', 'protect', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'undo', 'helper', 'settings', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'scan', 'scan/quarantine', 'scan/activity'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
@@ -63,6 +63,7 @@ test('the large text of a narrow window does not cut off a Deep Clean review', a
 });
 
 for (const path of ['', 'protect', 'undo', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'scan', 'scan/quarantine']) {
+for (const path of ['', 'protect', 'undo', 'clean/startup', 'clean/speed', 'scan', 'scan/quarantine', 'scan/activity']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

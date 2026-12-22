@@ -2,12 +2,14 @@
   import PartNav from '../../lib/PartNav.svelte';
   import { route } from '../../lib/route.svelte';
   import { job } from '../clean/job.svelte';
+  import Activity from './Activity.svelte';
   import Quarantine from './Quarantine.svelte';
   import Scan from './Scan.svelte';
 
   const PARTS = [
     { id: '', title: 'Scan', screen: Scan },
     { id: 'quarantine', title: 'Quarantine', screen: Quarantine },
+    { id: 'activity', title: 'Activity', screen: Activity },
   ] as const;
 
   const part = $derived(PARTS.find((p) => p.id === route.part) ?? PARTS[0]);

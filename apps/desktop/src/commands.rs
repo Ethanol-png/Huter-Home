@@ -122,4 +122,8 @@ commands! {
     router::router_port_close,
     router::router_port_reopen,
     router::router_fritzbox,
+    watch::watch_view,
+    watch::watch_switch,
+    watch::watch_mute,
+    watch::watch_forget,
 }

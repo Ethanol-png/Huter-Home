@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "watch",
+  "description": "The timeline: what H\u00fcter noticed, and switching the watching off.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-watch-view",
+    "allow-watch-switch",
+    "allow-watch-mute",
+    "allow-watch-forget"
+  ]
+}

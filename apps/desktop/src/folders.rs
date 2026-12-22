@@ -14,7 +14,7 @@ use hu_sysinfo::speed::history::History;
 /// delete the folder with this name.
 pub const IDENTIFIER: &str = "io.github.ethanol-png.huter-home";
 
-const ONLY_ON_WINDOWS: &str = "This only works on Windows so far.";
+pub const ONLY_ON_WINDOWS: &str = "This only works on Windows so far.";
 
 /// The app's folder on this PC, not synced to other PCs. `None` where Hüter
 /// doesn't know the well-known folders, which is everywhere but Windows.
