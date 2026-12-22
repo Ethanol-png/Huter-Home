@@ -29,6 +29,8 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Runtime, State, ipc::Channel};
 use time::OffsetDateTime;
 
+use crate::folders;
+
 mod apps;
 
 use apps::KnownApps;
@@ -81,19 +83,8 @@ fn not_changed(problem: &Problem) -> String {
     }
 }
 
-/// The app's own folder on this PC, not synced to other PCs. The name is
-/// `identifier` in `tauri.conf.json`: the uninstaller offers to delete it.
-fn file(name: &str) -> Option<PathBuf> {
-    Some(dirs::data_local_dir()?.join("io.github.ethanol-png.huter-home/network").join(name))
-}
-
 fn own_file(name: &str) -> Answer<PathBuf> {
-    file(name).ok_or_else(|| "This PC has no folder for apps to keep files in.".to_owned())
-}
-
-/// Where the overview's check finds the devices of the last look around.
-pub fn devices_file() -> Option<PathBuf> {
-    file("devices.json")
+    folders::network(name).ok_or_else(|| "This only works on Windows so far.".to_owned())
 }
 
 /// Changes a file. One at a time, so that nothing gets lost.

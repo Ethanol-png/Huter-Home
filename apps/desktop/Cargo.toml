@@ -24,8 +24,13 @@ path = "src/bin/hueterd.rs"
 [build-dependencies]
 tauri-build = { version = "2.8.1", features = [] }
 
+[features]
+# Generates the TypeScript types the screens use.
+bindings = ["dep:ts-rs", "hu-cleaner/bindings", "hu-core/bindings", "hu-sysinfo/bindings"]
+
 [dependencies]
-dirs = "7"
+hu-checkup = { path = "../../crates/hu-checkup" }
+hu-cleaner = { path = "../../crates/hu-cleaner" }
 hu-core.workspace = true
 hu-dns.workspace = true
 hu-firewall = { path = "../../crates/hu-firewall" }
@@ -33,13 +38,16 @@ hu-fix.workspace = true
 hu-ipc.workspace = true
 hu-netscan = { path = "../../crates/hu-netscan" }
 hu-netspeed = { path = "../../crates/hu-netspeed" }
+hu-sysinfo = { path = "../../crates/hu-sysinfo" }
 hu-vault = { path = "../../crates/hu-vault" }
 hueterd.workspace = true
+open = "5"
 rfd = "0.18"
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2.13.1", features = [] }
 time.workspace = true
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
 zeroize = { version = "1.9", features = ["derive"] }
 
 [dev-dependencies]

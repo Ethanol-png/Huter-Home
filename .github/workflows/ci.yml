@@ -53,8 +53,8 @@ jobs:
       - name: Generated types and schemas are current
         if: runner.os == 'Linux'
         run: |
-          cargo test --locked --all-features -p hu-core -p hu-app-updates -p hu-defender -p hu-dns \
-            -p hu-firewall -p hu-netscan -p hu-netspeed
+          cargo test --locked --all-features -p hu-core -p hu-app-updates -p hu-cleaner -p hu-defender \
+            -p hu-dns -p hu-firewall -p hu-netscan -p hu-netspeed -p hu-sysinfo -p huter-desktop
           git diff --exit-code
 
   msrv:

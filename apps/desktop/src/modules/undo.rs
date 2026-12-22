@@ -1,0 +1,167 @@
+//! Everything the app changed, and the way back.
+
+use std::time::{Duration, SystemTime};
+
+use hu_cleaner::holding::{Batch, IfTaken, Reason};
+use hu_cleaner::{BatchId, path_serde};
+use hu_core::{Catalog, PlainWords, TextRef, UndoRecord, UndoState};
+use hu_sysinfo::startup::change;
+use serde::Serialize;
+use time::OffsetDateTime;
+
+use super::clean::MovedView;
+use crate::folders::{self, Cleaner};
+use crate::jobs::background;
+
+/// One line of the undo history.
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
+pub struct Change {
+    pub id: String,
+    pub words: PlainWords,
+    /// Set for files that wait in the holding area.
+    pub held: Option<Held>,
+    #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(feature = "bindings", ts(type = "string"))]
+    pub at: OffsetDateTime,
+    pub can_undo: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "pc/"))]
+pub struct Held {
+    pub batch: BatchId,
+    pub files: u64,
+    pub bytes: u64,
+    /// When the files go for good.
+    #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(feature = "bindings", ts(type = "string"))]
+    pub until: OffsetDateTime,
+}
+
+fn from_batch(batch: &Batch, catalog: &Catalog) -> Change {
+    let time =
+        |seconds| OffsetDateTime::from(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds));
+    let text = match batch.reason {
+        Reason::Junk => "clean.done.junk",
+        Reason::Duplicates => "clean.done.duplicates",
+        Reason::LargeFiles => "clean.done.large-files",
+    };
+    let text = TextRef::new(text).with("files", batch.files.to_string());
+    Change {
+        id: batch.id.to_string(),
+        words: catalog.words(&text),
+        held: Some(Held {
+            batch: batch.id,
+            files: batch.files,
+            bytes: batch.bytes,
+            until: time(batch.expires),
+        }),
+        at: time(batch.created),
+        can_undo: true,
+    }
+}
+
+fn from_record(record: &UndoRecord, catalog: &Catalog) -> Change {
+    Change {
+        id: record.id.clone(),
+        words: catalog.words(&record.text),
+        held: None,
+        at: record.applied_at,
+        can_undo: record.can_undo(OffsetDateTime::now_utc()),
+    }
+}
+
+/// Newest first.
+#[tauri::command]
+pub async fn changes(language: String) -> Result<Vec<Change>, String> {
+    background(move || list(&language)).await
+}
+
+fn list(language: &str) -> Result<Vec<Change>, String> {
+    let catalog = Catalog::load(language).map_err(|e| e.to_string())?;
+    let batches = Cleaner::of_this_pc()?
+        .holding
+        .batches()
+        .map_err(|error| format!("Hüter can't read the place where it keeps files: {error}"))?;
+    let records = folders::changes()?
+        .list
+        .read()
+        .map_err(|error| format!("Hüter can't read its list of changes: {error}"))?;
+    let mut changes: Vec<Change> =
+        batches.iter().map(|batch| from_batch(batch, &catalog)).collect();
+    changes.extend(records.iter().map(|record| from_record(record, &catalog)));
+    changes.sort_by_key(|change| std::cmp::Reverse(change.at));
+    Ok(changes)
+}
+
+/// Puts a setting back to what it was. Returns the new list.
+#[tauri::command]
+pub async fn change_undo(id: String, language: String) -> Result<Vec<Change>, String> {
+    background(move || {
+        let undoable = folders::changes()?;
+        let mut records = undoable
+            .list
+            .read()
+            .map_err(|error| format!("Hüter can't read its list of changes: {error}"))?;
+        let now = OffsetDateTime::now_utc();
+        let record = records
+            .iter_mut()
+            .find(|record| record.id == id && record.can_undo(now))
+            .ok_or("This change can't be undone any more.")?;
+        let before: change::Before = serde_json::from_value(record.before.clone())
+            .map_err(|_| "This version of Hüter can't undo this change.".to_owned())?;
+        change::undo(&before).map_err(|error| format!("The setting wasn't put back: {error}."))?;
+        record.undo = UndoState::Undone { at: now };
+        undoable
+            .list
+            .write(&records)
+            .map_err(|error| format!("The setting is back, but the list isn't updated: {error}"))?;
+        // `list` takes its own turn.
+        drop(undoable);
+        list(&language)
+    })
+    .await
+}
+
+/// The first files of a clean, with where they came from.
+#[tauri::command]
+pub async fn held_files(batch: BatchId) -> Result<Vec<String>, String> {
+    background(move || {
+        let files = Cleaner::of_this_pc()?.holding.files(batch).map_err(gone)?;
+        Ok(files.iter().take(200).map(|file| path_serde::readable(&file.path)).collect())
+    })
+    .await
+}
+
+fn gone(error: std::io::Error) -> String {
+    format!("Hüter can't read these files any more: {error}")
+}
+
+/// Puts the files of a clean back. With `keep_both`, a file whose old place is
+/// taken comes back next to the newer one, with "(restored)" in its name.
+#[tauri::command]
+pub async fn held_restore(batch: BatchId, keep_both: bool) -> Result<MovedView, String> {
+    background(move || {
+        let if_taken = if keep_both { IfTaken::KeepBoth } else { IfTaken::Skip };
+        let restored =
+            Cleaner::of_this_pc()?.holding.restore(batch, None, if_taken).map_err(gone)?;
+        Ok(MovedView {
+            batch: Some(batch),
+            files: restored.files,
+            bytes: restored.bytes,
+            stopped: false,
+            left_alone: restored.skipped.len() as u64,
+            examples: restored.skipped.into_iter().take(100).collect(),
+        })
+    })
+    .await
+}
+
+/// Deletes the files of a clean for good, to free the space now.
+#[tauri::command]
+pub async fn held_delete(batch: BatchId) -> Result<u64, String> {
+    background(move || Cleaner::of_this_pc()?.holding.delete_forever(batch).map_err(gone)).await
+}
