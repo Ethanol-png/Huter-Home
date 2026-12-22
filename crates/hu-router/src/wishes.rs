@@ -14,6 +14,8 @@ use crate::bundle::{
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Wishes {
     /// The name of the router in the network. Empty to leave it alone.
     pub name: String,
@@ -37,14 +39,21 @@ pub struct Wishes {
 
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct WifiWish {
     pub name: String,
-    /// A new password. Empty keeps the one there is.
-    #[serde(default, skip_serializing)]
+    /// A new password. Empty keeps the one there is. Always empty on the way
+    /// out.
+    #[serde(default, serialize_with = "nothing")]
     pub password: String,
     /// Whether the router has a password for this already.
     #[serde(default)]
     pub has_password: bool,
+}
+
+fn nothing<S: serde::Serializer>(_: &str, to: S) -> Result<S::Ok, S::Error> {
+    to.serialize_str("")
 }
 
 impl std::fmt::Debug for WifiWish {
@@ -56,6 +65,8 @@ impl std::fmt::Debug for WifiWish {
 /// A network that is kept apart from home.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct ZoneWish {
     pub on: bool,
     pub wifi: WifiWish,
@@ -288,7 +299,7 @@ mod tests {
 
         let seen = serde_json::to_value(Wishes::of(Some(&bundle), &info)).unwrap();
         assert!(!seen.to_string().contains("a long password"));
-        assert_eq!(seen["home"], json!({ "name": "Home", "has_password": true }));
+        assert_eq!(seen["home"], json!({ "name": "Home", "password": "", "has_password": true }));
 
         let back: Wishes = serde_json::from_value(seen).unwrap();
         assert_eq!(back.into_bundle(Some(bundle.clone()), &info), bundle);

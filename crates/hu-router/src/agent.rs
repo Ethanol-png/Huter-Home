@@ -72,6 +72,8 @@ pub struct Board {
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Capabilities {
     #[serde(default)]
     pub wifi: bool,
@@ -97,6 +99,8 @@ pub struct Internet {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Pending {
     pub id: u32,
     pub seconds_left: u32,
@@ -168,9 +172,12 @@ pub struct Started {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/", rename = "RouterBackup"))]
 pub struct Backup {
     pub id: u32,
     /// Seconds since 1970, by the router's clock.
+    #[cfg_attr(feature = "bindings", ts(type = "number"))]
     pub at: i64,
     pub reason: String,
     #[serde(default)]
@@ -191,6 +198,8 @@ pub struct Noticed {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct HomeDevice {
     pub mac: String,
     #[serde(default)]
@@ -204,6 +213,7 @@ pub struct HomeDevice {
     pub online: bool,
     /// Whether the person has said "that one is mine".
     pub known: bool,
+    #[cfg_attr(feature = "bindings", ts(type = "number"))]
     pub first_seen: i64,
     pub private_address: bool,
     pub paused: bool,
@@ -213,6 +223,8 @@ pub struct HomeDevice {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Bedtime {
     /// `21:00`
     pub from: String,

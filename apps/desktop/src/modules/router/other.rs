@@ -80,6 +80,8 @@ fn remember<R: Runtime>(app: &AppHandle<R>, all: &[Opening]) -> Answer<()> {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Ports {
     /// The routers that open ports on request. Empty when none offers that.
     routers: Vec<Doors>,
@@ -87,6 +89,8 @@ pub struct Ports {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 struct Doors {
     address: IpAddr,
     name: String,

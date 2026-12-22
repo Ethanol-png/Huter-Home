@@ -70,6 +70,13 @@ impl Routers {
             .ok_or_else(|| Problem::new("none", "No router is connected to this PC yet."))
     }
 
+    /// The check for the overview. `None` when no router is connected to this
+    /// PC, or when that can't be read: people without one shouldn't hear about
+    /// it on every start.
+    pub fn check(&self) -> Option<Box<dyn Check>> {
+        Some(Box::new(RouterCheck(self.store().load().ok()??)))
+    }
+
     fn connect(&self) -> Answer<(Agent, Info)> {
         Ok(self.pairing()?.connect()?)
     }
@@ -168,6 +175,8 @@ fn why_refused(problems: &[hu_router::bundle::Problem]) -> String {
 /// What answers at an address.
 #[derive(Serialize)]
 #[serde(tag = "is", rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub enum Seen {
     /// OpenWrt without a password: new, ready to be set up.
     Fresh {
@@ -265,6 +274,8 @@ pub async fn router_set_up<R: Runtime>(
 /// The router as the screen shows it.
 #[derive(Serialize)]
 #[serde(tag = "at", rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub enum Router {
     /// None is connected to this PC.
     None {
@@ -280,6 +291,8 @@ pub enum Router {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Here {
     model: String,
     version: String,
@@ -301,6 +314,8 @@ pub struct Here {
 
 /// A weak spot, with its words.
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Weak {
     id: String,
     status: Status,
@@ -493,24 +508,12 @@ pub async fn router_forget<R: Runtime>(app: AppHandle<R>) -> Answer<Router> {
     .await
 }
 
-/// The router's line on the overview. Only added when one is connected.
-pub struct RouterCheck(Arc<dyn Store>);
+/// The router's line on the overview.
+struct RouterCheck(Pairing);
 
 impl RouterCheck {
-    /// `None` when no router is connected to this PC, or when that can't be
-    /// read: people without one shouldn't hear about it on every start.
-    pub fn for_this_pc() -> Option<Self> {
-        let store = OsStore;
-        store.load().ok().flatten().map(|_| Self(Arc::new(store)))
-    }
-
-    pub fn with(store: impl Store + 'static) -> Self {
-        Self(Arc::new(store))
-    }
-
-    fn look(&self) -> Option<Vec<Noticed>> {
-        let (agent, _) = self.0.load().ok()??.connect().ok()?;
-        agent.audit().ok()
+    fn look(&self) -> Result<Vec<Noticed>, AgentError> {
+        self.0.connect()?.0.audit()
     }
 }
 
@@ -531,8 +534,8 @@ impl Check for RouterCheck {
         let finding = |status, text| {
             hu_core::Finding::new(self.id(), self.module(), self.area(), status, text)
         };
-        let Some(mut found) = self.look() else {
-            return finding(Status::Unknown, TextRef::new("router.settings.away"));
+        let Ok(mut found) = self.look() else {
+            return finding(Status::Unknown, TextRef::new("router.settings.unknown"));
         };
         found.retain(|f| status(f) >= Status::Attention);
         found.sort_by_key(|f| std::cmp::Reverse(status(f)));
@@ -552,6 +555,16 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    fn nobody() -> Pairing {
+        let text = json!({
+            "address": "127.0.0.1:9",
+            "fingerprint": "00".repeat(32),
+            "username": "pc-1",
+            "secret": "not a real secret",
+        });
+        Pairing::from_secret_text(&text.to_string()).unwrap()
+    }
 
     fn noticed(value: serde_json::Value) -> Noticed {
         serde_json::from_value(value).unwrap()
@@ -603,9 +616,16 @@ mod tests {
 
     #[test]
     fn the_overview_says_unknown_when_there_is_no_answer() {
-        let finding = RouterCheck::with(MemoryStore::default()).run();
+        assert!(Routers::default().check().is_none_or(|c| c.id() == "router.settings"));
+
+        let routers = Routers::default();
+        let store = MemoryStore::default();
+        // Nothing listens on this port.
+        store.save(&nobody()).unwrap();
+        routers.remember_in(store);
+        let finding = routers.check().unwrap().run();
         assert_eq!(finding.status, Status::Unknown);
-        assert_eq!(finding.text.id, "router.settings.away");
+        assert_eq!(finding.text.id, "router.settings.unknown");
     }
 
     #[test]

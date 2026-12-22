@@ -47,6 +47,8 @@ impl From<u32> for UpnpError {
 
 /// One port that leads from the internet to a device at home.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Opening {
     /// The port on the internet side.
     pub port: u16,

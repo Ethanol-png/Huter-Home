@@ -106,10 +106,9 @@ title = "Your router has weak spots"
 label = "Router"
 short = "{count} to look at"
 means = "First of all: {first}"
-will_do = "Show them on the Router page, each with what can be done."
-button = "Show them"
+will_do = "See them on the Router page, each with what can be done."
 
-["router.settings.away"]
+["router.settings.unknown"]
 title = "Hüter can't reach your router"
 label = "Router"
 short = "Not reachable"

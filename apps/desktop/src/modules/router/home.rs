@@ -27,6 +27,11 @@ fn devices<R: Runtime>(app: &AppHandle<R>) -> Answer<Vec<HomeDevice>> {
 /// What to change about one device. Everything left out stays.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "bindings",
+    ts(export, export_to = "router/", rename = "DeviceChange", optional_fields)
+)]
 pub struct Wanted {
     mac: String,
     name: Option<String>,
@@ -37,6 +42,8 @@ pub struct Wanted {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 enum Night {
     Set(Bedtime),
     Off,
@@ -64,6 +71,8 @@ pub async fn router_device_change<R: Runtime>(
 
 /// The home VPN, without its keys.
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Vpn {
     /// Whether the router can do it, and can be reached from outside.
     can: VpnState,
@@ -72,6 +81,8 @@ pub struct Vpn {
 
 #[derive(Serialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 enum VpnState {
     Ready,
     /// The router has no WireGuard.
@@ -82,6 +93,8 @@ enum VpnState {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 struct VpnDevice {
     name: String,
     address: Ipv4Addr,
@@ -124,6 +137,8 @@ pub(super) struct NewDevice {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/", rename = "VpnAdded"))]
 pub struct Added {
     /// Contains the device's private key. The screen shows it once.
     qr_svg: String,

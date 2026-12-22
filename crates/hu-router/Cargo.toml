@@ -9,6 +9,10 @@ repository.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[features]
+# Generates the TypeScript types the screens use.
+bindings = ["dep:ts-rs"]
+
 [dependencies]
 hu-core.workspace = true
 hu-crypto = { path = "../hu-crypto" }
@@ -26,6 +30,7 @@ reqwest = { version = "0.13.5", default-features = false, features = ["blocking"
 roxmltree = "0.21.3"
 rustls = { version = "0.23.49", default-features = false, features = ["std", "tls12", "aws_lc_rs"] }
 sha2 = "0.11.3"
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
 zeroize = { version = "1.9.2", features = ["serde"] }
 
 [dev-dependencies]

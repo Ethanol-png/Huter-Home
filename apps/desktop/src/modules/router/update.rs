@@ -71,6 +71,8 @@ fn folder<R: Runtime>(app: &AppHandle<R>, name: &str) -> Answer<PathBuf> {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Versions {
     now: String,
     newest: String,
@@ -107,6 +109,8 @@ pub(super) struct Prepared {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/", rename = "UpdateReady"))]
 pub struct Ready {
     version: String,
     model: String,
@@ -155,6 +159,8 @@ pub async fn router_firmware_prepare<R: Runtime>(
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/", rename = "UpdateStep"))]
 pub enum Now {
     SavingBackup,
     Sending,
@@ -164,6 +170,8 @@ pub enum Now {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct Updated {
     /// Whether Hüter's package put itself back.
     agent_is_back: bool,
@@ -213,6 +221,8 @@ pub async fn router_firmware_install<R: Runtime>(
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
 pub struct FirstImage {
     model: String,
     version: String,

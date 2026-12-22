@@ -5,6 +5,8 @@ use serde::Serialize;
 
 /// What went wrong: a fixed code for the screen and a sentence for people.
 #[derive(Debug, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export))]
 pub struct Problem {
     pub code: &'static str,
     pub text: String,
