@@ -14,11 +14,12 @@
 
   let error = $state<string | null>(null);
 
-  /** Findings about cleaning are dealt with in the app itself. */
-  const parts: Record<string, { part: string; label: string } | undefined> = {
-    'clean.startup': { part: 'startup', label: 'See startup items' },
-    'clean.free-space': { part: 'junk', label: 'Make room' },
-    'clean.speed': { part: 'speed', label: 'See the speed test' },
+  /** Findings that are dealt with in the app itself. */
+  const parts: Record<string, { page: 'clean' | 'router'; part: string; label: string } | undefined> = {
+    'clean.startup': { page: 'clean', part: 'startup', label: 'See startup items' },
+    'clean.free-space': { page: 'clean', part: 'junk', label: 'Make room' },
+    'clean.speed': { page: 'clean', part: 'speed', label: 'See the speed test' },
+    'router.settings': { page: 'router', part: '', label: 'See your router' },
   };
   const inside = $derived(finding.words.will_do ? parts[finding.id] : undefined);
 
@@ -34,7 +35,7 @@
 </script>
 
 {#snippet actions()}
-  {#if inside}<a href={href('clean', inside.part)}>{inside.label}</a>{/if}
+  {#if inside}<a href={href(inside.page, inside.part)}>{inside.label}</a>{/if}
   {#if finding.words.button}<Button onclick={open}>{finding.words.button}</Button>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
 {/snippet}

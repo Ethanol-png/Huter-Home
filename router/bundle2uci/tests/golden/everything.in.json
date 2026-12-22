@@ -1,0 +1,148 @@
+{
+  "facts": {
+    "lan": "192.168.1.1/24",
+    "ports": [
+      "lan1",
+      "lan2",
+      "lan3",
+      "lan4"
+    ],
+    "home_ports": [
+      "lan1",
+      "lan2",
+      "lan3",
+      "lan4"
+    ],
+    "our_ports": [],
+    "radios": [
+      {
+        "name": "radio0",
+        "band": "2g"
+      },
+      {
+        "name": "radio1",
+        "band": "5g"
+      }
+    ],
+    "other_wifi": [
+      "default_radio0",
+      "default_radio1"
+    ],
+    "timezones": {
+      "Europe/Berlin": "CET-1CEST,M3.5.0,M10.5.0/3"
+    },
+    "sections": {
+      "system": "cfg01e48a",
+      "dnsmasq": "cfg01411c",
+      "bridge": "cfg030f15",
+      "dropbear": [
+        "main"
+      ]
+    },
+    "our_blocks": [],
+    "dns_address": [
+      "/my.own.example/192.168.1.9"
+    ],
+    "dns_hosts": [],
+    "open_doors": [
+      {
+        "kind": "zone",
+        "section": "cfg03dc81",
+        "name": "wan"
+      }
+    ],
+    "ssh_keys": 0,
+    "vpn_private_key": "(made on the router)",
+    "capabilities": {
+      "wireguard": true,
+      "encrypted_dns": true,
+      "upnp": true
+    }
+  },
+  "bundle": {
+    "format": "hueter-router-bundle",
+    "version": 1,
+    "router": {
+      "hostname": "home-1",
+      "timezone": "Europe/Berlin"
+    },
+    "wifi": {
+      "country": "DE",
+      "main": {
+        "name": "Home",
+        "password": "a long password"
+      },
+      "guest": {
+        "name": "Guests",
+        "password": "a long password",
+        "security": "wpa3"
+      }
+    },
+    "networks": {
+      "lan": {
+        "address": "192.168.1.1/24"
+      },
+      "guest": {
+        "address": "192.168.50.1/24",
+        "ports": [
+          "lan4"
+        ]
+      },
+      "smart": {
+        "address": "10.20.0.1/16"
+      }
+    },
+    "dns": {
+      "provider": "quad9",
+      "encrypted": true,
+      "force": true,
+      "safe_search": true,
+      "block": [
+        "ads.example.com",
+        "xn--mnchen-3ya.de"
+      ]
+    },
+    "firewall": {
+      "forwards": [
+        {
+          "name": "Game",
+          "proto": "tcp",
+          "port": 27015,
+          "to": "192.168.1.20",
+          "to_port": 27015
+        },
+        {
+          "name": "Game",
+          "proto": "tcpudp",
+          "port": 27016,
+          "to": "192.168.1.254",
+          "to_port": 27015
+        }
+      ]
+    },
+    "vpn": {
+      "address": "10.90.0.1/24",
+      "port": 51820,
+      "peers": [
+        {
+          "name": "Phone",
+          "public_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "preshared_key": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=",
+          "address": "10.90.0.2"
+        },
+        {
+          "name": "Phone",
+          "public_key": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=",
+          "preshared_key": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA=",
+          "address": "10.90.0.3"
+        }
+      ]
+    },
+    "security": {
+      "https_only": true,
+      "ssh": "off",
+      "upnp": false,
+      "close_open_doors": true
+    }
+  }
+}

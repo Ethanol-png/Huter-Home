@@ -8,6 +8,7 @@ pub mod drive;
 pub mod files;
 pub mod overview;
 pub mod protect;
+pub mod router;
 pub mod speed;
 pub mod startup;
 pub mod this_pc;

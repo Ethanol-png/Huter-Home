@@ -1,0 +1,41 @@
+[package]
+name = "hu-router"
+description = "Talks to OpenWrt routers: settings with a way back, verified firmware updates, home VPN"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Generates the TypeScript types the screens use.
+bindings = ["dep:ts-rs"]
+
+[dependencies]
+hu-core.workspace = true
+hu-crypto = { path = "../hu-crypto" }
+hu-update = { path = "../hu-update" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+base64 = "0.23.1"
+crc32fast = "1.5.6"
+flate2 = "1.1.11"
+qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "multipart", "rustls"] }
+roxmltree = "0.21.3"
+rustls = { version = "0.23.49", default-features = false, features = ["std", "tls12", "aws_lc_rs"] }
+sha2 = "0.11.3"
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
+zeroize = { version = "1.9.2", features = ["serde"] }
+
+[dev-dependencies]
+rcgen = { version = "0.14.9", default-features = false, features = ["aws_lc_rs"] }
+tempfile = "3.27.0"
+
+[lints]
+workspace = true
