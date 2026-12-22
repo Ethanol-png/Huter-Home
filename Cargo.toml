@@ -48,7 +48,15 @@ strip = "symbols"
 # without optimisation. Add a crate here when something starts to use it; Cargo
 # warns about names that match nothing.
 [profile.dev.package]
+aes.opt-level = 2
+argon2.opt-level = 2
+blake2.opt-level = 2
 chacha20.opt-level = 2
+keccak.opt-level = 2
 minisign.opt-level = 2
 minisign-verify.opt-level = 2
+ml-kem.opt-level = 2
+poly1305.opt-level = 2
+polyval.opt-level = 2
+scrypt.opt-level = 2
 sha2.opt-level = 2
