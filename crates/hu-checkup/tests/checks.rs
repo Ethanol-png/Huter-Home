@@ -346,6 +346,13 @@ fn privacy() {
     let key = r"Software\Microsoft\Clipboard";
     expect(Fake::default(), id, Good, "off");
     expect(Fake::default().set(User, key, "EnableCloudClipboard", 1u32), id, Attention, "on");
+
+    let id = "checkup.activity-history";
+    let key = r"SOFTWARE\Policies\Microsoft\Windows\System";
+    expect(Fake::default(), id, Info, "not-set");
+    expect(Fake::default().set(Pc, key, "UploadUserActivities", 0u32), id, Info, "not-set");
+    expect(Fake::default().set(Pc, key, "EnableActivityFeed", 0u32), id, Good, "off");
+    expect(Fake::default().set(Pc, key, "PublishUserActivities", 0u32), id, Good, "off");
 }
 
 #[test]

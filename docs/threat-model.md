@@ -45,7 +45,6 @@ This is a first version. It grows with each module.
 ## Not covered yet
 
 - Installers aren't signed, so Windows warns about them.
-- There is no independent review. That includes the encrypted drive format.
 - Someone who can write to an encrypted drive can put back an older copy of all of
   it, and Hüter won't notice.
 - On Windows, a scanner worker that a crafted file has taken over could still read

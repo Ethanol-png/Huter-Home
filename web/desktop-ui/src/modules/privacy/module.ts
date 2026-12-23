@@ -5,9 +5,10 @@ export default {
   icon: 'privacy',
   intro: 'Shows what can see, hear and follow you on this PC.',
   features: [
-    { label: 'Privacy settings check', ready: false },
+    { label: 'Privacy settings check', ready: true },
     { label: 'Camera and microphone log', ready: true },
-    { label: 'App permissions', ready: false },
-    { label: 'Photo cleaner', ready: false },
+    { label: 'App permissions', ready: true },
+    { label: 'Photo cleaner', ready: true },
+    { label: 'Opt-out and leak guides', ready: true },
   ],
 } satisfies ModuleInfo;

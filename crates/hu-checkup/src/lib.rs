@@ -9,6 +9,7 @@ mod boot;
 mod browsers;
 mod firewall;
 mod hardening;
+mod permissions;
 mod privacy;
 mod remote;
 mod settings_page;
@@ -23,6 +24,7 @@ use hu_sysinfo::Probe;
 use hu_sysinfo::probe::Read;
 
 pub use browsers::Browsers;
+pub use permissions::{Allowed, AppUse, Permission, Switch, overview as app_permissions};
 pub use settings_page::settings_page;
 
 /// What a check saw.
@@ -130,6 +132,7 @@ const CHECKS: &[(&str, Module, Area, Look)] = {
         ("checkup.advertising-id", Privacy, PrivacyArea, privacy::advertising_id),
         ("checkup.diagnostic-data", Privacy, PrivacyArea, privacy::diagnostic_data),
         ("checkup.clipboard-sync", Privacy, PrivacyArea, privacy::clipboard_sync),
+        ("checkup.activity-history", Privacy, PrivacyArea, privacy::activity_history),
         ("checkup.app-permissions", Privacy, PrivacyArea, privacy::app_permissions),
     ]
 };

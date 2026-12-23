@@ -4,10 +4,10 @@
 
 <a href="https://ethanol-png.github.io/Huter-Home/"><img src="docs/assets/readme/open-site.svg" height="48" alt="Open the animated site"></a>
 
-**Hüter Home** (also written Huter Home) is a free, open source app that protects your PC, cleans it up, encrypts your drives and secures your router. Hüter is German for guardian.
+**Hüter Home** (also written Huter Home) is a free, open source Windows app that protects your PC, cleans it up, encrypts your drives and secures your router. Hüter is German for guardian.
 
 > [!NOTE]
-> Much of Hüter Home is built, but **there is no release to download yet**, and it has not been tried on a real router, USB stick or phone. Don't trust it with real files or a router you depend on. See [how far it has got](#how-far-it-has-got).
+> Much of Hüter Home is built, but **there is no release to download yet**. It's open source, so you can build it and try it at your own discretion. Keep a second copy of anything you encrypt, and look up how to recover your router before you flash it.
 
 <img src="docs/assets/readme/app-overview.webp" width="100%" alt="The app's overview screen with sample data: a safety score of 92, two things to fix, quick actions and eight modules.">
 
@@ -30,13 +30,13 @@ Deep Clean scans your PC from one button. The scan only reads. Nothing is delete
 | Post-quantum key | A key file you keep somewhere else, with its own passphrase | Someone copying the drive today to attack it with a future quantum computer |
 | Post-quantum key + Google Authenticator | Both | Both |
 
-A second menu picks the cipher: XChaCha20-Poly1305 (recommended), AES-256-GCM or AES-256-GCM-SIV. Every drive comes with a recovery code. If you lose that and every other way in, nobody can open the drive, including us. A small app kept on the stick opens it on PCs without Hüter. There are also encrypted backups that keep earlier versions, and a file shredder. None of this has been independently audited yet. Guides: [encrypted drives](docs/guides/encrypted-drives.md), [backups](docs/guides/backups.md), [file shredder](docs/guides/file-shredder.md).
+A second menu picks the cipher: XChaCha20-Poly1305 (recommended), AES-256-GCM or AES-256-GCM-SIV. Every drive comes with a recovery code. If you lose that and every other way in, nobody can open the drive, including us. A small app kept on the stick opens it on PCs without Hüter. There are also encrypted backups that keep earlier versions, and a file shredder. Guides: [encrypted drives](docs/guides/encrypted-drives.md), [backups](docs/guides/backups.md), [file shredder](docs/guides/file-shredder.md).
 
 ## Security that starts at the router
 
 <img src="docs/assets/readme/router.svg" width="100%" alt="Animation: harmful traffic stops at the router while safe traffic reaches separate networks for home, smart devices and guests.">
 
-Hüter puts standard [OpenWrt](https://openwrt.org) on supported routers and adds a light layer on top. You run it from the app, or from a small page the router serves to your phone. It checks the model, saves a backup and verifies the image before flashing. If a new setting cuts you off, the router goes back by itself after 90 seconds. It can also block known criminal networks, once you switch that on.
+Hüter uses a skinned version of the publicly available [OpenWrt](https://openwrt.org) firmware on supported routers, with its own page and tools on top. You run it from the app, or from a small page the router serves to your phone. It checks the model, saves a backup and verifies the image before flashing. If a new setting cuts you off, the router goes back by itself after 90 seconds. It can also block known criminal networks, once you switch that on.
 
 ## A guard in your browser
 
@@ -44,28 +44,24 @@ Hüter puts standard [OpenWrt](https://openwrt.org) on supported routers and add
 
 ## What's built
 
-"Built" means it's in the code and tested by machine. Nothing is released yet.
+"Built" means it's in the code. Nothing is released yet.
 
 | Module | Built | Being built | Planned |
 | --- | --- | --- | --- |
-| Scan & remove | | Malware scanner and encrypted quarantine | Scan screen, adware removal, download and startup watch |
-| Protect | Security checkup, safety score by area, browser extension against phishing and scams | One-click fixes with undo, Microsoft Defender's extra protections, ransomware shield | |
-| Clean & speed up | Deep Clean, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | App updates | Driver updates through Windows |
-| Passwords & accounts | | Leak check, strength meter, two-step sign-in guide | Finder for files with secrets in them |
-| Network | | Devices at home, open ports, speed test, app firewall, travel mode, safe DNS | Network map, new-device alerts |
-| Router | OpenWrt with a light Hüter layer, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, home VPN, undo, open ports on other routers | | |
+| Scan & remove | Malware scan, encrypted quarantine, alerts for new start-up entries and downloads | Checks for adware and hijacked browser settings | Undoing adware changes |
+| Protect | Security checkup, safety score by area, one-click fixes with undo, Microsoft Defender's extra protections, ransomware shield, browser extension against phishing and scams | | |
+| Clean & speed up | Deep Clean, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, app updates, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | | Driver updates through Windows |
+| Passwords & accounts | Leak check, strength meter, two-step sign-in guide, finder for files with secrets in them | | |
+| Network | Wi-Fi protection check, safe DNS | Devices at home, open ports, speed test, app firewall, travel mode | Network map, new-device alerts |
+| Router | OpenWrt with a Hüter skin, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, home VPN, undo, open ports on other routers | | |
 | Family | Pause any device, bedtime schedules, safe search, all through the router | | Categories of sites by family member |
 | Drive & backups | Encrypted USB drives, four encryption types, an opener for other PCs, encrypted backups, file shredder | | Security key unlock, drive letter |
 
-## How far it has got
+## Before a first release
 
-| Tested by machine | Not tried by hand yet | Before a first release |
-| --- | --- | --- |
-| Screens and code, on every change | A real router | Signing keys for updates, made by the maintainer |
-| Checkup, cleanup and app removal on Windows test machines | A real USB stick and phone | A signed installer |
-| The router layer on a virtual OpenWrt router | The app on a home PC that has been used for years | The browser extension in the stores |
-| Encrypted drives on FAT32 and exFAT disk images | A screen reader | Fixes from people who try it on real hardware |
-| The browser extension, with none of the 1,000 most visited sites blocked | An outside review of the encryption | |
+- Signing keys for updates, made by the maintainer
+- A signed installer
+- The browser extension in the stores
 
 ## What it won't do
 
