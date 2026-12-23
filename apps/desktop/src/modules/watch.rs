@@ -9,11 +9,14 @@ use std::time::{Duration, SystemTime};
 
 use hu_cleaner::Locations;
 use hu_core::{Catalog, TextRef};
+use hu_fix::Look as _;
+use hu_ipc::Client;
 use hu_scan::Scanner;
 use hu_scan::allow::AllowList;
 use hu_scan::bundle::Bundle;
 use hu_scan::pool::WorkerSetup;
 use hu_watch::downloads::Downloads;
+use hu_watch::service::{Attempt, FailedSignIns};
 use hu_watch::{Event, Journal, Judge, Level, Memory, Watcher, look, signature};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime, State};
@@ -99,7 +102,15 @@ fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
             continue;
         }
         // Looking takes a moment, so the screen isn't kept waiting for it.
-        let seen = look(&*probe, hu_sysinfo::startup::list_this_pc);
+        let mut seen = look(&*probe, hu_sysinfo::startup::list_this_pc);
+        // Only an administrator may read that log, so the service reads it.
+        // Without the service it stays unread.
+        if seen.failed_sign_ins.is_err()
+            && let Ok(attempts) =
+                Client.look::<Vec<Attempt>>(FailedSignIns::NAME, serde_json::Value::Null)
+        {
+            seen.failed_sign_ins = Ok(attempts.iter().filter_map(Attempt::sign_in).collect());
+        }
         let harmful = downloads.as_mut().map(harmful_downloads).unwrap_or_default();
         let now = OffsetDateTime::now_utc();
         let mut events = Vec::new();

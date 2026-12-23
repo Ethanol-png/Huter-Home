@@ -15,6 +15,7 @@ bindings = ["dep:ts-rs"]
 
 [dependencies]
 hu-core.workspace = true
+hu-fix.workspace = true
 hu-scan = { path = "../hu-scan" }
 hu-sysinfo = { path = "../hu-sysinfo" }
 serde.workspace = true

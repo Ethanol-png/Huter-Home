@@ -4399,6 +4399,7 @@ name = "hu-watch"
 version = "0.1.0"
 dependencies = [
  "hu-core",
+ "hu-fix",
  "hu-scan",
  "hu-sysinfo",
  "serde",
@@ -4443,6 +4444,8 @@ dependencies = [
  "hu-hijack",
  "hu-ipc",
  "hu-settings",
+ "hu-sysinfo",
+ "hu-watch",
  "tokio",
  "windows 0.62.2",
  "windows-service",
