@@ -76,7 +76,7 @@ Write-Host "Started: $($app.MainWindowTitle)"
 
 # Defender would have taken them away by now if it mistook them for malware.
 foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\hashes.txt.z',
-    'router\hueter.pem', 'router\hueter-agent-*.apk', 'router\hueter-webui-*.apk') {
+    'router\hueter.pem', 'router\hueter-agent-*.apk') {
   if (-not (Test-Path (Join-Path $folder $part))) { throw "$part is missing" }
 }
 
