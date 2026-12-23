@@ -8,6 +8,7 @@
 
   const report = $derived(deep.report);
   const wayBack = $derived((report?.batches.length ?? 0) + (report?.changes.length ?? 0) > 0);
+  const quarantined = $derived(report?.rows.some((row) => row.step === 'threats' && row.count > 0) ?? false);
 </script>
 
 {#if report}
@@ -61,6 +62,13 @@
           </li>
         {/each}
       </ul>
+    {/if}
+
+    {#if quarantined}
+      <p>
+        Quarantined files stay there, also with “Undo all”. You can bring one back from
+        <a href={href('scan')}>Scan &amp; remove</a>.
+      </p>
     {/if}
 
     {#if report.left_alone > 0}

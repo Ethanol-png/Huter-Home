@@ -7,6 +7,7 @@ mod junk;
 mod recycle_bin;
 mod startup;
 mod system_updates;
+mod threats;
 mod updates;
 
 pub use chores::{Chore, Chores, Ran};
@@ -15,4 +16,5 @@ pub use junk::Junk;
 pub use recycle_bin::{Bin, Emptying, ThisBin};
 pub use startup::Startups;
 pub use system_updates::{Installed, SystemUpdate, SystemUpdates};
+pub use threats::{Sort, Threat, Threats};
 pub use updates::{AppUpdates, Pending};

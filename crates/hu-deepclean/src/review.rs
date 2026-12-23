@@ -15,6 +15,8 @@ use time::OffsetDateTime;
 pub enum StepId {
     /// First, so that Windows' settings can be taken back to before the rest.
     RestorePoint,
+    /// A quick look for malware, before anything else is moved or deleted.
+    Threats,
     /// What the checks found that Hüter can put right. Settings come before
     /// anything is deleted.
     Fixes,
@@ -41,8 +43,9 @@ pub enum StepId {
 }
 
 impl StepId {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::RestorePoint,
+        Self::Threats,
         Self::Fixes,
         Self::Startup,
         Self::Junk,

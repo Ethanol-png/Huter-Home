@@ -10,14 +10,15 @@ use hu_cleaner::junk::Line;
 use hu_cleaner::{BatchId, rules};
 use hu_core::{Catalog, Finding, Overview, PlainWords};
 use hu_deepclean::steps::{
-    AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Ran, Startups,
-    SystemUpdate, SystemUpdates, ThisBin,
+    AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Ran, Sort, Startups,
+    SystemUpdate, SystemUpdates, ThisBin, Threat, Threats,
 };
 use hu_deepclean::{
     Choice, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step, StepId, Switches,
 };
 use hu_ipc::Client;
 use hu_maintenance::{FileCheck, RECENT_SECONDS};
+use hu_scan::{Kind, Report as ScanReport};
 use hu_sysinfo::list_file::ListFile;
 use hu_sysinfo::startup::list_this_pc;
 use hu_windows_update::{Candidate, Hold, Outcome, WhichUpdate, left_to_windows};
@@ -93,6 +94,9 @@ pub struct DeepFound {
     pub updates_held: Option<UpdatesHeld>,
     /// Updates that only Windows Update can install.
     pub updates_left: Vec<String>,
+    /// Files the malware scan couldn't check.
+    #[cfg_attr(feature = "bindings", ts(type = "number"))]
+    pub not_checked: u64,
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -290,6 +294,7 @@ fn engine(
     catalog: &Arc<Catalog>,
     upkeep: &Upkeep,
     offers: &Offers,
+    scanned: &Scanned,
 ) -> Result<Engine, String> {
     let Cleaner { locations, guard, holding } = Cleaner::of_this_pc()?;
     let [junk, browser_data] =
@@ -314,6 +319,7 @@ fn engine(
         }),
     );
     let mut steps: Vec<Box<dyn Step>> = vec![
+        Box::new(threats(scanned)),
         Box::new(repairs),
         Box::new(app_updates(catalog)),
         Box::new(system_updates(StepId::WindowsUpdates, offers, catalog)),
@@ -422,6 +428,44 @@ fn system_update(found: &Candidate) -> Option<SystemUpdate> {
     })
 }
 
+/// What the last scan of a Deep Clean saw.
+type Scanned = Arc<Mutex<Option<ScanReport>>>;
+
+fn threat(file: &hu_scan::Found) -> Threat {
+    let sort = match file.kind() {
+        _ if file.probably_mistaken => Sort::ProbablyMistaken,
+        Kind::Malware => Sort::Malware,
+        Kind::Unwanted => Sort::Unwanted,
+        Kind::Test => Sort::Test,
+    };
+    // The most serious of the rules that flagged it.
+    let rule = file
+        .detections
+        .iter()
+        .max_by_key(|detection| detection.kind)
+        .map_or_else(String::new, |detection| detection.rule.clone());
+    Threat { id: file.id, path: hu_scan::report::path_text(&file.path), rule, sort }
+}
+
+/// The quick malware scan, and the way to quarantine for what it flags.
+fn threats(scanned: &Scanned) -> Threats {
+    let (seen, moving) = (Arc::clone(scanned), Arc::clone(scanned));
+    Threats::new(
+        Box::new(move |stop, progress| {
+            let report = super::scan::quick_scan(stop, &|now| progress(now.checked))?;
+            let found = report.found.iter().map(threat).collect();
+            *seen.lock().unwrap_or_else(PoisonError::into_inner) = Some(report);
+            Ok(found)
+        }),
+        Box::new(move |id| {
+            let scanned = moving.lock().unwrap_or_else(PoisonError::into_inner);
+            let report = scanned.as_ref().ok_or("Scan again first.")?;
+            let file = report.found.iter().find(|file| file.id == id).ok_or("Scan again first.")?;
+            super::scan::quarantine_found(file)
+        }),
+    )
+}
+
 /// The apps with a newer version, and how to install one.
 fn app_updates(catalog: &Arc<Catalog>) -> AppUpdates {
     let (listing, installing) = (Arc::clone(catalog), Arc::clone(catalog));
@@ -474,7 +518,9 @@ pub async fn deep_find(
         let findings = Arc::default();
         let seen = upkeep(&catalog);
         let offered = offers(&seen, &catalog);
-        let mut engine = engine(checks, Arc::clone(&findings), &catalog, &seen, &offered)?;
+        let scanned = Scanned::default();
+        let mut engine =
+            engine(checks, Arc::clone(&findings), &catalog, &seen, &offered, &scanned)?;
         let saved = saved_file().and_then(|file| file.read().ok()?.pop());
         let review = engine.find(&deep.0.switches, saved.as_ref(), &|now| {
             send(&progress, now.clone());
@@ -491,6 +537,11 @@ pub async fn deep_find(
             restart_pending: seen().is_ok_and(|state| state.restart_pending),
             updates_held: offered().ok().and_then(|found| found.held),
             updates_left: offered().map(|found| found.left).unwrap_or_default(),
+            not_checked: scanned
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .as_ref()
+                .map_or(0, |report| report.not_checked_total),
         };
         *deep.scan() = Some(Scan { engine, review, findings, catalog });
         Ok(found)
