@@ -27,6 +27,16 @@ pub fn speed_history() -> Option<History> {
     Some(History::new(data()?.join("speed-tests.json")))
 }
 
+/// What the network screen remembers.
+pub fn network(file: &str) -> Option<PathBuf> {
+    Some(data()?.join("network").join(file))
+}
+
+/// The devices of the last look around the home.
+pub fn devices() -> Option<PathBuf> {
+    network("devices.json")
+}
+
 /// How the drives were on earlier days.
 pub fn drive_history() -> Option<card::History> {
     Some(card::History::new(data()?.join("drives.json")))

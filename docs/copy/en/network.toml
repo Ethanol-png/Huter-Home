@@ -1,0 +1,47 @@
+["network.devices.unknown"]
+title = "The network couldn't be read"
+label = "Devices at home"
+short = "Not checked"
+means = "This PC may be offline, or the saved list of devices couldn't be opened. So Hüter can't say whether anything new joined."
+
+["network.devices.not-looked"]
+title = "Hüter hasn't looked at your network yet"
+label = "Devices at home"
+short = "Not looked yet"
+means = "Open Network and look for devices once. After that, Hüter can tell you when a new one joins."
+
+["network.devices.known"]
+title = "You know every device on your network"
+label = "Devices at home"
+short = "{count}, all known"
+means = "No device joined since you last looked through the list."
+
+["network.devices.new-one"]
+title = "A new device joined your network"
+label = "Devices at home"
+short = "1 new"
+means = "It may be a visitor, or something you just bought. If nobody at home knows it, change your Wi-Fi password."
+
+["network.devices.new"]
+title = "{count} new devices joined your network"
+label = "Devices at home"
+short = "{count} new"
+means = "They may belong to visitors, or be things you just bought. If nobody at home knows one, change your Wi-Fi password."
+
+["network.doors.unknown"]
+title = "Open doors couldn't be checked"
+label = "Open doors"
+short = "Not checked"
+means = "Hüter couldn't read which programs wait for connections, so it can't say whether that is safe."
+
+["network.doors.good"]
+title = "No unprotected doors on this PC"
+label = "Open doors"
+short = "None unprotected"
+means = "No program on this PC offers an old, unencrypted way in, such as Telnet."
+
+["network.doors.risky"]
+title = "A program lets others in without encryption"
+label = "Open doors"
+short = "Unprotected"
+means = "Somebody on the same network could read along or try to get in, unless Windows Firewall stops them. If you don't use this program, remove it or block it."

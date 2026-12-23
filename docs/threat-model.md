@@ -29,6 +29,8 @@ This is a first version. It grows with each module.
 | Open a stolen drive with its password | With an authenticator, the setup key is part of the lock and isn't on the drive. With a password alone, only the password's length helps. |
 | Guess a drive's password | Every guess costs 256 MiB of memory and about a second of processor time, and easy passwords are refused. |
 | Change an encrypted drive so that it harms the PC that opens it | Nothing is used before its check passes, limits stop a drive from asking for endless work, and names can't lead outside the folder the person picked. |
+| Use Hüter's firewall rules against another security program | Blocking always asks for an administrator, and Windows, Defender and Hüter itself can't be blocked. |
+| Trick the app with a device's name or answer | Names are cut, stripped of hidden characters and only ever shown as text. Answers have a size limit. |
 | Attack the scanner with a crafted file | Only `hu-scan-worker` looks inside files. It runs without the right to change anything or start programs, and its answers aren't trusted either. |
 | Get a harmless file quarantined | Quarantine takes only files the person picked, checks the fingerprint again, and can put them back. A rule that hits 20 files in one scan is doubted. |
 | Slip a bad rule into the threat data | Sources are pinned by commit, every bundle has to pass a scan of a clean Windows, and downloaded bundles need a signature. |
@@ -44,6 +46,7 @@ This is a first version. It grows with each module.
 
 ## Not covered yet
 
+- A new app's first connection isn't stopped, only noticed.
 - Installers aren't signed, so Windows warns about them.
 - Someone who can write to an encrypted drive can put back an older copy of all of
   it, and Hüter won't notice.

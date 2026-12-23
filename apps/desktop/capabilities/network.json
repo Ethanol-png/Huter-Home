@@ -1,0 +1,33 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "network",
+  "description": "What the network screen needs: looking around the home network, the speed test, and Hüter's own firewall rules and travel mode, which go through the service.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-network-devices",
+    "allow-network-change-device",
+    "allow-network-doors",
+    "allow-network-device-doors",
+    "allow-network-apps",
+    "allow-network-accept-app",
+    "allow-network-name-of",
+    "allow-network-dns",
+    "allow-network-internet",
+    "allow-network-wifi",
+    "allow-network-outages",
+    "allow-network-speeds",
+    "allow-network-test-speed",
+    "allow-network-stop-speed",
+    "allow-network-set-plan",
+    "allow-network-forget-speeds",
+    "allow-network-protection",
+    "allow-network-countries",
+    "allow-network-block",
+    "allow-network-unblock",
+    "allow-network-set-kind",
+    "allow-network-lock-down",
+    "allow-network-travel"
+  ]
+}
