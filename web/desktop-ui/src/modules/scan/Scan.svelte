@@ -8,6 +8,7 @@
   import Working from '../clean/Working.svelte';
   import Results from './Results.svelte';
   import { scan } from './store.svelte';
+  import Tiles from './Tiles.svelte';
 
   onMount(() => {
     if (!scan.scanning && !scan.report) void scan.load();
@@ -38,6 +39,10 @@
 
 {#if scan.error}<p role="alert">{scan.error}</p>{/if}
 <p role="status" class={{ empty: !scan.message }}>{scan.message ?? ''}</p>
+
+{#if scan.scanning || scan.report}
+  <Tiles settled={!scan.scanning} />
+{/if}
 
 {#if scan.scanning}
   <Working {detail} />

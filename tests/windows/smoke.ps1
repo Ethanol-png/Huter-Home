@@ -3,7 +3,7 @@
 # runner. -WithoutWebView2 first removes WebView2, so that the installer has to
 # put it there, as on a PC that never had it. -AppTest is the app's test program,
 # which makes a change and undoes it against the installed service.
-param([Parameter(Mandatory)] [string] $Setup, [switch] $WithoutWebView2, [string] $AppTest)
+param([Parameter(Mandatory)] [string] $Setup, [switch] $WithoutWebView2, [string] $AppTest, [int] $IdleMinutes)
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/imports.ps1"
@@ -140,6 +140,13 @@ foreach ($shortcut in "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Hu
 if (-not (Test-Path (Join-Path $folder 'huter-unlock.exe'))) { throw 'The app for USB drives is missing' }
 
 # The right-click menu starts the installed app. `*` is a real key name here.
+# The scanner's worker has no network.
+$offline = 'Hueter Home: no network for the scanner'
+$rule = Get-NetFirewallRule -DisplayName $offline -ErrorAction SilentlyContinue
+if (-not $rule -or $rule.Action -ne 'Block' -or $rule.Direction -ne 'Outbound') { throw "There is no firewall rule '$offline'" }
+$program = ($rule | Get-NetFirewallApplicationFilter).Program
+if ($program -ne (Join-Path $folder 'hu-scan-worker.exe')) { throw "The firewall rule is for $program" }
+
 $menus = 'HKLM:\SOFTWARE\Classes\*\shell\HueterScan', 'HKLM:\SOFTWARE\Classes\Directory\shell\HueterScan'
 foreach ($menu in $menus) {
   $command = (Get-ItemProperty -LiteralPath "$menu\command" -ErrorAction SilentlyContinue).'(default)'
@@ -154,19 +161,65 @@ if ($AppTest) {
   if ($LASTEXITCODE -or $result -notmatch ' 1 passed') { throw 'The app could not make a change and undo it' }
 }
 
+Add-Type -Namespace Hueter -Name Window -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+[DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+'@
+
+# The window is found by its title: the app also has a helper window, through
+# which a second start reaches it, and Windows may call that one the main window.
+$title = "H$([char]0x00FC)ter Home"
 $app = Start-Process $exe -PassThru
 $deadline = (Get-Date).AddSeconds(60)
 do {
   Start-Sleep -Milliseconds 500
   $app.Refresh()
   if ($app.HasExited) { throw "The app closed by itself with $($app.ExitCode)" }
-} until ($app.MainWindowHandle -ne 0 -or (Get-Date) -gt $deadline)
-if ($app.MainWindowHandle -eq 0) { throw 'No window appeared within a minute' }
+  $window = [Hueter.Window]::FindWindow([NullString]::Value, $title)
+  $owner = [uint32] 0
+  $null = [Hueter.Window]::GetWindowThreadProcessId($window, [ref] $owner)
+  $shown = $owner -eq $app.Id -and [Hueter.Window]::IsWindowVisible($window)
+} until ($shown -or (Get-Date) -gt $deadline)
+if (-not $shown) { throw 'No window appeared within a minute' }
 Start-Sleep -Seconds 5
 $app.Refresh()
 if ($app.HasExited) { throw "The app closed by itself with $($app.ExitCode)" }
-if (-not $app.Responding) { throw 'The window is not responding' }
-Write-Host "Started: $($app.MainWindowTitle)"
+if ([Hueter.Window]::IsHungAppWindow($window)) { throw 'The window is not responding' }
+Write-Host "Started: $title"
+
+# How much of the processor Hüter takes while nobody touches it: the app, the
+# processes it started, such as WebView2's, and the service.
+if ($IdleMinutes) {
+  Start-Sleep -Seconds 120
+  function Get-OurTimes {
+    $all = Get-CimInstance Win32_Process
+    $ours = @($app.Id) + @($all | Where-Object Name -eq 'hueterd.exe' | ForEach-Object ProcessId)
+    for ($at = 0; $at -lt $ours.Count; $at++) {
+      $ours += @($all | Where-Object ParentProcessId -eq $ours[$at] | ForEach-Object ProcessId)
+    }
+    $times = @{}
+    foreach ($process in $all | Where-Object ProcessId -in $ours) {
+      $times["$($process.ProcessId) $($process.Name)"] = ($process.KernelModeTime + $process.UserModeTime) / 1e7
+    }
+    $times
+  }
+  $first = Get-OurTimes
+  $start = Get-Date
+  Start-Sleep -Seconds ($IdleMinutes * 60)
+  $last = Get-OurTimes
+  $elapsed = ((Get-Date) - $start).TotalSeconds
+  $used = 0
+  foreach ($key in $last.Keys) {
+    $spent = $last[$key] - $first[$key]
+    $used += $spent
+    Write-Host ('{0}: {1:N2} s' -f $key, $spent)
+  }
+  $cores = [Environment]::ProcessorCount
+  Write-Host ('Idle: {0:N2} s of processor time in {1:N0} s on {2} cores, {3:P3} of the PC' -f $used, $elapsed, $cores, ($used / $elapsed / $cores))
+}
 
 # Defender would have taken them away by now if it mistook them for malware.
 foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\hashes.txt.z',
@@ -177,7 +230,7 @@ foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\
 $during = Get-DefenderState
 if ($during -ne $before) { throw "Defender changed while the app ran: $during" }
 
-$null = $app.CloseMainWindow()
+$null = [Hueter.Window]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) # WM_CLOSE
 if (-not $app.WaitForExit(15000)) { throw 'The app did not close' }
 
 # The uninstaller copies itself to a temporary folder and returns at once.
@@ -188,6 +241,7 @@ while ((Test-Path $exe) -or (Get-UninstallEntry)) {
   Start-Sleep -Milliseconds 500
 }
 if (Get-Service hueterd -ErrorAction SilentlyContinue) { throw 'The uninstaller left the service behind' }
+if (Get-NetFirewallRule -DisplayName $offline -ErrorAction SilentlyContinue) { throw 'The uninstaller left the firewall rule behind' }
 foreach ($menu in $menus) {
   if (Test-Path -LiteralPath $menu) { throw "The uninstaller left $menu behind" }
 }
