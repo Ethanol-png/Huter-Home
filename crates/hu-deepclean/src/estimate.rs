@@ -53,6 +53,7 @@ fn first_guess(step: StepId, phase: Phase, units: Option<u64>) -> f64 {
         (StepId::RestorePoint, Phase::Apply) => 60.0,
         (StepId::Windows, Phase::Apply) => 600.0,
         (StepId::WindowsFiles, Phase::Apply) => 900.0,
+        (StepId::Threats, Phase::Apply) => 2.0,
         (StepId::Drives, Phase::Apply) => 300.0,
         // A download and an install.
         (StepId::Updates, Phase::Apply) => 90.0,
@@ -63,6 +64,8 @@ fn first_guess(step: StepId, phase: Phase, units: Option<u64>) -> f64 {
     let fixed = match (step, phase) {
         (StepId::Junk | StepId::BrowserData, Phase::Find) => 30.0,
         (StepId::Health, _) | (StepId::Fixes, Phase::Find) => 20.0,
+        // A quick malware scan reads a lot of files.
+        (StepId::Threats, Phase::Find) => 180.0,
         // Asking Windows Update takes a while.
         (StepId::WindowsUpdates, Phase::Find) => 90.0,
         _ => 3.0,

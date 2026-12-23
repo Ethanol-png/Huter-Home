@@ -16,6 +16,11 @@
 
   const GROUPS: { id: Section; title: string; note: string }[] = [
     {
+      id: 'quarantine',
+      title: 'Threats',
+      note: 'Never ticked for you. A file in quarantine can’t run, and you can bring it back from Scan & remove.',
+    },
+    {
       id: 'updates',
       title: 'Updates',
       note: "Hüter can't undo an update, so apps are never ticked for you. Windows updates are ticked only where Windows would install them by itself, and drivers never are. A restore point, under Windows upkeep, is made before anything else.",
@@ -58,12 +63,13 @@
   }
 
   const summary = $derived.by(() => {
-    const { items, bytes, fixes, updates, startup, upkeep } = deep.chosen;
+    const { items, bytes, threats, fixes, updates, startup, upkeep } = deep.chosen;
     if (items === 0) return 'Nothing ticked';
     const parts = [];
     const some = (count: number, one: string, many: string) => {
       if (count > 0) parts.push(`${number(count)} ${count === 1 ? one : many}`);
     };
+    some(threats, 'file to quarantine', 'files to quarantine');
     some(fixes, 'fix', 'fixes');
     if (bytes > 0) parts.push(`${size(bytes)} to clear`);
     some(updates, 'update', 'updates');
@@ -97,6 +103,12 @@
     Only Windows Update can install {deep.found.updates_left.join(', ')}.
     <Button kind="quiet" onclick={openWindowsUpdate}>Open Windows Update</Button>
     {#if error}<span role="alert">{error}</span>{/if}
+  </p>
+{/if}
+{#if deep.found?.not_checked}
+  <p class="notice">
+    The malware scan couldn't check {number(deep.found.not_checked)}
+    {deep.found.not_checked === 1 ? 'file' : 'files'}. Scan &amp; remove lists them.
   </p>
 {/if}
 {#if deep.found?.saved_at}

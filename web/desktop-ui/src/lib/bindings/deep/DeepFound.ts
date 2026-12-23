@@ -28,4 +28,8 @@ updates_held: UpdatesHeld | null,
 /**
  * Updates that only Windows Update can install.
  */
-updates_left: Array<string>, };
+updates_left: Array<string>, 
+/**
+ * Files the malware scan couldn't check.
+ */
+not_checked: number, };

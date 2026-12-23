@@ -445,6 +445,19 @@ function deepItems(): DeepItemView[] {
     'Windows replaces damaged system files. It can take an hour.',
     false,
   );
+  const threat = deepItem(
+    'threat/C:\\Users\\Sam\\Downloads\\eicar.com.txt',
+    'threats',
+    'quarantine',
+    words(
+      'C:\\Users\\Sam\\Downloads\\eicar.com.txt',
+      'A harmless file made to test antivirus programs.',
+    ),
+    1,
+    0,
+  );
+  threat.fix = { ...threat.fix, id: 'scan.quarantine', risk: 'low', undo: 'full' };
+  threat.ticked = false;
   const needsYou = deepItem(
     'health/checkup.windows-update',
     'health',
@@ -454,11 +467,12 @@ function deepItems(): DeepItemView[] {
     0,
     { settings: 'checkup.windows-update' },
   );
-  return [restorePoint, firewall, startup, ...fromJunk, bin, components, fileCheck, player, security, preview, driver, needsYou];
+  return [threat, restorePoint, firewall, startup, ...fromJunk, bin, components, fileCheck, player, security, preview, driver, needsYou];
 }
 
 const ALL_STEPS: DeepStep[] = [
   'restore-point',
+  'threats',
   'fixes',
   'startup',
   'junk',
@@ -542,6 +556,7 @@ export const samplePc: PcApi = {
       restart_pending: false,
       updates_held: null,
       updates_left: ['a new version of Windows'],
+      not_checked: 3,
     };
   },
   deepFiles: async (key, from) => {

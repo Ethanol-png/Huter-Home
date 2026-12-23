@@ -41,6 +41,7 @@ class Deep {
   chosen = $derived.by(() => {
     let items = 0;
     let bytes = 0;
+    let threats = 0;
     let fixes = 0;
     let updates = 0;
     let startup = 0;
@@ -51,6 +52,7 @@ class Deep {
       const count = ticked ? item.count - differing.size : differing.size;
       if (count === 0) continue;
       items += 1;
+      if (item.step === 'threats') threats += 1;
       if (item.step === 'fixes') fixes += 1;
       if (UPDATES.includes(item.step)) updates += 1;
       if (item.step === 'startup') startup += 1;
@@ -63,7 +65,7 @@ class Deep {
       // What an update downloads is not space that gets freed.
       if (!DOWNLOADS.includes(item.step)) bytes += ticked ? item.bytes - apart : apart;
     }
-    return { items, bytes: Math.max(0, bytes), fixes, updates, startup, upkeep, forGood };
+    return { items, bytes: Math.max(0, bytes), threats, fixes, updates, startup, upkeep, forGood };
   });
 
   async load() {
