@@ -57,6 +57,7 @@ hu-deepclean = { path = "../../crates/hu-deepclean" }
 hu-defender.workspace = true
 hu-dns.workspace = true
 hu-fix.workspace = true
+hu-hijack = { path = "../../crates/hu-hijack" }
 hu-ipc.workspace = true
 hu-quarantine = { path = "../../crates/hu-quarantine" }
 hu-router = { path = "../../crates/hu-router" }

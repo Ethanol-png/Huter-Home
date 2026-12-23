@@ -206,7 +206,23 @@ test('a deep scan ticks only what is harmless', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: 'Cookies, Chrome' })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Empty the recycle bin' })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Stop Teams from starting with Windows' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Your firewall is off' })).toBeChecked();
+  // There is no way back from an app update, so it waits for a tick.
+  await expect(page.getByRole('checkbox', { name: 'Update VLC' })).not.toBeChecked();
   await expect(page.getByRole('region', { name: 'Needs you' }).getByRole('checkbox')).toHaveCount(0);
+});
+
+test('a deep clean fixes what was found and updates only the ticked apps', async ({ page }) => {
+  await deepScan(page);
+  await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('1 fix,');
+  await page.getByRole('checkbox', { name: 'Update VLC' }).check();
+  await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('1 app update');
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  const steps = page.getByRole('list', { name: 'Steps' });
+  await expect(steps).toContainText('1 fixed');
+  await expect(steps).toContainText('1 updated');
+  await page.getByRole('button', { name: 'Undo all' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'put back' })).toContainText('1 setting is as before.');
 });
 
 test('a deep clean does what was ticked and can undo it all', async ({ page }) => {

@@ -366,6 +366,26 @@ function deepItems(): DeepItemView[] {
     1,
     0,
   );
+  const firewall = deepItem(
+    'fix/checkup.firewall',
+    'fixes',
+    'settings',
+    { ...words('Your firewall is off', 'Other devices on the network can reach this PC.'), will_do: 'Hüter turns it on.' },
+    1,
+    0,
+  );
+  firewall.fix = { ...firewall.fix, id: 'firewall.turn-on', risk: 'low', undo: 'full' };
+  firewall.ticked = true;
+  const player = deepItem(
+    'update/VideoLAN.VLC',
+    'updates',
+    'updates',
+    words('Update VLC', 'From 3.0.20 to 3.0.21. Updates often close holes that attackers already use. Close the app first.'),
+    1,
+    0,
+  );
+  player.fix = { ...player.fix, id: 'app.update', risk: 'low', undo: 'none' };
+  player.ticked = false;
   const needsYou = deepItem(
     'health/checkup.windows-update',
     'health',
@@ -375,8 +395,10 @@ function deepItems(): DeepItemView[] {
     0,
     { settings: 'checkup.windows-update' },
   );
-  return [startup, ...fromJunk, bin, needsYou];
+  return [firewall, startup, ...fromJunk, bin, player, needsYou];
 }
+
+const ALL_STEPS: DeepStep[] = ['fixes', 'startup', 'junk', 'browser-data', 'recycle-bin', 'updates', 'health'];
 
 /** Plays through the steps, a little at a time. */
 async function deepRun(
@@ -434,7 +456,7 @@ export const samplePc: PcApi = {
       count: items.filter((i) => i.step === step).reduce((all, i) => all + i.count, 0),
       bytes: items.filter((i) => i.step === step).reduce((all, i) => all + i.bytes, 0),
     });
-    const rows = await deepRun(['startup', 'junk', 'browser-data', 'recycle-bin', 'health'], sum, report);
+    const rows = await deepRun([...ALL_STEPS], sum, report);
     // What can't be undone has to be ticked again.
     for (const item of items) {
       if (item.fix.undo !== 'none') item.ticked = deepSaved?.get(item.key) ?? item.ticked;
@@ -466,9 +488,7 @@ export const samplePc: PcApi = {
       count: chosen.filter((c) => c.item.step === step).reduce((all, c) => all + c.count, 0),
       bytes: Math.round(chosen.filter((c) => c.item.step === step).reduce((all, c) => all + c.bytes, 0)),
     });
-    const steps = (['startup', 'junk', 'browser-data', 'recycle-bin', 'health'] as const).filter(
-      (step) => step === 'health' || chosen.some((c) => c.item.step === step),
-    );
+    const steps = ALL_STEPS.filter((step) => step === 'health' || chosen.some((c) => c.item.step === step));
     const rows = await deepRun([...steps], sum, report);
     const bytes = rows.reduce((all, row) => all + row.bytes, 0);
     const moved = rows.filter((row) => row.step === 'junk' || row.step === 'browser-data');
@@ -483,7 +503,10 @@ export const samplePc: PcApi = {
       score_before: 82,
       score_after: deepStopped ? null : 88,
       batches: moved.some((row) => row.count > 0) ? ['00000000694b0001'] : [],
-      changes: rows.some((row) => row.step === 'startup' && row.count > 0) ? ['1'] : [],
+      changes: rows
+        .filter((row) => (row.step === 'fixes' || row.step === 'startup') && row.count > 0)
+        .map((row) => row.step),
+      failed: [],
     };
     return deepLast;
   },

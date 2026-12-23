@@ -13,7 +13,7 @@ use crate::estimate::{self, History, Phase, Timing};
 use crate::progress::{Paused, Progress, Row, State};
 use crate::review::{SavedTick, StepId};
 use crate::switches::{Ctx, Switches};
-use crate::{Choice, Done, Item, Review, Saved, Step};
+use crate::{Choice, Done, Failed, Item, Review, Saved, Step};
 
 pub struct Engine {
     steps: Vec<Box<dyn Step>>,
@@ -29,6 +29,7 @@ pub struct Report {
     pub left_alone: u64,
     pub batches: Vec<BatchId>,
     pub changes: Vec<String>,
+    pub failed: Vec<Failed>,
     /// The person stopped before the end.
     pub stopped: bool,
 }
@@ -181,10 +182,6 @@ impl Engine {
                 .filter(|(id, _)| *id == step.id())
                 .map(|(_, choice)| choice.clone())
                 .collect();
-            if step.id() == StepId::Health {
-                step.find(ctx)?;
-                return Ok(());
-            }
             let result = step.apply(&mine, ctx)?;
             row.count = result.count;
             row.bytes = result.bytes;
@@ -193,6 +190,7 @@ impl Engine {
             done.left_alone += result.left_alone;
             batches.extend(result.batch);
             done.changes.extend(result.changes);
+            done.failed.extend(result.failed);
             Ok(())
         });
         Report {
@@ -202,6 +200,7 @@ impl Engine {
             left_alone: done.left_alone,
             batches,
             changes: done.changes,
+            failed: done.failed,
             stopped: switches.stopped(),
         }
     }

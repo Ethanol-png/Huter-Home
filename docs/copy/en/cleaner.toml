@@ -266,3 +266,7 @@ means = "These are files you already threw away. Once the bin is emptied, Window
 ["deep.startup-slow"]
 title = "Stop {app} from starting with Windows"
 means = "Windows measured that it slows the start. The app stays installed and you can still open it, or switch this back on at any time."
+
+["deep.app-update"]
+title = "Update {app}"
+means = "From {installed} to {available}. Updates often close holes that attackers already use. Close the app first."

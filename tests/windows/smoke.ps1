@@ -45,6 +45,19 @@ function Get-UninstallEntry {
     Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'Hueter Home' }
 }
 
+# A program without an icon of its own gets Windows' blank one. Ours has the
+# yellow foot of its U three quarters of the way down the middle.
+Add-Type -AssemblyName System.Drawing
+function Assert-HueterIcon([string] $path) {
+  $icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path $path).Path)
+  $bitmap = $icon.ToBitmap()
+  $pixel = $bitmap.GetPixel([int]($bitmap.Width / 2), [int]($bitmap.Height * 3 / 4))
+  if ($pixel.R -lt 200 -or $pixel.G -lt 150 -or $pixel.B -gt 80) {
+    throw "$path doesn't show the Hueter icon"
+  }
+  Write-Host "Has the icon: $(Split-Path $path -Leaf)"
+}
+
 $windows = Get-CimInstance Win32_OperatingSystem
 Write-Host "$($windows.Caption), build $($windows.BuildNumber)"
 $before = Get-SettledDefenderState
@@ -56,6 +69,20 @@ $entry = Get-UninstallEntry
 if (-not $entry) { throw 'The app is not in the list of installed apps' }
 $folder = $entry.InstallLocation.Trim('"')
 $exe = Join-Path $folder 'huter-home.exe'
+
+Assert-HueterIcon $Setup
+foreach ($program in 'huter-home.exe', 'hueterd.exe', 'hu-scan-worker.exe', 'huter-unlock.exe', 'uninstall.exe') {
+  Assert-HueterIcon (Join-Path $folder $program)
+}
+# The list of installed apps, the Start menu and the desktop all take the icon
+# from the program they point to.
+if ($entry.DisplayIcon.Trim('"') -ne $exe) { throw "The list of installed apps takes its icon from $($entry.DisplayIcon)" }
+$shell = New-Object -ComObject WScript.Shell
+foreach ($shortcut in "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Hueter Home.lnk", "$env:PUBLIC\Desktop\Hueter Home.lnk") {
+  if (-not (Test-Path $shortcut)) { throw "There is no shortcut at $shortcut" }
+  $target = $shell.CreateShortcut($shortcut).TargetPath
+  if ($target -ne $exe) { throw "$shortcut opens $target" }
+}
 if (-not (Test-Path (Join-Path $folder 'huter-unlock.exe'))) { throw 'The app for USB drives is missing' }
 
 & "$PSScriptRoot/service.ps1"

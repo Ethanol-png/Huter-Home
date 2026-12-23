@@ -10,8 +10,8 @@ use std::time::{Instant, SystemTime};
 
 use hu_cleaner::holding::IfTaken;
 use hu_cleaner::{Guard, HoldingArea, Locations, rules};
-use hu_core::{ActionGroup, UndoSupport, run_checks};
-use hu_deepclean::steps::{Emptying, Health, Junk, Startups, ThisBin};
+use hu_core::{ActionGroup, Fix, Risk, UndoSupport, run_checks};
+use hu_deepclean::steps::{AppUpdates, Emptying, Health, Junk, Pending, Startups, ThisBin};
 use hu_deepclean::{Choice, Engine, History, Progress, Row, State, Step, Switches};
 use hu_sysinfo::startup::list_this_pc;
 
@@ -25,6 +25,26 @@ fn failed(rows: &[Row]) -> bool {
     rows.iter().any(|row| matches!(row.state, State::Failed { .. }))
 }
 
+/// What winget offers. Not every test machine has it, so that only says why.
+fn app_updates() -> Vec<Pending> {
+    match hu_app_updates::this_pc().updates() {
+        Ok(updates) => updates
+            .into_iter()
+            .map(|update| Pending {
+                id: update.id,
+                name: update.name,
+                installed: update.installed,
+                available: update.available,
+                fix: Fix::new("app.update", ActionGroup::Updates, Risk::Low, UndoSupport::None),
+            })
+            .collect(),
+        Err(problem) => {
+            println!("App updates couldn't be listed: {problem}");
+            Vec::new()
+        }
+    }
+}
+
 fn main() {
     let locations = Locations::of_this_pc();
     let folder = locations.local_app_data.clone().unwrap().join("huter-deep-example");
@@ -36,11 +56,20 @@ fn main() {
         Box::new(|| list_this_pc().map_err(|error| error.to_string())),
         Box::new(|_, _| Err("this example changes no settings".to_owned())),
     );
-    let health = Health::new(Box::new(|| {
-        let checks = hu_checkup::checks(&hu_sysinfo::probe::this_pc(), None);
-        Ok(run_checks(&checks))
-    }));
+    let (repairs, health) = Health::split(
+        Box::new(|| {
+            let checks = hu_checkup::checks(&hu_sysinfo::probe::this_pc(), None);
+            Ok(run_checks(&checks))
+        }),
+        Box::new(|_, _| Err("this example changes no settings".to_owned())),
+    );
+    let updates = AppUpdates::new(
+        Box::new(|| Ok(app_updates())),
+        Box::new(|_| Err("this example installs nothing".to_owned())),
+    );
     let steps: Vec<Box<dyn Step>> = vec![
+        Box::new(repairs),
+        Box::new(updates),
         Box::new(startups),
         Box::new(junk),
         Box::new(browser),

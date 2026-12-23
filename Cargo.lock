@@ -2433,6 +2433,7 @@ dependencies = [
  "egui_kittest",
  "hu-vault",
  "rfd",
+ "tauri-winres",
  "tempfile",
  "zeroize",
 ]
@@ -4106,6 +4107,7 @@ dependencies = [
 name = "hu-deepclean"
 version = "0.1.0"
 dependencies = [
+ "hu-app-updates",
  "hu-checkup",
  "hu-cleaner",
  "hu-core",
@@ -4171,6 +4173,15 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "time",
+]
+
+[[package]]
+name = "hu-hijack"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-sysinfo",
+ "tempfile",
 ]
 
 [[package]]
@@ -4273,6 +4284,7 @@ dependencies = [
  "hu-scan",
  "landlock",
  "rustix 1.1.7",
+ "tauri-winres",
  "tempfile",
  "thiserror 2.0.21",
  "windows 0.62.2",
@@ -4437,6 +4449,7 @@ dependencies = [
  "hu-defender",
  "hu-dns",
  "hu-fix",
+ "hu-hijack",
  "hu-ipc",
  "hu-quarantine",
  "hu-router",
