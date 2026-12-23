@@ -7,7 +7,6 @@ export default {
   features: [
     { label: 'Breach check', ready: true },
     { label: 'Strength meter', ready: true },
-    { label: 'Secret file finder', ready: false },
     { label: 'Two-factor guide', ready: true },
   ],
 } satisfies ModuleInfo;
