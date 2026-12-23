@@ -45,6 +45,8 @@ const FIXES: &[Row] = &[
     ("checkup.virus-definitions.old", "defender.update-definitions", None),
     ("checkup.windows-update.off", "windows-update.turn-on", None),
     ("checkup.windows-update.paused", SETTING, Some(("setting", "resume-updates"))),
+    ("scan.browser-hijack.found", "hijack.remove-pc", None),
+    ("scan.browser-hijack.proxy", "hijack.turn-off-proxy", None),
 ];
 
 /// Findings that tell the person what to do, because Hüter can't or shouldn't.
@@ -91,7 +93,10 @@ pub fn app_updates() -> Arc<Recent> {
 
 /// What the app does itself: the person's own settings and apps.
 fn own_actions() -> Actions {
-    hu_settings::actions(&hu_settings::this_pc()).with(UpdateApp(app_updates())).only(Reach::User)
+    hu_settings::actions(&hu_settings::this_pc())
+        .and(hu_hijack::actions(&hu_hijack::store::this_pc()))
+        .with(UpdateApp(app_updates()))
+        .only(Reach::User)
 }
 
 /// Puts the offer of a fix on each finding that has one.

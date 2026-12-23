@@ -89,7 +89,7 @@ fn every_fix_can_be_offered() {
         assert_eq!(fix.undo == UndoSupport::Full, words.contains("You can undo this."), "{words}");
         assert_eq!(fix.needs.restart, words.contains("after a restart"), "{words}");
     }
-    assert_eq!(findings.len(), 24);
+    assert_eq!(findings.len(), 26);
 }
 
 /// A button opens a page of Windows' Settings, or makes the change itself.
