@@ -8,7 +8,7 @@ use std::{
 use serde::Serialize;
 use sysinfo::Disks;
 
-use crate::{Info, VAULT_FOLDER, Vault, local, loose};
+use crate::{Info, VAULT_FOLDER, Vault, local, loose, travel};
 
 /// A drive a vault can go on.
 #[derive(Debug, Clone, Serialize)]
@@ -73,7 +73,11 @@ pub fn removable_drive_of(path: &Path) -> Option<PathBuf> {
 pub fn lands_on_the_drive(vault: &Path, stick: Option<&Path>, into: &Path) -> bool {
     // A folder that can't be looked at is treated as the drive's.
     let within = |folder: &Path| local::is_within(into, folder).unwrap_or(true);
+    // With the travelling app beside it, the folder above is a stick to all
+    // intents, also where the system calls it a fixed disk.
+    let travels = vault.parent().filter(|top| top.join(travel::APP_NAME).is_file());
     within(vault)
+        || travels.is_some_and(within)
         || stick
             .map(Path::to_path_buf)
             .or_else(|| removable_drive_of(vault))
@@ -114,6 +118,12 @@ mod tests {
         assert!(lands_on_the_drive(&vault, Some(&stick), &stick));
         assert!(lands_on_the_drive(&vault, Some(&stick), &dir.path().join("not there")));
         assert!(!lands_on_the_drive(&vault, Some(&stick), &pc));
+
+        // A stick the system doesn't call removable, known by the app on it.
+        assert!(!lands_on_the_drive(&vault, None, &stick.join("Photos")));
+        fs::write(stick.join(travel::APP_NAME), b"app").unwrap();
+        assert!(lands_on_the_drive(&vault, None, &stick.join("Photos")));
+        assert!(!lands_on_the_drive(&vault, None, &pc));
     }
 
     #[test]
