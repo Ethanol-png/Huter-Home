@@ -7,7 +7,7 @@
 **Hüter Home** (also written Huter Home) is a free, open source Windows app that protects your PC, cleans it up, encrypts your drives and secures your router. Hüter is German for guardian.
 
 > [!NOTE]
-> Much of Hüter Home is built, but **there is no release to download yet**. It's open source, so you can build it and try it at your own discretion. Keep a second copy of anything you encrypt, and look up how to recover your router before you flash it.
+> Most of Hüter Home is built, but **there is no release to download yet**. It's open source, so you can build it and try it at your own discretion. Keep a second copy of anything you encrypt, and look up how to recover your router before you flash it.
 
 <img src="docs/assets/readme/app-overview.webp" width="100%" alt="The app's overview screen with sample data: a safety score of 92, two things to fix, quick actions and eight modules.">
 
@@ -17,7 +17,7 @@
 
 <img src="docs/assets/readme/clean.svg" width="100%" alt="Animation: four checks run one after another, then the app stops and waits for you to approve the changes.">
 
-Deep Clean scans your PC from one button. The scan only reads. Nothing is deleted or switched off until you tick it and apply, cleaned files wait in a holding area for seven days, and Undo all puts them back.
+Deep Clean scans your PC from one button. The scan only reads. Nothing is deleted, switched off or installed until you apply it. Cleaned files wait in a holding area for seven days, and Undo all puts them back. Updates, drivers and Windows' own clean-up can't be undone, and the app says so.
 
 ## Lock any USB stick. Pick how.
 
@@ -30,7 +30,7 @@ Deep Clean scans your PC from one button. The scan only reads. Nothing is delete
 | Post-quantum key | A key file you keep somewhere else, with its own passphrase | Someone copying the drive today to attack it with a future quantum computer |
 | Post-quantum key + Google Authenticator | Both | Both |
 
-A second menu picks the cipher: XChaCha20-Poly1305 (recommended), AES-256-GCM or AES-256-GCM-SIV. Every drive comes with a recovery code. If you lose that and every other way in, nobody can open the drive, including us. A small app kept on the stick opens it on PCs without Hüter. There are also encrypted backups that keep earlier versions, and a file shredder. Guides: [encrypted drives](docs/guides/encrypted-drives.md), [backups](docs/guides/backups.md), [file shredder](docs/guides/file-shredder.md).
+A second menu picks the cipher: XChaCha20-Poly1305 (recommended), AES-256-GCM or AES-256-GCM-SIV. Every drive comes with a recovery code. If you lose that and every other way in, nobody can open the drive, including us. Every new drive on a stick gets a small app beside it that opens it on a Windows PC without Hüter (not on a Mac). The stick is safe to pull out while the drive is open, and files already on it can be moved in. There are also encrypted backups that keep earlier versions, and a file shredder. Guides: [encrypted drives](docs/guides/encrypted-drives.md), [backups](docs/guides/backups.md), [file shredder](docs/guides/file-shredder.md).
 
 ### How the encryption works
 
@@ -62,20 +62,20 @@ Hüter uses a skinned version of the publicly available [OpenWrt](https://openwr
 
 "Built" means it's in the code. Nothing is released yet.
 
-| Module | Built | Being built | Planned |
-| --- | --- | --- | --- |
-| Scan & remove | Malware scan, encrypted quarantine, alerts for new start-up entries and downloads, checks for adware and hijacked browser settings | | Undoing adware changes |
-| Protect | Security checkup, safety score by area, one-click fixes with undo, Microsoft Defender's extra protections, ransomware shield, browser extension against phishing and scams, a privacy screen with app permissions, a photo cleaner and opt-out guides | | |
-| Clean & speed up | Deep Clean that also fixes what the checks find, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, app updates, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | | Driver updates through Windows |
-| Passwords & accounts | Leak check, strength meter, two-step sign-in guide, finder for files with secrets in them | | |
-| Network | Devices at home, network map, new-device alerts, Wi-Fi and DNS checks, safe DNS, open ports, speed test, app firewall, travel mode, scheduled speed tests, known flaws of devices | | |
-| Router | OpenWrt with a Hüter skin, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, home VPN, undo, open ports on other routers | | |
-| Family | Pause any device, bedtime schedules, safe search, kinds of sites blocked by family member, all through the router | | |
-| Drive & backups | Encrypted USB drives, four encryption types, an opener for other PCs, encrypted backups, file shredder | | Security key unlock, drive letter |
+| Module | Built | Planned |
+| --- | --- | --- |
+| Scan & remove | Malware and adware scan, right-click scan, encrypted quarantine, removal of hijacked browser settings with undo, alerts for new start-up entries, harmful downloads and password guessing, option to start with Windows and keep watch, finder for files with secrets in them | |
+| Protect | Security checkup, safety score by area, one-click fixes with undo, Microsoft Defender's extra protections, exploit protection check, ransomware shield, browser extension against phishing and scams, a privacy screen with app permissions, a photo cleaner and opt-out guides | |
+| Clean & speed up | Deep Clean that also fixes what the checks find, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, app updates, Windows updates and drivers through Windows Update, restore points, Windows' own clean-up, drive optimisation, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | |
+| Passwords & accounts | Leak check, strength meter, two-step sign-in guide | |
+| Network | Devices at home, network map, new-device alerts, Wi-Fi and DNS checks, safe DNS, open ports, speed test, app firewall, travel mode, scheduled speed tests, known flaws of devices | |
+| Router | OpenWrt with a Hüter skin, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, home VPN, undo, open ports on other routers | |
+| Family | Pause any device, bedtime schedules, safe search, kinds of sites blocked by family member, all through the router | |
+| Drive & backups | Encrypted USB sticks that carry their own opener and are safe to pull out, four encryption types, moving in files already on the stick, encrypted backups, file shredder | Security key unlock, drive letter |
 
 ## Before a first release
 
-- Signing keys for updates, made by the maintainer
+- Signing keys for app and router updates, made by the maintainer
 - A signed installer
 - The browser extension in the stores
 
@@ -84,7 +84,7 @@ Hüter uses a skinned version of the publicly available [OpenWrt](https://openwr
 - **Replace your antivirus.** Microsoft Defender keeps running. Hüter tunes it and gives a second opinion.
 - **Clean your registry or boost your RAM.** Those tools do little and can break things.
 - **Sell you anything.** There's no paid edition, no ads and no bundled extras.
-- **Watch you.** No account and no tracking. Scans, logs and history stay on your device.
+- **Watch you.** No account and no tracking. Scans, logs and history stay on your device. The one thing worth knowing: the internet speed test uses M-Lab, which publishes each result with your public IP address, so the app asks first.
 
 ## Take part
 
