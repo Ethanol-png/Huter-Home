@@ -161,19 +161,34 @@ if ($AppTest) {
   if ($LASTEXITCODE -or $result -notmatch ' 1 passed') { throw 'The app could not make a change and undo it' }
 }
 
+Add-Type -Namespace Hueter -Name Window -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+[DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+'@
+
+# The window is found by its title: the app also has a helper window, through
+# which a second start reaches it, and Windows may call that one the main window.
+$title = "H$([char]0x00FC)ter Home"
 $app = Start-Process $exe -PassThru
 $deadline = (Get-Date).AddSeconds(60)
 do {
   Start-Sleep -Milliseconds 500
   $app.Refresh()
   if ($app.HasExited) { throw "The app closed by itself with $($app.ExitCode)" }
-} until ($app.MainWindowHandle -ne 0 -or (Get-Date) -gt $deadline)
-if ($app.MainWindowHandle -eq 0) { throw 'No window appeared within a minute' }
+  $window = [Hueter.Window]::FindWindow([NullString]::Value, $title)
+  $owner = [uint32] 0
+  $null = [Hueter.Window]::GetWindowThreadProcessId($window, [ref] $owner)
+  $shown = $owner -eq $app.Id -and [Hueter.Window]::IsWindowVisible($window)
+} until ($shown -or (Get-Date) -gt $deadline)
+if (-not $shown) { throw 'No window appeared within a minute' }
 Start-Sleep -Seconds 5
 $app.Refresh()
 if ($app.HasExited) { throw "The app closed by itself with $($app.ExitCode)" }
-if (-not $app.Responding) { throw 'The window is not responding' }
-Write-Host "Started: $($app.MainWindowTitle)"
+if ([Hueter.Window]::IsHungAppWindow($window)) { throw 'The window is not responding' }
+Write-Host "Started: $title"
 
 # How much of the processor Hüter takes while nobody touches it: the app, the
 # processes it started, such as WebView2's, and the service.
@@ -215,7 +230,7 @@ foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\
 $during = Get-DefenderState
 if ($during -ne $before) { throw "Defender changed while the app ran: $during" }
 
-$null = $app.CloseMainWindow()
+$null = [Hueter.Window]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) # WM_CLOSE
 if (-not $app.WaitForExit(15000)) { throw 'The app did not close' }
 
 # The uninstaller copies itself to a temporary folder and returns at once.
