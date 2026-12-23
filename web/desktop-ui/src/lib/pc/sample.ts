@@ -403,6 +403,11 @@ function deepItems(): DeepItemView[] {
   const security = windowsUpdate('sample-security', '2026-12 Security Update (KB5000000)', 734_000_000, true);
   security.fix.needs = { ...security.fix.needs, restart: true };
   const preview = windowsUpdate('sample-preview', 'Preview of the next fixes (KB5000001)', 210_000_000, false);
+  const driver = windowsUpdate('sample-driver', 'Contoso - Display - 31.0.1.1', 96_000_000, false);
+  driver.key = 'driver/sample-driver';
+  driver.step = 'drivers';
+  driver.words = words(driver.words.title, "A driver from Windows Update. Hüter can't undo it.");
+  driver.fix = { ...driver.fix, id: 'windows.install-driver' };
   const upkeep = (
     key: string,
     step: DeepStep,
@@ -441,7 +446,7 @@ function deepItems(): DeepItemView[] {
     0,
     { settings: 'checkup.windows-update' },
   );
-  return [restorePoint, firewall, startup, ...fromJunk, bin, components, player, security, preview, needsYou];
+  return [restorePoint, firewall, startup, ...fromJunk, bin, components, player, security, preview, driver, needsYou];
 }
 
 const ALL_STEPS: DeepStep[] = [
@@ -454,6 +459,7 @@ const ALL_STEPS: DeepStep[] = [
   'windows',
   'updates',
   'windows-updates',
+  'drivers',
   'drives',
   'health',
 ];
@@ -545,7 +551,8 @@ export const samplePc: PcApi = {
       if (!item || item.blocked || item.fix.group === 'needs-you') return [];
       const count = choice.ticked ? item.count - choice.differing.length : choice.differing.length;
       // What an update downloads is not space that gets freed.
-      const freed = item.step === 'windows-updates' ? 0 : (item.bytes / item.count) * count;
+      const download = item.step === 'windows-updates' || item.step === 'drivers';
+      const freed = download ? 0 : (item.bytes / item.count) * count;
       return count > 0 ? [{ item, count, bytes: freed }] : [];
     });
     const sum = (step: DeepStep) => ({

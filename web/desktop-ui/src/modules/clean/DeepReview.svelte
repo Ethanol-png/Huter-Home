@@ -18,7 +18,7 @@
     {
       id: 'updates',
       title: 'Updates',
-      note: "Hüter can't undo an update, so apps are never ticked for you. Windows updates are ticked only where Windows would install them by itself. A restore point, under Windows upkeep, is made before anything else.",
+      note: "Hüter can't undo an update, so apps are never ticked for you. Windows updates are ticked only where Windows would install them by itself, and drivers never are. A restore point, under Windows upkeep, is made before anything else.",
     },
     {
       id: 'cleanup',

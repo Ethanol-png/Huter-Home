@@ -12,3 +12,7 @@ means = "Hüter stopped while Windows was still working on it. Open Windows Upda
 ["deep.windows-update"]
 title = "{update}"
 means = "From Windows Update. Hüter can't undo it."
+
+["deep.driver-update"]
+title = "{update}"
+means = "A driver from Windows Update. Hüter can't undo it. If the device misbehaves afterwards, open it in Device Manager and choose Roll Back Driver."

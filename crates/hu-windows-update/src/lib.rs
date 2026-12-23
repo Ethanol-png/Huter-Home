@@ -1,5 +1,5 @@
-//! Windows' own updates: what Windows Update offers this PC, and installing what
-//! the person picked.
+//! Windows' own updates and drivers: what Windows Update offers this PC, and
+//! installing what the person picked.
 //!
 //! Hüter uses the update source the PC is already set to. It never accepts a
 //! licence, never restarts the PC, never installs a new version of Windows, and
@@ -17,7 +17,7 @@ use std::sync::Arc;
 use hu_fix::{Actions, Problem, Tell};
 use serde::{Deserialize, Serialize};
 
-pub use actions::{InstallUpdate, Outcomes, WhichUpdate};
+pub use actions::{Install, InstallDriver, InstallUpdate, Outcomes, WhichUpdate};
 pub use judge::{Left, left_to_windows, paused_until};
 pub use this_pc::this_pc;
 
@@ -71,8 +71,8 @@ pub type Allow<'a> = &'a dyn Fn(&Candidate) -> Result<(), Problem>;
 pub trait WindowsUpdates: Send + Sync {
     /// Whether Windows' settings say to leave updates alone.
     fn hold(&self) -> Result<Option<Hold>, Problem>;
-    /// The software updates Windows offers and hasn't installed. Asks Windows
-    /// Update, which can take minutes. Changes nothing.
+    /// The updates and drivers Windows offers and hasn't installed. Asks
+    /// Windows Update, which can take minutes. Changes nothing.
     fn pending(&self) -> Result<Vec<Candidate>, Problem>;
     /// Downloads and installs one update that is offered now, if `allow` says it
     /// may be. Never restarts.
@@ -90,5 +90,6 @@ pub fn actions(windows: &Arc<dyn WindowsUpdates>) -> Actions {
     let outcomes = Outcomes::default();
     Actions::new()
         .with(InstallUpdate::new(Arc::clone(windows), outcomes.clone()))
+        .with(InstallDriver::new(Arc::clone(windows), outcomes.clone()))
         .with_look(outcomes)
 }

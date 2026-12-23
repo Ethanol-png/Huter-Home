@@ -11,7 +11,7 @@ import type { DeepUndone } from '../../lib/bindings/deep/DeepUndone';
 import type { JunkLine } from '../../lib/bindings/pc/JunkLine';
 import { dashboard } from '../../lib/dashboard.svelte';
 import { pc, type PcApi } from '../../lib/pc/api';
-import { UPDATES, UPKEEP } from './deep-words';
+import { DOWNLOADS, UPDATES, UPKEEP } from './deep-words';
 import { job } from './job.svelte';
 
 /** The person's ticks on one item. `differing` holds the files whose box is not like the item's. */
@@ -61,7 +61,7 @@ class Deep {
       const average = item.bytes / Math.max(1, item.count);
       const apart = [...differing.values()].reduce<number>((sum, size) => sum + (size ?? average), 0);
       // What an update downloads is not space that gets freed.
-      if (item.step !== 'windows-updates') bytes += ticked ? item.bytes - apart : apart;
+      if (!DOWNLOADS.includes(item.step)) bytes += ticked ? item.bytes - apart : apart;
     }
     return { items, bytes: Math.max(0, bytes), fixes, updates, startup, upkeep, forGood };
   });
