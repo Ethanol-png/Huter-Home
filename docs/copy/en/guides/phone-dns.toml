@@ -1,0 +1,40 @@
+# A safer name server on a phone. Menu names differ between phones. Facts and
+# links were checked on the date below.
+
+title = "Private DNS on your phone"
+intro = "Your phone asks a DNS service for the address of every site it visits. A filtering service can refuse known harmful ones. Your look-ups then go to the provider you choose, so it can see which site names your phone asks for."
+checked = "2026-12-23"
+
+[[section]]
+id = "android"
+title = "Android"
+
+[[section.step]]
+id = "open"
+text = "Open Settings, then \"Network & internet\", then \"Private DNS\". If you can't find it, search Settings for \"Private DNS\"."
+why = "It covers Wi-Fi and mobile data."
+link = "https://support.google.com/android/answer/9654714"
+link_label = "Android Help"
+
+[[section.step]]
+id = "provider"
+text = "Choose \"Private DNS provider hostname\", type dns.quad9.net and save."
+why = "Quad9 is a free service that encrypts look-ups and blocks known harmful sites. You can use another provider you trust."
+link = "https://docs.quad9.net/Setup_Guides/Android/Android_9+_(Encrypted)/"
+link_label = "Quad9 on Android"
+
+[[section.step]]
+id = "undo"
+text = "If a network or app stops working, set Private DNS back to \"Automatic\". A VPN may use its own DNS instead."
+why = "Some networks don't allow it."
+
+[[section]]
+id = "iphone"
+title = "iPhone"
+
+[[section.step]]
+id = "profile"
+text = "An iPhone needs a profile or an app from the provider. For Quad9, follow its guide in Safari."
+why = "A profile can change how your phone connects, so install one only from a provider you trust. Profiles can expire: check the date in the guide."
+link = "https://docs.quad9.net/Setup_Guides/iOS/iOS_14_and_later_(Encrypted)"
+link_label = "Quad9 on iPhone"

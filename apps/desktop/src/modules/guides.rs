@@ -1,5 +1,5 @@
-//! The guides on the "Privacy" screen: checklists that ship with the app, and
-//! which steps the person ticked.
+//! The guides on the "Privacy" and "Help and guides" screens: checklists that
+//! ship with the app, and which steps the person ticked.
 //!
 //! The words are in `docs/copy/en/guides/`. A screen names a guide and a step,
 //! never an address: links are opened from the built-in file. The ticks stay in
@@ -14,9 +14,15 @@ use tauri::State;
 use super::drive::lock;
 use crate::answer::{Answer, Problem, work};
 
-const SOURCES: [(&str, &str); 2] = [
+const SOURCES: [(&str, &str); 8] = [
     ("data-brokers-au", include_str!("../../../../docs/copy/en/guides/data-brokers-au.toml")),
     ("breach", include_str!("../../../../docs/copy/en/guides/breach.toml")),
+    ("hacked", include_str!("../../../../docs/copy/en/guides/hacked.toml")),
+    ("accounts", include_str!("../../../../docs/copy/en/guides/accounts.toml")),
+    ("password-manager", include_str!("../../../../docs/copy/en/guides/password-manager.toml")),
+    ("two-factor", include_str!("../../../../docs/copy/en/guides/two-factor.toml")),
+    ("ad-blocker", include_str!("../../../../docs/copy/en/guides/ad-blocker.toml")),
+    ("phone-dns", include_str!("../../../../docs/copy/en/guides/phone-dns.toml")),
 ];
 /// More than there are steps.
 const MOST_TICKS: usize = 500;
@@ -88,7 +94,7 @@ impl Guides {
         change(&ListFile::new(file, MOST_TICKS))
     }
 
-    /// Both guides, with what was ticked. A tick for a step that is gone is
+    /// Every guide, with what was ticked. A tick for a step that is gone is
     /// ignored.
     pub fn all(&self) -> Answer<Vec<Guide>> {
         // With no folder there is nothing to tick, and the guides still show.
@@ -202,6 +208,29 @@ mod tests {
     }
 
     #[test]
+    fn hacked_makes_sense_without_links() {
+        let guide = guide("hacked").unwrap();
+        let order: Vec<&str> = guide.sections.iter().map(|section| section.id.as_str()).collect();
+        assert_eq!(
+            order,
+            ["disconnect", "other-device", "secure", "sessions", "scan", "remote", "help"]
+        );
+        let steps: Vec<Step> = guide.sections.into_iter().flat_map(|s| s.steps).collect();
+        for step in &steps {
+            assert!(!step.text.is_empty() && !step.why.is_empty(), "{}", step.id);
+            let words = format!("{} {}", step.text, step.why).to_lowercase();
+            for pointer in ["http", "www.", "this link", "this page", "click here", "see below"] {
+                assert!(!words.contains(pointer), "{} leans on a link", step.id);
+            }
+        }
+        // The numbers to call are in the words, not only behind a link.
+        let words: String = steps.into_iter().map(|step| step.text).collect();
+        for number in ["1800 595 160", "1300 292 371"] {
+            assert!(words.contains(number), "{number} is missing");
+        }
+    }
+
+    #[test]
     fn ticks_are_kept_and_only_for_steps_that_exist() {
         let folder = tempfile::tempdir().unwrap();
         let guides = Guides::new(Some(folder.path().join("guides.json")));
@@ -227,6 +256,6 @@ mod tests {
         let file = folder.path().join("guides.json");
         std::fs::write(&file, b"half").unwrap();
         assert!(Guides::new(Some(file)).all().is_err());
-        assert_eq!(Guides::new(None).all().unwrap().len(), 2);
+        assert_eq!(Guides::new(None).all().unwrap().len(), SOURCES.len());
     }
 }

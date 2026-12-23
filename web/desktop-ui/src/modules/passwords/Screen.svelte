@@ -3,6 +3,7 @@
 
   import type { Judged } from '../../lib/bindings/fixes/Judged';
   import { fixes, trouble } from '../../lib/fixes/api';
+  import { href } from '../../lib/route.svelte';
   import Field from '../drive/Field.svelte';
 
   let password = $state('');
@@ -73,13 +74,11 @@
   <section aria-labelledby="two-title">
     <h2 id="two-title">A second step for your accounts</h2>
     <p>With two-step sign-in, a leaked password alone is not enough to get into your account.</p>
-    <ol>
-      <li>Start with your email, then your bank and your social accounts.</li>
-      <li>In the account's security settings, choose two-step or two-factor sign-in.</li>
-      <li>Use a passkey or an authenticator app. A code by text message is better than nothing.</li>
-      <li>Keep the recovery codes on paper, somewhere safe.</li>
-    </ol>
-    <p>A password manager, such as Bitwarden or KeePassXC, makes a different strong password for every account.</p>
+    <ul>
+      <li><a href={href('help', 'two-factor')}>Turn on two-step sign-in</a></li>
+      <li><a href={href('help', 'password-manager')}>Start a password manager</a></li>
+      <li><a href={href('help', 'accounts')}>Account security checklist</a></li>
+    </ul>
   </section>
 </div>
 
@@ -103,13 +102,17 @@
     font: 700 1.125rem / 1.35 var(--hu-font-display);
   }
 
-  p,
-  ol {
+  p {
     color: var(--hu-text-2);
   }
 
-  ol {
-    padding-left: 1.25rem;
+  ul {
+    display: grid;
+    gap: var(--hu-space-2);
+  }
+
+  a {
+    color: var(--hu-accent-text);
   }
 
   .strength {

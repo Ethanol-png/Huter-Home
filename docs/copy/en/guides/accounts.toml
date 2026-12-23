@@ -1,0 +1,61 @@
+# An account security checklist. Facts and links were checked on the date below.
+
+title = "Account security checklist"
+intro = "Go through your email first, then your bank, then the rest."
+checked = "2026-12-23"
+
+[[section]]
+id = "passwords"
+title = "Passwords"
+
+[[section.step]]
+id = "different"
+text = "Give every account its own password."
+why = "Then one leaked password opens only one account. A password manager remembers them for you."
+
+[[section.step]]
+id = "two-step"
+text = "Turn on two-step sign-in or a passkey, on your email first."
+why = "A password alone then isn't enough to get in."
+
+[[section.step]]
+id = "breaches"
+text = "See which known breaches include your email address, and change those passwords."
+why = "It shows which accounts to deal with first. An address that isn't listed can still have leaked."
+link = "https://haveibeenpwned.com"
+link_label = "Have I Been Pwned"
+
+[[section]]
+id = "recovery"
+title = "Ways back in"
+
+[[section.step]]
+id = "recovery-details"
+text = "Check that the recovery email address and phone number on each important account are yours and still work."
+why = "They are how you get back in, and how someone else could."
+
+[[section.step]]
+id = "recovery-codes"
+text = "Save the recovery codes each account offers, on paper, somewhere safe."
+why = "They get you in if you lose your phone."
+
+[[section]]
+id = "access"
+title = "Who has access"
+
+[[section.step]]
+id = "devices"
+text = "Look through the devices signed in to each account and sign out the ones you don't know."
+why = "Someone who is already signed in may stay signed in."
+link = "https://support.google.com/accounts/answer/3067630"
+link_label = "Google: your devices"
+
+[[section.step]]
+id = "apps"
+text = "Remove connected apps and websites that you no longer use."
+why = "Each one can be another way into the account."
+
+[[section.step]]
+id = "forwarding"
+text = "In your email settings, look for forwarding rules you didn't make."
+why = "A hidden rule can send your mail to someone else."

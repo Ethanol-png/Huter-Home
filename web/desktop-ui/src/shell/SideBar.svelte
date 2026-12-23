@@ -35,6 +35,7 @@
   </ul>
   <ul class="more">
     {@render item('undo', 'undo', 'Undo history')}
+    {@render item('help', 'guide', 'Help and guides')}
     {@render item('helper', 'helper', 'Helper', 0, true)}
     {@render item('settings', 'settings', 'Settings')}
   </ul>

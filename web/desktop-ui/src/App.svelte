@@ -6,6 +6,7 @@
   import { href, route } from './lib/route.svelte';
   import { onScanAsked } from './lib/scan/api';
   import { scan } from './modules/scan/store.svelte';
+  import Help from './screens/Help.svelte';
   import Helper from './screens/Helper.svelte';
   import Module from './screens/Module.svelte';
   import Overview from './screens/Overview.svelte';
@@ -20,6 +21,7 @@
     'to-fix': ToFix,
     undo: Undo,
     helper: Helper,
+    help: Help,
     settings: Settings,
   } as const;
 

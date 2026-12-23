@@ -1,6 +1,12 @@
 /** A made-up PC for looking at the screens in a plain browser. */
+import accounts from '../../../../../docs/copy/en/guides/accounts.toml';
+import adBlocker from '../../../../../docs/copy/en/guides/ad-blocker.toml';
 import breach from '../../../../../docs/copy/en/guides/breach.toml';
 import brokers from '../../../../../docs/copy/en/guides/data-brokers-au.toml';
+import hacked from '../../../../../docs/copy/en/guides/hacked.toml';
+import passwordManager from '../../../../../docs/copy/en/guides/password-manager.toml';
+import phoneDns from '../../../../../docs/copy/en/guides/phone-dns.toml';
+import twoFactor from '../../../../../docs/copy/en/guides/two-factor.toml';
 import type { FindingView } from '../../lib/bindings/FindingView';
 import type { Status } from '../../lib/bindings/Status';
 import type { Guide, Permission, PrivacyApi, Step } from './api';
@@ -96,6 +102,12 @@ export function samplePrivacy(): PrivacyApi {
     guides: async () => [
       guide('data-brokers-au', brokers as Written, ticked),
       guide('breach', breach as Written, ticked),
+      guide('hacked', hacked as Written, ticked),
+      guide('accounts', accounts as Written, ticked),
+      guide('password-manager', passwordManager as Written, ticked),
+      guide('two-factor', twoFactor as Written, ticked),
+      guide('ad-blocker', adBlocker as Written, ticked),
+      guide('phone-dns', phoneDns as Written, ticked),
     ],
     tick: async (id, step, done) => void (done ? ticked.add(`${id}/${step}`) : ticked.delete(`${id}/${step}`)),
     clear: async (id) => {

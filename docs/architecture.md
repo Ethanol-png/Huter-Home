@@ -135,8 +135,8 @@ The app permissions list is read from Windows' own record and changes nothing.
 them: it keeps a list of parts and drops the rest. As with the shredder, the screen
 gets a list and its number, never names a file, and originals are only read.
 
-The opt-out and leak guides are in `docs/copy/en/guides/` and ship with the app. A
-screen can name a step, never an address. Ticks are kept in `guides.json` in the
+The guides are in `docs/copy/en/guides/` and ship with the app: the opt-out and leak
+guides on the Privacy screen, the rest on "Help and guides". A screen can name a step, never an address. Ticks are kept in `guides.json` in the
 app's data folder. Opening a link hands the address to the browser; Hüter itself
 makes no request.
 

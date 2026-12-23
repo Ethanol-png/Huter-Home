@@ -45,5 +45,5 @@ English is the source. Another language may leave texts out; those are shown in
 English until they are translated.
 
 The files in `en/guides/` are not finding texts. They are the checklists on the
-Privacy screen, and the app reads and tests them itself. Give every number and
+Privacy and "Help and guides" screens, and the app reads and tests them itself. Give every number and
 waiting time a page to check it against, and update `checked`.

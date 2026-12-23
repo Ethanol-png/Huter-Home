@@ -1,0 +1,50 @@
+# Turning on a second step for signing in. Facts and links were checked on the
+# date below.
+
+title = "Turn on two-step sign-in"
+intro = "With a second step, a stolen password alone is not enough to get into your account."
+checked = "2026-12-23"
+
+[[section]]
+id = "order"
+title = "Where to start"
+
+[[section.step]]
+id = "email-first"
+text = "Start with your email, then your bank and your social accounts."
+why = "Your email can reset the passwords of the others."
+
+[[section.step]]
+id = "settings"
+text = "In the account's security settings, look for two-step, two-factor or multi-factor sign-in, or passkeys."
+why = "Different sites use different names for it."
+
+[[section]]
+id = "method"
+title = "Choose how"
+
+[[section.step]]
+id = "passkey"
+text = "Use a passkey or a security key where the site offers one."
+why = "There is no code that a fake site could ask you to type."
+link = "https://www.cyber.gov.au/learn/mfa"
+link_label = "Multi-factor sign-in"
+
+[[section.step]]
+id = "app"
+text = "Otherwise use codes from an authenticator app. A code by text message is still better than nothing."
+why = "Someone who takes over your phone number can receive your text messages."
+
+[[section]]
+id = "safe"
+title = "Stay in control"
+
+[[section.step]]
+id = "codes"
+text = "Save the recovery codes on paper, somewhere safe."
+why = "They get you in if you lose your phone."
+
+[[section.step]]
+id = "never-share"
+text = "Never read a code out or send it to anyone, and refuse a sign-in request you didn't start."
+why = "Someone who asks for your code is trying to get into your account."

@@ -1,12 +1,13 @@
 import { modules, type ModuleId } from './modules';
 
-export type Page = 'overview' | 'to-fix' | 'undo' | 'helper' | 'settings' | ModuleId;
+export type Page = 'overview' | 'to-fix' | 'undo' | 'helper' | 'help' | 'settings' | ModuleId;
 
 const PAGES: ReadonlySet<string> = new Set([
   'overview',
   'to-fix',
   'undo',
   'helper',
+  'help',
   'settings',
   ...modules.map((m) => m.id),
 ]);
