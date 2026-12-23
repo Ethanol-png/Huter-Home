@@ -2433,6 +2433,7 @@ dependencies = [
  "egui_kittest",
  "hu-vault",
  "rfd",
+ "tauri-winres",
  "tempfile",
  "zeroize",
 ]
@@ -4273,6 +4274,7 @@ dependencies = [
  "hu-scan",
  "landlock",
  "rustix 1.1.7",
+ "tauri-winres",
  "tempfile",
  "thiserror 2.0.21",
  "windows 0.62.2",

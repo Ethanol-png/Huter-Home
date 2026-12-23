@@ -31,6 +31,9 @@ hu-vault = { path = "../../crates/hu-vault" }
 rfd = "0.18"
 zeroize = "1.9"
 
+[build-dependencies]
+tauri-winres.workspace = true
+
 [dev-dependencies]
 egui_kittest = { version = "0.38", features = ["eframe"] }
 tempfile = "3"
