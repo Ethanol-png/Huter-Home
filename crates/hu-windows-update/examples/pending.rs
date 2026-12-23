@@ -20,8 +20,9 @@ fn main() -> ExitCode {
             println!("{} update(s) offered", updates.len());
             for update in updates {
                 println!(
-                    "- {} | {} bytes | automatic {} | optional {} | left to Windows: {:?}",
+                    "- {} | driver {} | {} bytes | automatic {} | optional {} | left: {:?}",
                     update.title,
+                    !update.software,
                     update.bytes,
                     update.automatic,
                     update.optional,

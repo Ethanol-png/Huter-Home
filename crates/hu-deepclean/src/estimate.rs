@@ -56,6 +56,7 @@ fn first_guess(step: StepId, phase: Phase, units: Option<u64>) -> f64 {
         // A download and an install.
         (StepId::Updates, Phase::Apply) => 90.0,
         (StepId::WindowsUpdates, Phase::Apply) => 300.0,
+        (StepId::Drivers, Phase::Apply) => 120.0,
         _ => 0.0,
     };
     let fixed = match (step, phase) {

@@ -4,6 +4,7 @@
   import type { DeepItemView } from '../../lib/bindings/deep/DeepItemView';
   import { pc } from '../../lib/pc/api';
   import { browserNames, files, size, splitPath, why } from '../../lib/pc/words';
+  import { DOWNLOADS } from './deep-words';
   import { deep } from './deep.svelte';
   import Tick from './Tick.svelte';
 
@@ -86,7 +87,7 @@
     {/if}
   </div>
   {#if item.bytes > 0}
-    <span class="size">{item.step === 'windows-updates' ? `up to ${size(item.bytes)}` : size(item.bytes)}</span>
+    <span class="size">{DOWNLOADS.includes(item.step) ? `up to ${size(item.bytes)}` : size(item.bytes)}</span>
   {/if}
 </li>
 

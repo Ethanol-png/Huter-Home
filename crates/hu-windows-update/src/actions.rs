@@ -70,20 +70,28 @@ impl Look for Outcomes {
     }
 }
 
-/// Downloads and installs one Windows update. It can't be taken back.
-pub struct InstallUpdate {
+/// Downloads and installs one update or, with `DRIVER`, one driver that Windows
+/// Update offers. It can't be taken back.
+pub struct Install<const DRIVER: bool> {
     windows: Arc<dyn WindowsUpdates>,
     outcomes: Outcomes,
 }
 
-impl InstallUpdate {
+/// An update of Windows or of what comes with it.
+pub type InstallUpdate = Install<false>;
+/// A driver. A wrong one can stop a device from working, so Windows asks an
+/// administrator every time.
+pub type InstallDriver = Install<true>;
+
+impl<const DRIVER: bool> Install<DRIVER> {
     pub fn new(windows: Arc<dyn WindowsUpdates>, outcomes: Outcomes) -> Self {
         Self { windows, outcomes }
     }
 }
 
-impl Action for InstallUpdate {
-    const NAME: &'static str = "windows.install-update";
+impl<const DRIVER: bool> Action for Install<DRIVER> {
+    const NAME: &'static str =
+        if DRIVER { "windows.install-driver" } else { "windows.install-update" };
     const REACH: Reach = Reach::Pc;
     type Params = WhichUpdate;
     type State = Option<Outcome>;
@@ -96,7 +104,7 @@ impl Action for InstallUpdate {
             undo: UndoSupport::None,
             needs: Needs::default(),
             // Only what Windows Update itself offers, after the checks below.
-            approval: Approval::ToUndo,
+            approval: if DRIVER { Approval::Always } else { Approval::ToUndo },
             done: TextRef::new("windows-update.done").with("update", &which.title),
         })
     }
@@ -136,6 +144,11 @@ impl Action for InstallUpdate {
             &|found| {
                 if found.title != which.title {
                     return Err(Problem::bad_request("that isn't the name of this update"));
+                }
+                // Each kind has its own action, so that a driver can't be had
+                // without the question that goes with it.
+                if found.software == DRIVER {
+                    return Err(Problem::bad_request("that is the other kind of update"));
                 }
                 match left_to_windows(found) {
                     Some(left) => Err(Problem::failed(format!(

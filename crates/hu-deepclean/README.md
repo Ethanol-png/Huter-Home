@@ -5,7 +5,7 @@ Deep Clean: one scan, one review, one click, and a way back.
 - `Engine::find` only reads. Each `Step` returns `Item`s.
 - Low-risk junk starts out ticked. The recycle bin, start-up items, app updates
   and anything that needs the person never do. A Windows update is ticked only if
-  Windows would install it by itself.
+  Windows would install it by itself, and a driver never.
 - `Engine::apply` does what was ticked, and only among what the scan offered.
   Files move to the cleaner's holding area; settings changes are written down
   first by the closure the app passes in.
@@ -15,5 +15,5 @@ Deep Clean: one scan, one review, one click, and a way back.
   run unless the person says to keep going.
 
 No step has administrator rights. Fixes, the restore point, Windows' own clean-up,
-Windows updates and drive optimisation are asked of the Hüter service by the
-closures the app passes in. Driver updates are still to come.
+Windows updates, drivers and drive optimisation are asked of the Hüter service by
+the closures the app passes in.

@@ -20,7 +20,7 @@ pub struct ThisPc;
 
 /// What is offered and not installed yet. Hidden updates are ones the person
 /// turned away.
-const WANTED: &str = "IsInstalled=0 and IsHidden=0 and Type='Software'";
+const WANTED: &str = "IsInstalled=0 and IsHidden=0";
 
 /// The category Windows gives a new version of itself.
 const UPGRADES: &str = "3689bdc8-b205-4af4-8d4a-a63924c5e9d5";

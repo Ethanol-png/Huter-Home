@@ -67,8 +67,7 @@ fn a_restart_that_is_needed_is_told_apart_from_being_installed() {
 #[test]
 fn what_hueter_may_not_install_is_refused_whatever_the_app_listed() {
     type Change = fn(&mut hu_windows_update::Candidate);
-    let changes: [(&str, Change); 4] = [
-        ("driver", |u| u.software = false),
+    let changes: [(&str, Change); 3] = [
         ("new version", |u| u.upgrade = true),
         ("licence", |u| u.licence_waiting = true),
         ("question", |u| u.asks_questions = true),
@@ -84,6 +83,28 @@ fn what_hueter_may_not_install_is_refused_whatever_the_app_listed() {
         assert!(installed(&fake).is_empty(), "{what}");
         assert!(engine.history().unwrap().is_empty(), "{what}");
     }
+}
+
+#[test]
+fn a_driver_has_its_own_action_that_asks_every_time() {
+    let mut driver = update(ID, TITLE);
+    driver.software = false;
+    let (fake, engine, _folder) = pc(Fake { offered: vec![driver], ..Fake::default() });
+    let asks = engine.actions().about("windows.install-driver", &which()).unwrap().approval;
+    assert_eq!(asks, Approval::Always);
+    // Not as an update, which would skip the question.
+    assert!(matches!(engine.apply(INSTALL, &which(), ""), Err(Problem::BadRequest { .. })));
+    assert!(installed(&fake).is_empty());
+    assert!(matches!(
+        engine.apply("windows.install-driver", &which(), ""),
+        Ok(Applied::Changed(_))
+    ));
+    assert_eq!(installed(&fake), [ID]);
+
+    let (fake, engine, _folder) = pc(offering_one());
+    let as_driver = engine.apply("windows.install-driver", &which(), "");
+    assert!(matches!(as_driver, Err(Problem::BadRequest { .. })));
+    assert!(installed(&fake).is_empty());
 }
 
 #[test]

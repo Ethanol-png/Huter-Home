@@ -285,7 +285,8 @@ fn engine(
     let mut steps: Vec<Box<dyn Step>> = vec![
         Box::new(repairs),
         Box::new(app_updates(catalog)),
-        Box::new(system_updates(offers, catalog)),
+        Box::new(system_updates(StepId::WindowsUpdates, offers, catalog)),
+        Box::new(system_updates(StepId::Drivers, offers, catalog)),
         Box::new(startups),
         Box::new(junk),
         Box::new(browser_data),
@@ -301,6 +302,7 @@ fn engine(
 #[derive(Clone, Default)]
 struct Offered {
     updates: Vec<Candidate>,
+    drivers: Vec<Candidate>,
     held: Option<UpdatesHeld>,
     left: Vec<String>,
 }
@@ -327,22 +329,31 @@ fn offers(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> Offers {
             if upkeep().is_ok_and(|state| state.restart_pending) {
                 return Ok(Offered::default());
             }
-            let (updates, left): (Vec<_>, Vec<_>) = windows
+            // One search, so that the slow part happens once.
+            let (ours, left): (Vec<_>, Vec<_>) = windows
                 .pending()
                 .map_err(explain)?
                 .into_iter()
                 .partition(|update| left_to_windows(update).is_none());
-            Ok(Offered { updates, held: None, left: left.into_iter().map(|u| u.title).collect() })
+            let (updates, drivers) = ours.into_iter().partition(|update| update.software);
+            let left = left.into_iter().map(|update| update.title).collect();
+            Ok(Offered { updates, drivers, held: None, left })
         })
         .clone()
     })
 }
 
-/// The updates Windows offers, and how to install one.
-fn system_updates(offers: &Offers, catalog: &Arc<Catalog>) -> SystemUpdates {
+/// The updates or the drivers that Windows offers, and how to install one.
+fn system_updates(step: StepId, offers: &Offers, catalog: &Arc<Catalog>) -> SystemUpdates {
     let (offers, installing) = (Arc::clone(offers), Arc::clone(catalog));
+    let drivers = step == StepId::Drivers;
     SystemUpdates::new(
-        Box::new(move || Ok(offers()?.updates.iter().filter_map(system_update).collect())),
+        step,
+        Box::new(move || {
+            let found = offers()?;
+            let wanted = if drivers { found.drivers } else { found.updates };
+            Ok(wanted.iter().filter_map(system_update).collect())
+        }),
         Box::new(move |update| {
             fixes::apply(&update.fix.id, &update.fix.params, "updates.windows.waiting", &|_| ())
                 .map_err(|problem| Trouble::new(&problem, &installing).means)?;
@@ -362,18 +373,20 @@ fn system_updates(offers: &Offers, catalog: &Arc<Catalog>) -> SystemUpdates {
     )
 }
 
-/// Ticked only if Windows would install it by itself.
+/// An update is ticked only if Windows would install it by itself, and a driver
+/// never is.
 fn system_update(found: &Candidate) -> Option<SystemUpdate> {
     let which =
         WhichUpdate { id: found.id.clone(), revision: found.revision, title: found.title.clone() };
     // One the action doesn't accept as an update isn't offered.
-    let mut fix = fixes::offer("windows.install-update", &json!(which))?;
+    let action = if found.software { "windows.install-update" } else { "windows.install-driver" };
+    let mut fix = fixes::offer(action, &json!(which))?;
     fix.needs.restart = found.always_restarts;
     Some(SystemUpdate {
         id: found.id.clone(),
         title: found.title.clone(),
         bytes: found.bytes,
-        ticked: found.automatic && !found.optional,
+        ticked: found.software && found.automatic && !found.optional,
         fix,
     })
 }
