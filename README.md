@@ -32,6 +32,22 @@ Deep Clean scans your PC from one button. The scan only reads. Nothing is delete
 
 A second menu picks the cipher: XChaCha20-Poly1305 (recommended), AES-256-GCM or AES-256-GCM-SIV. Every drive comes with a recovery code. If you lose that and every other way in, nobody can open the drive, including us. A small app kept on the stick opens it on PCs without Hüter. There are also encrypted backups that keep earlier versions, and a file shredder. Guides: [encrypted drives](docs/guides/encrypted-drives.md), [backups](docs/guides/backups.md), [file shredder](docs/guides/file-shredder.md).
 
+### How the encryption works
+
+Published algorithms, no cipher of Hüter's own. Backups are locked the same way as drives.
+
+| For | What happens | Reference |
+| --- | --- | --- |
+| The drive key | A random 256-bit key, unlocked by your password, key file or recovery code. A separate key for every file. | [HKDF-SHA-256](https://www.rfc-editor.org/rfc/rfc5869.html) |
+| Passwords | 256 MiB of memory, 3 passes, 4 lanes on new drives | [Argon2id](https://www.rfc-editor.org/rfc/rfc9106.html) |
+| Files | XChaCha20-Poly1305, AES-256-GCM or AES-256-GCM-SIV, in 64 KiB pieces | [XChaCha](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03), [GCM](https://csrc.nist.gov/pubs/sp/800/38/d/final), [GCM-SIV](https://www.rfc-editor.org/rfc/rfc8452.html), [STREAM](https://eprint.iacr.org/2015/189) |
+| Google Authenticator | The 160-bit secret behind the codes is part of the lock and never written to the stick. On a trusted PC the app checks the code, which doesn't stop malware on that PC. | [TOTP](https://www.rfc-editor.org/rfc/rfc6238.html) |
+| Post-quantum key file | ML-KEM-768 with X25519, so both would have to be broken | [age](https://age-encryption.org/v1), [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), [X25519](https://www.rfc-editor.org/rfc/rfc7748.html) |
+| Recovery code | 192 random bits that open the drive by themselves |  |
+| Drive settings | Protected against changes | [HMAC-SHA-256](https://www.rfc-editor.org/rfc/rfc2104.html) |
+
+Without unlocking, someone can still see a drive's name, method, cipher, number of files, their rough sizes and when they changed. The full details are in the [drive format](docs/formats/drive-v1.md), the [backup format](docs/formats/backup-v1.md) and [why it is built this way](docs/adr/0003-encrypted-drives.md).
+
 ## Security that starts at the router
 
 <img src="docs/assets/readme/router.svg" width="100%" alt="Animation: harmful traffic stops at the router while safe traffic reaches separate networks for home, smart devices and guests.">
@@ -48,7 +64,7 @@ Hüter uses a skinned version of the publicly available [OpenWrt](https://openwr
 
 | Module | Built | Being built | Planned |
 | --- | --- | --- | --- |
-| Scan & remove | Malware scan, encrypted quarantine, alerts for new start-up entries and downloads | Checks for adware and hijacked browser settings | Undoing adware changes |
+| Scan & remove | Malware scan, encrypted quarantine, alerts for new start-up entries and downloads, checks for adware and hijacked browser settings | | Undoing adware changes |
 | Protect | Security checkup, safety score by area, one-click fixes with undo, Microsoft Defender's extra protections, ransomware shield, browser extension against phishing and scams | | |
 | Clean & speed up | Deep Clean, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, app updates, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | | Driver updates through Windows |
 | Passwords & accounts | Leak check, strength meter, two-step sign-in guide, finder for files with secrets in them | | |
