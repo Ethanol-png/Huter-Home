@@ -151,7 +151,7 @@ jobs:
     name: Windows installer
     needs: router-packages
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read
@@ -180,10 +180,19 @@ jobs:
           path: target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
           retention-days: 7
+      # The installer test runs this against what it installed: a change and its
+      # undo, made by the app's own code.
+      - name: Build the app's test program
+        run: |
+          $built = cargo test --release --locked -p huter-desktop --lib --no-run --message-format=json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $test = $built | ForEach-Object { ConvertFrom-Json $_ } |
+            Where-Object { $_.reason -eq 'compiler-artifact' -and $_.target.name -eq 'huter_desktop' -and $_.executable }
+          "APP_TEST=$($test.executable)" >> $env:GITHUB_ENV
       # This runner has WebView2 already, which would hide a setup that can't
       # install it, so it is taken away first.
       - name: Install on a PC without WebView2, start and remove it
-        run: ./tests/windows/smoke.ps1 -WithoutWebView2 -Setup (Get-Item target/release/bundle/nsis/*-setup.exe)
+        run: ./tests/windows/smoke.ps1 -WithoutWebView2 -AppTest $env:APP_TEST -Setup (Get-Item target/release/bundle/nsis/*-setup.exe)
 
   windows-11:
     name: Starts on Windows 11

@@ -186,6 +186,39 @@ test('a check that failed gets its own place on the Protect screen', async ({ pa
   await expect(order).toContainText('This is made-up text');
 });
 
+test('an undo that fails says so beside its button', async ({ page }) => {
+  // Stands in for the app: two changes in the list, and putting one back fails.
+  await page.addInitScript(() => {
+    const change = (id: string, title: string) => ({
+      id,
+      words: { title, means: '', consequence: null, action: null, technical: null },
+      held: null,
+      at: '2026-12-20T20:10:00Z',
+      can_undo: true,
+      undone: false,
+    });
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        // The title bar asks which window it is in.
+        metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
+        transformCallback: () => 0,
+        invoke: async (command: string) => {
+          if (command === 'changes') return { changes: [change('a', 'First change'), change('b', 'Second change')], missing: null };
+          if (command === 'change_undo') throw { id: '', title: "That didn't work", means: 'Nothing was changed.' };
+          if (command.startsWith('plugin:')) return false;
+          throw 'This stand-in only knows the undo history.';
+        },
+      },
+    });
+  });
+  await page.goto('/#/undo');
+  const second = page.getByRole('article').filter({ hasText: 'Second change' });
+  await second.getByRole('button', { name: 'Undo' }).click();
+  await expect(second.getByRole('alert')).toHaveText("That didn't work. Nothing was changed.");
+  await expect(page.getByRole('article').filter({ hasText: 'First change' }).getByRole('alert')).toHaveCount(0);
+});
+
 test('a changed setting can be put back', async ({ page }) => {
   await page.goto('/#/undo');
   const change = page.getByRole('article').filter({ hasText: 'Notes no longer starts' });
