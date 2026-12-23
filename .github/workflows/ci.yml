@@ -117,14 +117,52 @@ jobs:
           path: web/desktop-ui/playwright-report
           retention-days: 7
 
-  installer:
-    name: Windows installer
-    runs-on: windows-latest
-    timeout-minutes: 45
+  # What the installer needs to set up a new router.
+  router-packages:
+    name: Router packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: npm install --global "pnpm@$PNPM_VERSION"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @huter/router-ui build
+      # A key for this build alone. The private half stays on this machine,
+      # which is thrown away; only the public half goes into the installer.
+      - name: Build and sign
+        run: |
+          key="$RUNNER_TEMP/router-key.pem"
+          openssl ecparam -name prime256v1 -genkey -noout -out "$key"
+          router/build-packages.sh target/router "$key"
+          openssl ec -in "$key" -pubout -out target/router/hueter.pem
+          rm "$key"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: router-packages
+          path: |
+            target/router/*.apk
+            target/router/hueter.pem
+          if-no-files-found: error
+          retention-days: 7
+
+  installer:
+    name: Windows installer
+    needs: router-packages
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the router packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ github.run_id }} --name router-packages --dir target/router
       - run: npm install --global "pnpm@$env:PNPM_VERSION"
       - run: pnpm install --frozen-lockfile
       # The small app that Hüter can put on an encrypted USB drive.
@@ -135,7 +173,7 @@ jobs:
           ./target/release/hu-rules fetch
           ./target/release/hu-rules build 0.1.0 target/bundle
       - name: Build
-        run: pnpm tauri build --bundles nsis --config apps/desktop/unlock-app.windows.json --config apps/desktop/tauri.scanner.json
+        run: pnpm tauri build --bundles nsis --config apps/desktop/unlock-app.windows.json --config apps/desktop/tauri.scanner.json --config apps/desktop/tauri.router.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-unsigned
