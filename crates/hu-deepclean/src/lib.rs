@@ -19,7 +19,7 @@ pub mod steps;
 pub use engine::{Engine, Report};
 pub use estimate::{History, Phase, Timing};
 pub use progress::{Paused, Progress, Row, State};
-pub use review::{Choice, Done, Item, Review, Saved, StepId};
+pub use review::{Choice, Done, Failed, Item, Review, Saved, StepId};
 pub use switches::{Ctx, Switches};
 
 /// One part of a Deep Clean, shown as one row of the progress screen.

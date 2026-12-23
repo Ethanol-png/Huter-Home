@@ -50,10 +50,11 @@
     <h3>
       {title}
       {#if item.fix.undo === 'none' && !needsYou}<Pill>Can't be undone</Pill>{/if}
+      {#if item.fix.needs.restart}<Pill>Needs a restart</Pill>{/if}
     </h3>
     <p>{item.words.means}</p>
     {#if item.blocked}<p>{why(item.blocked)}</p>{/if}
-    {#if needsYou && item.words.will_do}<p>{item.words.will_do}</p>{/if}
+    {#if (needsYou || item.step === 'fixes') && item.words.will_do}<p>{item.words.will_do}</p>{/if}
     {#if needsYou && item.words.button}<Button onclick={open}>{item.words.button}</Button>{/if}
     {#if error}<p role="alert">{error}</p>{/if}
     {#if listed && item.blocked === null}

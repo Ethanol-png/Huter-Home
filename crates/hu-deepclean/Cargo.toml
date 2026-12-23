@@ -23,6 +23,7 @@ time.workspace = true
 ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
 
 [dev-dependencies]
+hu-app-updates = { path = "../hu-app-updates" }
 hu-checkup = { path = "../hu-checkup" }
 proptest = "1"
 tempfile = "3"

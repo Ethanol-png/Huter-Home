@@ -12,8 +12,8 @@ use std::time::{Duration, SystemTime};
 use hu_cleaner::holding::IfTaken;
 use hu_cleaner::recycle_bin::RecycleBin;
 use hu_cleaner::{Guard, HoldingArea, Locations, rules};
-use hu_core::{Area, Finding, Module, Status};
-use hu_deepclean::steps::{Bin, Emptying, Health, Junk, Startups};
+use hu_core::{ActionGroup, Area, Finding, Fix, Module, Risk, Status, UndoSupport};
+use hu_deepclean::steps::{AppUpdates, Bin, Emptying, Health, Junk, Pending, Startups};
 use hu_deepclean::{
     Choice, Engine, History, Item, Progress, Review, State, Step, StepId, Switches,
 };
@@ -25,6 +25,10 @@ struct Pc {
     emptied: Arc<AtomicU64>,
     bin_items: Arc<AtomicU64>,
     switched: Arc<Mutex<Vec<String>>>,
+    /// How often the checks ran.
+    checked: Arc<AtomicU64>,
+    repaired: Arc<Mutex<Vec<String>>>,
+    updated: Arc<Mutex<Vec<String>>>,
 }
 
 struct FakeBin {
@@ -81,6 +85,39 @@ fn startup_item(name: &str, slowed_by_ms: Option<u64>) -> hu_sysinfo::startup::I
     }
 }
 
+/// One thing only the person can fix, one Hüter can, one it tries and fails
+/// at, the app updates finding and one that is fine.
+fn findings() -> Vec<Finding> {
+    let finding =
+        |id: &str, status| Finding::new(id, Module::Protect, Area::Protection, status, "checkup.x");
+    let fixable = |id: &str, action: &str, undo| {
+        finding(id, Status::Attention).with_fix(Fix::new(
+            action,
+            ActionGroup::Settings,
+            Risk::Low,
+            undo,
+        ))
+    };
+    vec![
+        finding("checkup.bad", Status::Attention),
+        fixable("checkup.firewall", "firewall.turn-on", UndoSupport::Full),
+        fixable("checkup.definitions", "defender.update-definitions", UndoSupport::None),
+        fixable("checkup.stubborn", "windows.safe-setting", UndoSupport::Full),
+        finding("updates.apps", Status::Attention),
+        finding("checkup.ok", Status::Good),
+    ]
+}
+
+fn pending(id: &str, name: &str) -> Pending {
+    Pending {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        installed: "1.0".to_owned(),
+        available: "2.0".to_owned(),
+        fix: Fix::new("app.update", ActionGroup::Updates, Risk::Low, UndoSupport::None),
+    }
+}
+
 impl Pc {
     fn new() -> Self {
         let root = tempfile::tempdir().unwrap();
@@ -91,6 +128,9 @@ impl Pc {
             emptied: Arc::default(),
             bin_items: Arc::new(AtomicU64::new(3)),
             switched: Arc::default(),
+            checked: Arc::default(),
+            repaired: Arc::default(),
+            updated: Arc::default(),
         }
     }
 
@@ -128,14 +168,38 @@ impl Pc {
                 Ok(format!("change-{name}"))
             }),
         );
-        let health = Health::new(Box::new(|| {
-            let finding = |id: &str, status| {
-                Finding::new(id, Module::Protect, Area::Protection, status, "checkup.x")
-            };
-            Ok(vec![finding("checkup.bad", Status::Attention), finding("checkup.ok", Status::Good)])
-        }));
+        let checked = Arc::clone(&self.checked);
+        let repaired = Arc::clone(&self.repaired);
+        let (repairs, health) = Health::split(
+            Box::new(move || {
+                checked.fetch_add(1, Ordering::AcqRel);
+                Ok(findings())
+            }),
+            Box::new(move |finding, fix| {
+                if finding.id == "checkup.stubborn" {
+                    return Err("Windows kept the old setting.".to_owned());
+                }
+                repaired.lock().unwrap().push(fix.id.clone());
+                Ok(Some(format!("change-{}", finding.id)))
+            }),
+        );
+        let updated = Arc::clone(&self.updated);
+        let updates = AppUpdates::new(
+            Box::new(|| {
+                Ok(vec![pending("Maker.Player", "Player"), pending("Maker.Broken", "Broken")])
+            }),
+            Box::new(move |app| {
+                if app.id == "Maker.Broken" {
+                    return Err("The download failed.".to_owned());
+                }
+                updated.lock().unwrap().push(app.id.clone());
+                Ok(())
+            }),
+        );
         let steps: Vec<Box<dyn Step>> = vec![
             Box::new(health),
+            Box::new(updates),
+            Box::new(repairs),
             Box::new(bin),
             Box::new(browser),
             Box::new(junk),
@@ -211,14 +275,15 @@ fn only_what_was_ticked_happens_and_the_files_can_all_come_back() {
     tick(&mut choices, "health/checkup.bad");
     let report = engine.apply(&review, &choices, &switches, &|_| {});
 
-    assert_eq!(report.count, 2);
+    // Two files and the two fixes that start out ticked.
+    assert_eq!(report.count, 4);
     assert_eq!(report.bytes, 6);
     assert!(snapshot(&pc.disk()).is_empty());
     assert_eq!(pc.emptied.load(Ordering::Acquire), 0);
     assert!(pc.switched.lock().unwrap().is_empty());
-    assert!(report.changes.is_empty());
+    assert_eq!(report.changes, ["change-checkup.firewall"]);
     let steps: Vec<StepId> = report.rows.iter().map(|row| row.step).collect();
-    assert_eq!(steps, [StepId::Junk, StepId::Health]);
+    assert_eq!(steps, [StepId::Fixes, StepId::Junk, StepId::Health]);
 
     for batch in report.batches {
         pc.holding.restore(batch, None, IfTaken::Skip).unwrap();
@@ -240,8 +305,8 @@ fn what_the_person_ticks_themselves_is_done() {
 
     assert_eq!(pc.emptied.load(Ordering::Acquire), 3);
     assert_eq!(*pc.switched.lock().unwrap(), ["Slow"]);
-    assert_eq!(report.changes, ["change-Slow"]);
-    assert_eq!(report.count, 4);
+    assert_eq!(report.changes, ["change-checkup.firewall", "change-Slow"]);
+    assert_eq!(report.count, 6);
 }
 
 #[test]
@@ -342,7 +407,7 @@ fn pause_waits_until_it_is_lifted() {
 
     assert_eq!(waited.load(Ordering::Acquire), 2);
     assert!(!pc.temp("a.tmp").exists());
-    assert_eq!(report.count, 1);
+    assert_eq!(report.count, 3);
 }
 
 #[test]
@@ -362,4 +427,62 @@ fn earlier_runs_shape_the_estimate() {
     // The guess for a PC with no history is long. This one takes no time.
     assert!(first.lock().unwrap().unwrap() > 30);
     assert!(second.lock().unwrap().unwrap() <= 1, "{second:?}");
+}
+
+#[test]
+fn what_the_checks_can_fix_is_offered_and_app_updates_wait_for_a_tick() {
+    let pc = Pc::new();
+    let mut engine = pc.engine();
+    let review = scan(&mut engine, &Switches::default());
+
+    assert!(item(&review, "fix/checkup.firewall").ticked);
+    assert!(item(&review, "fix/checkup.definitions").ticked);
+    assert!(!item(&review, "update/Maker.Player").ticked);
+    assert!(!item(&review, "health/checkup.bad").ticked);
+    // Listed app by app instead, and fixable ones only once.
+    for gone in ["health/updates.apps", "health/checkup.firewall", "fix/checkup.ok"] {
+        assert!(review.items.iter().all(|item| item.key != gone), "{gone}");
+    }
+    assert_eq!(pc.checked.load(Ordering::Acquire), 1, "the checks run once in a scan");
+    assert!(pc.repaired.lock().unwrap().is_empty());
+    assert!(pc.updated.lock().unwrap().is_empty());
+}
+
+#[test]
+fn fixes_and_updates_happen_when_ticked_and_say_what_did_not_work() {
+    let pc = Pc::new();
+    let mut engine = pc.engine();
+    let switches = Switches::default();
+    let review = scan(&mut engine, &switches);
+    let mut choices = as_offered(&review);
+    tick(&mut choices, "update/Maker.Player");
+    tick(&mut choices, "update/Maker.Broken");
+
+    let report = engine.apply(&review, &choices, &switches, &|_| {});
+
+    assert_eq!(*pc.repaired.lock().unwrap(), ["firewall.turn-on", "defender.update-definitions"]);
+    assert_eq!(*pc.updated.lock().unwrap(), ["Maker.Player"]);
+    // Only what can be undone is offered to "Undo all".
+    assert_eq!(report.changes, ["change-checkup.firewall"]);
+    let reasons: Vec<&str> = report.failed.iter().map(|failed| failed.reason.as_str()).collect();
+    assert_eq!(reasons, ["Windows kept the old setting.", "The download failed."]);
+    let steps: Vec<StepId> = report.rows.iter().map(|row| row.step).collect();
+    assert_eq!(steps, [StepId::Fixes, StepId::Updates, StepId::Health]);
+    assert!(report.rows.iter().all(|row| row.state == State::Done), "{:?}", report.rows);
+    assert_eq!(pc.checked.load(Ordering::Acquire), 2, "and once more at the end");
+}
+
+#[test]
+fn an_update_the_person_saved_as_ticked_is_not_ticked_again() {
+    let pc = Pc::new();
+    let mut engine = pc.engine();
+    let switches = Switches::default();
+    let review = scan(&mut engine, &switches);
+    let mut choices = as_offered(&review);
+    tick(&mut choices, "update/Maker.Player");
+    let saved = engine.save(&choices);
+
+    let review = pc.engine().find(&switches, Some(&saved), &|_| {});
+
+    assert!(!item(&review, "update/Maker.Player").ticked);
 }
