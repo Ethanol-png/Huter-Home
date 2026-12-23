@@ -56,9 +56,17 @@ class Scan {
       this.setup = await api.setup();
     });
 
-  start = () =>
+  /** Starts the scan that the right-click menu asked for, if it asked. */
+  startAsked = async () => {
+    const name = await (await scanner()).asked();
+    if (name === null) return false;
+    void this.start('picked');
+    return true;
+  };
+
+  start = (asked?: 'picked') =>
     this.act(async (api) => {
-      let place = this.place ?? 'quick';
+      let place = asked ?? this.place ?? 'quick';
       if (place === 'folder' || place === 'file') {
         if ((await api.pick(place === 'folder')) === null) return;
         place = 'picked';

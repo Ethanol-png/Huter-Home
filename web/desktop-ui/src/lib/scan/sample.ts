@@ -62,6 +62,12 @@ export const sampleScanner: ScanApi = {
     allowed,
     last: { started: '2026-12-21T07:30:00Z', checked: 8_214, stopped: false, still_there: 0 },
   }),
+  // A browser has no right-click menu, so tests say what it asked for.
+  asked: async () => {
+    const name = sessionStorage.getItem('hu-sample-asked');
+    sessionStorage.removeItem('hu-sample-asked');
+    return name;
+  },
   pick: async (folder) => (folder ? `${HOME}\\Downloads` : `${HOME}\\Downloads\\free-video-converter-setup.exe`),
   start: async (place, withClamav, onProgress) => {
     const stopped = stopSignal();

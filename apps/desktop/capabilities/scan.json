@@ -7,6 +7,7 @@
   ],
   "permissions": [
     "allow-scan-setup",
+    "allow-scan-asked",
     "allow-scan-pick",
     "allow-scan-start",
     "allow-scan-quarantine",

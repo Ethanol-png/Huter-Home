@@ -1,5 +1,6 @@
 //! Scan & remove: look, choose, move to quarantine, bring back.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::PoisonError;
@@ -27,6 +28,44 @@ use crate::jobs::{Jobs, background, send};
 /// What the person picked in Windows' own dialog. The screen never names a path.
 #[derive(Default)]
 pub struct Picked(Mutex<Option<PathBuf>>);
+
+/// The file or folder that Windows' right-click menu asked for, until the screen
+/// takes it.
+#[derive(Default)]
+pub struct Asked(Mutex<Option<PathBuf>>);
+
+impl Asked {
+    pub fn set(&self, path: Option<PathBuf>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = path;
+    }
+
+    fn take(&self) -> Option<PathBuf> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+}
+
+/// The path after `--scan`, if it is one that exists. Anyone can start the app
+/// with any argument, so all it can lead to is a scan, which only reads.
+pub fn asked_path(arguments: impl IntoIterator<Item = OsString>) -> Option<PathBuf> {
+    let mut arguments = arguments.into_iter().skip_while(|argument| argument != "--scan");
+    let path = arguments.nth(1)?;
+    // Windows reads the quote after `"D:\"` as part of the path.
+    let path = match path.to_str().and_then(|text| text.strip_suffix('"')) {
+        Some(drive) => PathBuf::from(format!(r"{drive}\")),
+        None => PathBuf::from(path),
+    };
+    (path.is_absolute() && path.exists()).then_some(path)
+}
+
+/// The name of what the right-click menu asked to scan, once. `scan_start` with
+/// `picked` then scans it.
+#[tauri::command]
+pub fn scan_asked(asked: State<'_, Asked>, picked: State<'_, Picked>) -> Option<String> {
+    let path = asked.take()?;
+    let name = path.display().to_string();
+    *picked.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(path);
+    Some(name)
+}
 
 const QUICK: &str = "quick";
 const PICKED: &str = "picked";
@@ -428,5 +467,23 @@ fn explain(error: &Error) -> String {
             "It is in use. Close the app that uses it, then try again.".to_owned()
         }
         other => format!("It didn't work: {other}."),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_path_that_exists_comes_from_the_right_click_menu() {
+        let here = std::env::current_exe().expect("the test's own path");
+        let ask =
+            |arguments: &[&std::ffi::OsStr]| asked_path(arguments.iter().map(|a| (*a).to_owned()));
+        let (program, scan) = ("huter-home".as_ref(), "--scan".as_ref());
+        assert_eq!(ask(&[program, scan, here.as_os_str()]), Some(here.clone()));
+        assert_eq!(ask(&[program]), None);
+        assert_eq!(ask(&[program, scan]), None);
+        assert_eq!(ask(&[program, here.as_os_str()]), None);
+        assert_eq!(ask(&[program, scan, "not/a/full/path".as_ref()]), None);
     }
 }

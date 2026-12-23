@@ -15,6 +15,7 @@ use hu_apps::leftovers::Leftovers;
 use hu_cleaner::duplicates::Duplicates;
 use hu_cleaner::junk::Preview;
 use hu_cleaner::large::LargeFiles;
+use tauri::Manager as _;
 
 use modules::apps::Removing;
 use modules::clean::Shown;
@@ -59,6 +60,7 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(modules::router::Routers::default())
         .manage(Shown::<hu_scan::Report>::default())
         .manage(modules::scan::Picked::default())
+        .manage(modules::scan::Asked::default())
         .manage(modules::watch::Watch::default())
         .manage(Shown::<hu_secrets::Search>::default())
         .invoke_handler(command_handler())
@@ -81,6 +83,8 @@ pub fn run() -> tauri::Result<()> {
     configure(tauri::Builder::default())
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
+            let asked = modules::scan::asked_path(std::env::args_os());
+            app.state::<modules::scan::Asked>().set(asked);
             modules::watch::start(app.handle().clone());
             modules::network::watch(app.handle());
             Ok(())

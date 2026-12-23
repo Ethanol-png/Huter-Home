@@ -13,6 +13,8 @@ import type { ScanSetup } from '../bindings/scan/ScanSetup';
 
 export interface ScanApi {
   setup(): Promise<ScanSetup>;
+  /** What the right-click menu asked to scan, once. `picked` then scans it. */
+  asked(): Promise<string | null>;
   /** Opens Windows' own dialog. `null` if the person closed it. */
   pick(folder: boolean): Promise<string | null>;
   /** `quick`, `picked` or a drive such as `C:`. */
@@ -29,6 +31,7 @@ export interface ScanApi {
 
 const app: ScanApi = {
   setup: () => invoke('scan_setup'),
+  asked: () => invoke('scan_asked'),
   pick: (folder) => invoke('scan_pick', { folder }),
   start: (place, withClamav, onProgress) =>
     invoke('scan_start', { place, withClamav, progress: new Channel<ScanProgress>(onProgress) }),

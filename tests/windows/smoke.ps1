@@ -139,6 +139,13 @@ foreach ($shortcut in "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Hu
 }
 if (-not (Test-Path (Join-Path $folder 'huter-unlock.exe'))) { throw 'The app for USB drives is missing' }
 
+# The right-click menu starts the installed app. `*` is a real key name here.
+$menus = 'HKLM:\SOFTWARE\Classes\*\shell\HueterScan', 'HKLM:\SOFTWARE\Classes\Directory\shell\HueterScan'
+foreach ($menu in $menus) {
+  $command = (Get-ItemProperty -LiteralPath "$menu\command" -ErrorAction SilentlyContinue).'(default)'
+  if ($command -ne "`"$exe`" --scan `"%1`"") { throw "$menu runs $command" }
+}
+
 & "$PSScriptRoot/service.ps1"
 
 if ($AppTest) {
@@ -181,6 +188,9 @@ while ((Test-Path $exe) -or (Get-UninstallEntry)) {
   Start-Sleep -Milliseconds 500
 }
 if (Get-Service hueterd -ErrorAction SilentlyContinue) { throw 'The uninstaller left the service behind' }
+foreach ($menu in $menus) {
+  if (Test-Path -LiteralPath $menu) { throw "The uninstaller left $menu behind" }
+}
 Write-Host 'Removed.'
 
 $after = Get-DefenderState

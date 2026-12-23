@@ -116,6 +116,7 @@ commands! {
     shred::shred_run,
     shred::shred_stop,
     scan::scan_setup,
+    scan::scan_asked,
     scan::scan_pick,
     scan::scan_start,
     scan::scan_quarantine,
