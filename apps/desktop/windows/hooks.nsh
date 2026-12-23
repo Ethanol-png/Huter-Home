@@ -21,6 +21,23 @@
   WriteRegStr HKLM "${KEY}\command" "" '"$INSTDIR\huter-home.exe" --scan "%1"'
 !macroend
 
+; The scanner's worker reads hostile files and never needs the network, so Windows
+; Firewall is told to give it none. If a file ever took it over, it couldn't send
+; anything anywhere.
+!define SCANNER_RULE "Hueter Home: no network for the scanner"
+
+!macro SCANNER_OFFLINE_REMOVE
+  nsExec::Exec 'netsh advfirewall firewall delete rule name="${SCANNER_RULE}"'
+  Pop $0
+!macroend
+
+!macro SCANNER_OFFLINE
+  !insertmacro SCANNER_OFFLINE_REMOVE
+  nsExec::Exec 'netsh advfirewall firewall add rule name="${SCANNER_RULE}" dir=out action=block program="$INSTDIR\hu-scan-worker.exe" profile=any'
+  Pop $0
+  DetailPrint "scanner offline: $0"
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
   !insertmacro HUETERD uninstall
 !macroend
@@ -29,11 +46,13 @@
   nsExec::Exec '"$INSTDIR\hueterd.exe" install'
   Pop $0
   DetailPrint "hueterd install: $0"
+  !insertmacro SCANNER_OFFLINE
   !insertmacro SCAN_MENU "${SCAN_FILES}"
   !insertmacro SCAN_MENU "${SCAN_FOLDERS}"
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro SCANNER_OFFLINE_REMOVE
   DeleteRegKey HKLM "${SCAN_FILES}"
   DeleteRegKey HKLM "${SCAN_FOLDERS}"
   ; An update runs the uninstaller too.

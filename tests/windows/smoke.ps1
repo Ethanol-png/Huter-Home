@@ -140,6 +140,13 @@ foreach ($shortcut in "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Hu
 if (-not (Test-Path (Join-Path $folder 'huter-unlock.exe'))) { throw 'The app for USB drives is missing' }
 
 # The right-click menu starts the installed app. `*` is a real key name here.
+# The scanner's worker has no network.
+$offline = 'Hueter Home: no network for the scanner'
+$rule = Get-NetFirewallRule -DisplayName $offline -ErrorAction SilentlyContinue
+if (-not $rule -or $rule.Action -ne 'Block' -or $rule.Direction -ne 'Outbound') { throw "There is no firewall rule '$offline'" }
+$program = ($rule | Get-NetFirewallApplicationFilter).Program
+if ($program -ne (Join-Path $folder 'hu-scan-worker.exe')) { throw "The firewall rule is for $program" }
+
 $menus = 'HKLM:\SOFTWARE\Classes\*\shell\HueterScan', 'HKLM:\SOFTWARE\Classes\Directory\shell\HueterScan'
 foreach ($menu in $menus) {
   $command = (Get-ItemProperty -LiteralPath "$menu\command" -ErrorAction SilentlyContinue).'(default)'
@@ -188,6 +195,7 @@ while ((Test-Path $exe) -or (Get-UninstallEntry)) {
   Start-Sleep -Milliseconds 500
 }
 if (Get-Service hueterd -ErrorAction SilentlyContinue) { throw 'The uninstaller left the service behind' }
+if (Get-NetFirewallRule -DisplayName $offline -ErrorAction SilentlyContinue) { throw 'The uninstaller left the firewall rule behind' }
 foreach ($menu in $menus) {
   if (Test-Path -LiteralPath $menu) { throw "The uninstaller left $menu behind" }
 }
