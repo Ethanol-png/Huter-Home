@@ -2,6 +2,7 @@
 #![allow(clippy::unwrap_used)]
 
 use std::path::Path;
+use std::sync::Arc;
 
 use hu_core::Catalog;
 use hu_sysinfo::Hive;
@@ -9,6 +10,7 @@ use hu_sysinfo::probe::fake::{Fake, row};
 use hu_sysinfo::probe::{ReadError, Row, Value};
 use hu_sysinfo::startup::{Folders, list};
 use hu_watch::look::{Look, look};
+use hu_watch::service::FailedSignIns;
 use hu_watch::signature::Signature;
 use hu_watch::{Event, Judge, Level, Watcher};
 use time::format_description::well_known::Rfc3339;
@@ -286,4 +288,25 @@ fn an_urgent_alert_is_never_held_back_by_the_budget() {
     assert!(first.pop_up && !second.pop_up);
     let news = watcher.compare(&seen(&with_admins(&["sam", "eve"])), &judge, START);
     assert!(news[0].pop_up);
+}
+
+#[test]
+fn the_service_hands_out_times_and_addresses_of_failed_sign_ins() {
+    use hu_fix::Look as _;
+    let event = |kind: &str, address: &str| {
+        format!(
+            "<Event><System><TimeCreated SystemTime='2026-01-02T03:04:05Z'/></System><EventData>\
+             <Data Name='TargetUserName'>sam</Data><Data Name='LogonType'>{kind}</Data>\
+             <Data Name='IpAddress'>{address}</Data></EventData></Event>"
+        )
+    };
+    let pc = Fake::default().log("Security", Ok(vec![event("10", "203.0.113.7"), event("2", "-")]));
+    let found = FailedSignIns(Arc::new(pc)).look(&()).unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].address, "203.0.113.7");
+    assert_eq!(found[0].sign_in().unwrap().at.unix_timestamp(), found[0].at);
+    assert!(!serde_json::to_string(&found).unwrap().contains("sam"));
+
+    let locked = FailedSignIns(Arc::new(Fake::default()));
+    assert!(locked.look(&()).is_err(), "a log that can't be read is not an empty one");
 }

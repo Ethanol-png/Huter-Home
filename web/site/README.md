@@ -25,7 +25,7 @@ Update these together, so the site and the repository never disagree:
 
 The app screens in `assets/app-*.webp` are photographs of `web/desktop-ui` running in a browser with sample data. Take them again when the screens change.
 
-If the encryption menu changes, also update `drive.js` and `docs/assets/readme/build.py`, then run `build.py` to redraw the README pictures.
+If the encryption changes, update "How the encryption works" in `index.html` and the root `README.md` to match `docs/formats`. If the encryption menu changes, also update `drive.js` and `docs/assets/readme/build.py`, then run `build.py` to redraw the README pictures.
 
 ## Rules for this page
 

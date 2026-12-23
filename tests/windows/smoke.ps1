@@ -1,9 +1,18 @@
 # Installs Hüter silently, checks its service, starts it, removes it, and checks
 # that Microsoft Defender is exactly as it was. Meant for a throwaway machine such as a CI
-# runner.
-param([Parameter(Mandatory)] [string] $Setup)
+# runner. -WithoutWebView2 first removes WebView2, so that the installer has to
+# put it there, as on a PC that never had it.
+param([Parameter(Mandatory)] [string] $Setup, [switch] $WithoutWebView2)
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/imports.ps1"
+
+# The version of WebView2 that is installed for the whole PC, or nothing.
+function Get-WebView2 {
+  $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+  $version = (Get-ItemProperty $key -ErrorAction SilentlyContinue).pv
+  if ($version -ne '0.0.0.0') { $version }
+}
 
 function Get-DefenderState {
   try {
@@ -63,12 +72,31 @@ Write-Host "$($windows.Caption), build $($windows.BuildNumber)"
 $before = Get-SettledDefenderState
 Write-Host "Defender before: $before"
 
+if ($WithoutWebView2) {
+  $version = Get-WebView2
+  if ($version) {
+    $remover = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\$version\Installer\setup.exe"
+    Start-Process $remover -ArgumentList '--uninstall', '--msedgewebview', '--system-level', '--force-uninstall' -Wait
+  }
+  if (Get-WebView2) { throw 'WebView2 could not be removed, so installing it was not tested' }
+  Write-Host 'Removed WebView2.'
+}
+
 $install = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 if ($install.ExitCode -ne 0) { throw "The installer ended with $($install.ExitCode)" }
 $entry = Get-UninstallEntry
 if (-not $entry) { throw 'The app is not in the list of installed apps' }
 $folder = $entry.InstallLocation.Trim('"')
 $exe = Join-Path $folder 'huter-home.exe'
+
+if (-not (Get-WebView2)) { throw 'WebView2 is not there after installing' }
+Write-Host "WebView2 $(Get-WebView2)"
+
+# A new PC has no Visual C++ runtime, and GitHub's machines do, so a program that
+# needs it would start here and fail there. Look at what each one asks for.
+foreach ($program in @(Get-Item $Setup) + @(Get-ChildItem $folder -Recurse -Include *.exe, *.dll)) {
+  Assert-NeedsNoRuntime $program.FullName
+}
 
 Assert-HueterIcon $Setup
 foreach ($program in 'huter-home.exe', 'hueterd.exe', 'hu-scan-worker.exe', 'huter-unlock.exe', 'uninstall.exe') {
@@ -102,7 +130,8 @@ if (-not $app.Responding) { throw 'The window is not responding' }
 Write-Host "Started: $($app.MainWindowTitle)"
 
 # Defender would have taken them away by now if it mistook them for malware.
-foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\hashes.txt.z') {
+foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\hashes.txt.z',
+    'router\hueter.pem', 'router\hueter-agent-*.apk') {
   if (-not (Test-Path (Join-Path $folder $part))) { throw "$part is missing" }
 }
 

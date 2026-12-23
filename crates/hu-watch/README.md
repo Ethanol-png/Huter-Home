@@ -12,4 +12,6 @@ over the network, a program that keeps the processor busy, and downloads.
   the timeline. `Watcher::event` is the only place that decides this.
 - `tools.toml` lists the tools. A name may only go in if no other common program
   uses it.
-- The failed sign-ins can only be read by an administrator.
+- The failed sign-ins can only be read by an administrator, so the app asks the
+  Hüter service for them. It answers with times and source addresses only.
+  Without the service they stay unread.

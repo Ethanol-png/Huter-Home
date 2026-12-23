@@ -151,6 +151,10 @@
 
 <Card title="Disconnect">
   <p>Hüter forgets how to reach this router. The router keeps its settings.</p>
+  <p>
+    Installing a newer version of this app doesn't update Hüter's package on the router. To give the router the newer one,
+    forget it here and set it up again.
+  </p>
   <div>
     <Ask
       action="Forget this router"
