@@ -167,6 +167,21 @@
       <p class="tiny" id="usb-say" role="status">Unlocked. Anyone who finds this stick can read it.</p>
     </div>
   </div>
+  <div class="wrap how">
+    <h3 id="encryption">How the encryption works</h3>
+    <p>Hüter uses published algorithms and has no cipher of its own. Backups are locked the same way as drives.</p>
+    <dl>
+      <div><dt>The drive key</dt><dd>Each drive gets a random 256-bit key. Your password, key file or recovery code unlocks it, so changing a password doesn't rewrite your files. <a href="https://www.rfc-editor.org/rfc/rfc5869.html">HKDF-SHA-256</a> derives a separate key for every file.</dd></div>
+      <div><dt>Your password</dt><dd><a href="https://www.rfc-editor.org/rfc/rfc9106.html">Argon2id</a> turns it into a key. New drives use 256 MiB of memory, 3 passes and 4 lanes.</dd></div>
+      <div><dt>Your files</dt><dd>Encrypted with <a href="https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03">XChaCha20-Poly1305</a>, <a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">AES-256-GCM</a> or <a href="https://www.rfc-editor.org/rfc/rfc8452.html">AES-256-GCM-SIV</a>, in 64 KiB pieces using the <a href="https://eprint.iacr.org/2015/189">STREAM construction</a>. Changed, missing or swapped pieces are noticed.</dd></div>
+      <div><dt>Google Authenticator</dt><dd>The 160-bit secret behind your codes is part of the lock and is never written to the stick. On a PC you've trusted, the app checks the six-digit code (<a href="https://www.rfc-editor.org/rfc/rfc6238.html">TOTP</a>), which doesn't stop malware on that PC. A new PC needs the secret typed once.</dd></div>
+      <div><dt>Post-quantum key</dt><dd>An <a href="https://age-encryption.org/v1">age</a> key file that combines <a href="https://csrc.nist.gov/pubs/fips/203/final">ML-KEM-768</a> with <a href="https://www.rfc-editor.org/rfc/rfc7748.html">X25519</a>, so both would have to be broken.</dd></div>
+      <div><dt>Recovery code</dt><dd>192 random bits on a card that open the drive by themselves. Keep the card away from the stick.</dd></div>
+      <div><dt>Drive settings</dt><dd>The header that says how the drive is locked is protected with <a href="https://www.rfc-editor.org/rfc/rfc2104.html">HMAC-SHA-256</a>.</dd></div>
+      <div><dt>What stays visible</dt><dd>Without unlocking, someone can see the drive's name, its method and cipher, how many files there are, roughly how large they are and when they changed.</dd></div>
+    </dl>
+    <p class="actions"><a class="btn ink" href="https://github.com/Ethanol-png/Huter-Home/blob/main/docs/formats/drive-v1.md">The drive format</a><a class="btn line" href="https://github.com/Ethanol-png/Huter-Home/blob/main/docs/formats/backup-v1.md">The backup format</a></p>
+  </div>
 </section>
 
 <section class="router" id="router" aria-labelledby="h-router">
@@ -248,15 +263,14 @@
     <ul class="mods">
       <li><span class="tag" aria-hidden="true">01</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic scan"><circle cx="20" cy="20" r="13"/><path d="M30 30 43 43"/><path class="a" d="M12 20H28"/></svg>
         <h3>Scan &amp; remove</h3>
-        <p class="built"><span class="sr">Built: </span>Malware scan, encrypted quarantine, alerts for new start-up entries and downloads</p>
-        <p class="building"><span class="sr">Being built: </span>Checks for adware and hijacked browser settings</p>
+        <p class="built"><span class="sr">Built: </span>Malware scan, encrypted quarantine, alerts for new start-up entries and downloads, checks for adware and hijacked browser settings</p>
         <p class="planned"><span class="sr">Planned: </span>Undoing adware changes</p></li>
       <li><span class="tag" aria-hidden="true">02</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic protect"><path d="M6 16H15V33H33V16H42V42H6Z" class="f"/><circle cx="24" cy="10" r="5" class="b"/></svg>
         <h3>Protect</h3>
-        <p class="built"><span class="sr">Built: </span>Security checkup, safety score by area, one-click fixes with undo, Microsoft Defender's extra protections, ransomware shield, browser extension against phishing and scams</p></li>
+        <p class="built"><span class="sr">Built: </span>Security checkup, safety score by area, one-click fixes with undo, Microsoft Defender's extra protections, ransomware shield, browser extension against phishing and scams, a privacy screen with app permissions, a photo cleaner and opt-out guides</p></li>
       <li><span class="tag" aria-hidden="true">03</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic clean"><path class="f r1" d="M5 5H22V22H5Z"/><path class="f r2" d="M26 5H43V13H26Z"/><path class="f r3" d="M26 17H43V43H26Z"/><path class="f r4" d="M5 26H22V43H5Z"/></svg>
         <h3>Clean &amp; speed up</h3>
-        <p class="built"><span class="sr">Built: </span>Deep Clean, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, app updates, start-up items, speed test, drive and battery health, list of program folders nothing seems to use</p>
+        <p class="built"><span class="sr">Built: </span>Deep Clean that also fixes what the checks find, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, app updates, start-up items, speed test, drive and battery health, list of program folders nothing seems to use</p>
         <p class="planned"><span class="sr">Planned: </span>Driver updates through Windows</p></li>
       <li><span class="tag" aria-hidden="true">04</span><svg viewBox="0 0 48 48" aria-hidden="true" class="ic pass"><path d="M4 14H44V34H4Z"/><circle cx="14" cy="24" r="3" class="f"/><circle cx="24" cy="24" r="3" class="f"/><circle cx="34" cy="24" r="3" class="f"/></svg>
         <h3>Passwords &amp; accounts</h3>
