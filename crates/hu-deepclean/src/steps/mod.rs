@@ -9,7 +9,7 @@ mod startup;
 mod system_updates;
 mod updates;
 
-pub use chores::{Chore, Chores};
+pub use chores::{Chore, Chores, Ran};
 pub use health::{Health, Repairs};
 pub use junk::Junk;
 pub use recycle_bin::{Bin, Emptying, ThisBin};

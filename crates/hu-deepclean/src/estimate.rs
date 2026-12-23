@@ -52,6 +52,7 @@ fn first_guess(step: StepId, phase: Phase, units: Option<u64>) -> f64 {
         (StepId::Fixes, Phase::Apply) => 3.0,
         (StepId::RestorePoint, Phase::Apply) => 60.0,
         (StepId::Windows, Phase::Apply) => 600.0,
+        (StepId::WindowsFiles, Phase::Apply) => 900.0,
         (StepId::Drives, Phase::Apply) => 300.0,
         // A download and an install.
         (StepId::Updates, Phase::Apply) => 90.0,

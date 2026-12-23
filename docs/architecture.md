@@ -15,7 +15,7 @@ crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
 crates/hu-backup        encrypted backups, kept in an encrypted drive
 crates/hu-shred         the file shredder
-crates/hu-maintenance   restore point, Windows' own clean-up, drive optimisation
+crates/hu-maintenance   restore point, Windows' own clean-up and file check, drive optimisation
 crates/hu-windows-update  Windows updates and drivers: the list, and installing the chosen ones
 crates/hu-photo         copies of pictures without their hidden details
 apps/hu-drive-cli       encrypted drives and backups on the command line
@@ -170,6 +170,7 @@ Each one is added to this table with its reason before it ships.
 | The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update", or ticks an app in a Deep Clean and applies |
 | Windows Update, or the update server the PC is set to, by way of Windows' own update service | What Windows itself sends when it looks for updates | To list the updates and drivers Windows offers this PC | When a Deep Clean scans, unless updates are paused or managed by an organisation |
 | The same | A download request | To install an update or a driver | When the person ticks it in a Deep Clean and applies |
+| Windows Update, or the source the PC is set to, by way of Windows' own servicing tools | What Windows sends to fetch a good copy of a system file | To replace a damaged file | When the person ticks "Check Windows' own files" and applies, and the check finds damage |
 | Microsoft, by way of Defender | What Defender itself sends for an update | To get new virus definitions | When the person clicks the fix for old definitions |
 | `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
 | `downloads.openwrt.org` (asked by the router, not the PC) | A plain download, so OpenWrt sees the router's internet address, version and chip family | To install WireGuard for the home VPN | Only when the person asks for it |

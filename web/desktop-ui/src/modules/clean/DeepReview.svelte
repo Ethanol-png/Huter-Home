@@ -83,7 +83,7 @@
   </p>
 {/if}
 {#if deep.found?.restart_pending}
-  <p class="notice">Windows is waiting for a restart, so its own clean-up and updates aren't offered until then.</p>
+  <p class="notice">Windows is waiting for a restart, so its own clean-up, file check and updates aren't offered until then.</p>
 {/if}
 {#if deep.found?.updates_held}
   <p class="notice">

@@ -14,7 +14,7 @@ use hu_cleaner::recycle_bin::RecycleBin;
 use hu_cleaner::{Guard, HoldingArea, Locations, rules};
 use hu_core::{ActionGroup, Area, Finding, Fix, Module, Risk, Status, UndoSupport};
 use hu_deepclean::steps::{
-    AppUpdates, Bin, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Startups,
+    AppUpdates, Bin, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Ran, Startups,
     SystemUpdate, SystemUpdates,
 };
 use hu_deepclean::{
@@ -511,7 +511,11 @@ fn chores(id: StepId, tasks: &[(&str, bool)], ran: &Arc<Mutex<Vec<String>>>) -> 
                 return Err("Windows said no.".to_owned());
             }
             ran.lock().unwrap().push(chore.key.clone());
-            Ok(())
+            Ok(if chore.key == "upkeep/files" {
+                Ran { found: Some("deep.files-repaired".into()), restart: true }
+            } else {
+                Ran::default()
+            })
         }),
     ))
 }
@@ -522,6 +526,7 @@ fn windows_tasks_run_in_their_place_and_only_when_ticked() {
     let mut engine = Engine::new(
         vec![
             chores(StepId::Drives, &[("upkeep/drives", false)], &ran),
+            chores(StepId::WindowsFiles, &[("upkeep/files", true)], &ran),
             chores(StepId::Windows, &[("upkeep/downloads", true), ("upkeep/broken", true)], &ran),
             chores(StepId::RestorePoint, &[("upkeep/restore-point", true)], &ran),
         ],
@@ -537,12 +542,14 @@ fn windows_tasks_run_in_their_place_and_only_when_ticked() {
         furthest.lock().unwrap().push((row.done, row.total));
     });
 
-    assert_eq!(*ran.lock().unwrap(), ["upkeep/restore-point", "upkeep/downloads"]);
+    assert_eq!(*ran.lock().unwrap(), ["upkeep/restore-point", "upkeep/downloads", "upkeep/files"]);
     let steps: Vec<StepId> = report.rows.iter().map(|row| row.step).collect();
-    assert_eq!(steps, [StepId::RestorePoint, StepId::Windows]);
+    assert_eq!(steps, [StepId::RestorePoint, StepId::Windows, StepId::WindowsFiles]);
+    assert_eq!(report.notes, ["deep.files-repaired".into()]);
+    assert_eq!(report.after_restart, ["deep.task".into()]);
     assert_eq!(report.failed.len(), 1);
     assert!(report.changes.is_empty(), "nothing here can be undone");
-    assert_eq!(report.count, 2);
+    assert_eq!(report.count, 3);
 }
 
 #[test]

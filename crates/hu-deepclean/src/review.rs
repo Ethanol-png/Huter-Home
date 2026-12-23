@@ -24,6 +24,9 @@ pub enum StepId {
     RecycleBin,
     /// What Windows' own tools clear away, before anything new is installed.
     Windows,
+    /// Windows' check of its own files, before anything new is installed: a
+    /// pending restart would stop it, and a damaged file can stop an update.
+    WindowsFiles,
     /// Updates for installed apps, after the space for them has been freed.
     Updates,
     /// Windows' own updates. They can need a restart, so nothing that writes
@@ -38,7 +41,7 @@ pub enum StepId {
 }
 
 impl StepId {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::RestorePoint,
         Self::Fixes,
         Self::Startup,
@@ -46,6 +49,7 @@ impl StepId {
         Self::BrowserData,
         Self::RecycleBin,
         Self::Windows,
+        Self::WindowsFiles,
         Self::Updates,
         Self::WindowsUpdates,
         Self::Drivers,
@@ -146,8 +150,10 @@ pub struct Done {
     pub changes: Vec<String>,
     /// What was ticked and didn't work.
     pub failed: Vec<Failed>,
-    /// What was installed and needs a restart to finish.
+    /// What was installed or repaired and needs a restart to finish.
     pub after_restart: Vec<TextRef>,
+    /// What was found out along the way, for the report to say.
+    pub notes: Vec<TextRef>,
 }
 
 /// One thing that was ticked and didn't work.

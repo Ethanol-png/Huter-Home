@@ -30,8 +30,10 @@ pub struct Report {
     pub batches: Vec<BatchId>,
     pub changes: Vec<String>,
     pub failed: Vec<Failed>,
-    /// What was installed and needs a restart to finish.
+    /// What was installed or repaired and needs a restart to finish.
     pub after_restart: Vec<TextRef>,
+    /// What was found out along the way.
+    pub notes: Vec<TextRef>,
     /// The person stopped before the end.
     pub stopped: bool,
 }
@@ -194,6 +196,7 @@ impl Engine {
             done.changes.extend(result.changes);
             done.failed.extend(result.failed);
             done.after_restart.extend(result.after_restart);
+            done.notes.extend(result.notes);
             Ok(())
         });
         Report {
@@ -205,6 +208,7 @@ impl Engine {
             changes: done.changes,
             failed: done.failed,
             after_restart: done.after_restart,
+            notes: done.notes,
             stopped: switches.stopped(),
         }
     }

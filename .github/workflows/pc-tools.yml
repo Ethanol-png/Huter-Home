@@ -39,7 +39,7 @@ jobs:
           - { name: Windows Server, os: windows-latest }
           - { name: Windows 11 (ARM), os: windows-11-arm }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,6 +72,9 @@ jobs:
       - name: Windows' own upkeep
         timeout-minutes: 15
         run: ./target/release/examples/upkeep --yes --components
+      - name: Windows' check of its own files
+        timeout-minutes: 45
+        run: ./target/release/examples/upkeep --yes --files
       # Only lists them. Nothing is installed.
       - name: What Windows Update offers
         timeout-minutes: 10

@@ -10,14 +10,14 @@ use hu_cleaner::junk::Line;
 use hu_cleaner::{BatchId, rules};
 use hu_core::{Catalog, Finding, Overview, PlainWords};
 use hu_deepclean::steps::{
-    AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Startups, SystemUpdate,
-    SystemUpdates, ThisBin,
+    AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Ran, Startups,
+    SystemUpdate, SystemUpdates, ThisBin,
 };
 use hu_deepclean::{
     Choice, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step, StepId, Switches,
 };
 use hu_ipc::Client;
-use hu_maintenance::RECENT_SECONDS;
+use hu_maintenance::{FileCheck, RECENT_SECONDS};
 use hu_sysinfo::list_file::ListFile;
 use hu_sysinfo::startup::list_this_pc;
 use hu_windows_update::{Candidate, Hold, Outcome, WhichUpdate, left_to_windows};
@@ -126,9 +126,12 @@ pub struct DeepReport {
     /// What was ticked and didn't work.
     #[serde(default)]
     pub failed: Vec<DeepFailed>,
-    /// Updates that a restart finishes.
+    /// Updates and repairs that a restart finishes.
     #[serde(default)]
     pub after_restart: Vec<String>,
+    /// What was found out along the way, such as that Windows' files are fine.
+    #[serde(default)]
+    pub notes: Vec<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -190,18 +193,37 @@ fn chore(key: &str, text: &str, action: &str, ticked: bool) -> Option<Chore> {
     Some(Chore { key: key.to_owned(), text: text.into(), fix, ticked })
 }
 
-/// Windows' own upkeep, in the three places it has in the order of things.
-fn upkeep_steps(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> [Box<dyn Step>; 3] {
+/// What the service's check of Windows' files found.
+fn files_found(catalog: &Catalog) -> Result<Ran, String> {
+    let found: Option<FileCheck> = Client
+        .look("windows.file-check", Value::Null)
+        .map_err(|problem| Trouble::new(&problem, catalog).means)?;
+    let say = |text: &str| Ran { found: Some(text.into()), restart: false };
+    let why = |text: &str| catalog.words(&text.into()).means;
+    match found {
+        Some(FileCheck::Intact) => Ok(say("deep.files-intact")),
+        Some(FileCheck::Repaired) => Ok(Ran { restart: true, ..say("deep.files-repaired") }),
+        Some(FileCheck::Damaged) => Err(why("deep.files-damaged")),
+        Some(FileCheck::Unknown) | None => Err(why("deep.files-unknown")),
+    }
+}
+
+/// Windows' own upkeep, in the four places it has in the order of things.
+fn upkeep_steps(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> [Box<dyn Step>; 4] {
     let step = |id, list: Box<dyn FnMut() -> Result<Vec<Chore>, String> + Send>| {
         let catalog = Arc::clone(catalog);
         let run = Box::new(move |chore: &Chore, tell: &dyn Fn(Option<f64>)| {
             fixes::apply(&chore.fix.id, &chore.fix.params, &chore.text.id, tell)
-                .map(|_| ())
-                .map_err(|problem| Trouble::new(&problem, &catalog).means)
+                .map_err(|problem| Trouble::new(&problem, &catalog).means)?;
+            match chore.fix.id.as_str() {
+                "windows.check-files" => files_found(&catalog),
+                _ => Ok(Ran::default()),
+            }
         });
         Box::new(Chores::new(id, list, run)) as Box<dyn Step>
     };
     let (restore, clearing) = (Arc::clone(upkeep), Arc::clone(upkeep));
+    let checking = Arc::clone(upkeep);
     [
         step(
             StepId::RestorePoint,
@@ -235,6 +257,15 @@ fn upkeep_steps(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> [Box<dyn Step>; 3] {
                     true,
                 );
                 Ok(components.filter(|_| !waiting).into_iter().chain(downloads).collect())
+            }),
+        ),
+        step(
+            StepId::WindowsFiles,
+            Box::new(move || {
+                let waiting = checking()?.restart_pending;
+                // Not ticked: it can take an hour.
+                let check = chore("upkeep/files", "deep.check-files", "windows.check-files", false);
+                Ok(check.into_iter().filter(|_| !waiting).collect())
             }),
         ),
         // Not ticked: Windows does this by itself every week, and it can take long.
@@ -519,6 +550,7 @@ pub async fn deep_apply(
                 .iter()
                 .map(|text| scan.catalog.words(text).title)
                 .collect(),
+            notes: done.notes.iter().map(|text| scan.catalog.words(text).title).collect(),
         };
         // The files and settings have their own lines in the undo history, so
         // not keeping the report loses no way back.
