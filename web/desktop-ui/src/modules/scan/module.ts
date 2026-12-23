@@ -9,5 +9,6 @@ export default {
     { label: 'Three detection engines', ready: true },
     { label: 'Encrypted quarantine', ready: true },
     { label: 'Download and startup watch', ready: true },
+    { label: 'Secret file finder', ready: true },
   ],
 } satisfies ModuleInfo;

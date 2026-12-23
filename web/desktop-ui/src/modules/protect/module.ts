@@ -8,6 +8,6 @@ export default {
     { label: 'Security checkup', ready: true },
     { label: 'Ransomware shield', ready: true },
     { label: 'Scam and phishing filter', ready: false },
-    { label: 'Exploit hardening', ready: false },
+    { label: 'Exploit hardening', ready: true },
   ],
 } satisfies ModuleInfo;
