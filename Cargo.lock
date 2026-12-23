@@ -4181,8 +4181,12 @@ name = "hu-hijack"
 version = "0.1.0"
 dependencies = [
  "hu-core",
+ "hu-fix",
  "hu-sysinfo",
+ "serde",
+ "serde_json",
  "tempfile",
+ "windows-registry",
 ]
 
 [[package]]
@@ -4436,6 +4440,7 @@ dependencies = [
  "hu-defender",
  "hu-dns",
  "hu-fix",
+ "hu-hijack",
  "hu-ipc",
  "hu-settings",
  "tokio",

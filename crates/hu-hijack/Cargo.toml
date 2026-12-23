@@ -11,9 +11,15 @@ publish.workspace = true
 
 [dependencies]
 hu-core.workspace = true
+hu-fix.workspace = true
 hu-sysinfo = { path = "../hu-sysinfo" }
+serde.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
 
 [dev-dependencies]
+serde_json.workspace = true
 tempfile = "3"
 
 [lints]

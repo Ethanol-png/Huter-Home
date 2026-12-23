@@ -9,7 +9,7 @@ use std::path::Path;
 use hu_sysinfo::ReadError;
 use hu_sysinfo::probe::Read;
 
-use crate::{Hijack, shown};
+use crate::{Hijack, Remedy, shown};
 
 /// Sites that nobody has a good reason to send to another address.
 const WELL_KNOWN: &[&str] = &[
@@ -50,7 +50,7 @@ pub(crate) fn read(path: &Path) -> Read<Vec<Hijack>> {
     Ok(lines(&String::from_utf8_lossy(&content)))
 }
 
-fn lines(content: &str) -> Vec<Hijack> {
+pub(crate) fn lines(content: &str) -> Vec<Hijack> {
     let mut found = Vec::new();
     for line in content.trim_start_matches('\u{feff}').lines() {
         let line = line.split('#').next().unwrap_or_default();
@@ -67,7 +67,7 @@ fn lines(content: &str) -> Vec<Hijack> {
                 () => continue,
             };
             let value = shown(&format!("{name} → {address}"));
-            found.push(Hijack { what: what.to_owned(), value });
+            found.push(Hijack { remedy: Remedy::Pc, what: what.to_owned(), value });
             if found.len() == MOST_FOUND {
                 return found;
             }
