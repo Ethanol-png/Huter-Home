@@ -122,6 +122,7 @@ commands! {
     scan::scan_asked,
     scan::scan_pick,
     scan::scan_start,
+    scan::scan_stick,
     scan::scan_quarantine,
     scan::scan_allow,
     scan::scan_allowed_forget,

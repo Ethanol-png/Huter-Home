@@ -113,6 +113,10 @@ Files and folders dropped on the window are scanned too. The app takes their pat
 system's drop event, keeps the full ones that exist (100 at most) and tells the screen only
 how many there are.
 
+A USB drive that is new to this PC gets an offer to scan it, and nothing more. The screen
+names it by the serial number in the watch timeline; the app looks up its letter again
+before it scans.
+
 Files the person picks go to `hu-quarantine`, which stores them encrypted and can put
 them back. Both run as the signed-in user.
 

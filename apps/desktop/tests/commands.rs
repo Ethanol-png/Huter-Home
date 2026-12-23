@@ -224,3 +224,15 @@ fn the_own_data_commands_take_no_paths() {
         Err(error) => assert!(error.as_str().unwrap().contains("Windows"), "{error}"),
     }
 }
+
+/// A stick is named by its serial number, and looked up again on this PC.
+#[test]
+fn a_stick_is_only_scanned_if_it_is_plugged_in() {
+    for about in ["stick:not-a-serial-number", r"C:\Users"] {
+        let error = call("main", "scan_stick", json!({ "about": about })).unwrap_err();
+        let message = error.to_string();
+        assert!(!message.contains("not allowed"), "no permission: {message}");
+        assert!(message.contains("drive"), "{message}");
+    }
+    assert!(call("other", "scan_stick", json!({ "about": "stick:1" })).is_err());
+}

@@ -32,6 +32,16 @@ let view: WatchView = {
       'Chat.exe used the camera for the first time',
       'All is well if you just made a video call or took a picture with it.',
     ),
+    {
+      ...event(
+        '2026-12-20T21:00:00Z',
+        'notice',
+        'watch.stick.new',
+        'New USB drive: PHOTOS',
+        'Drives from other people can carry unwanted programs. Nothing on it starts by itself.',
+      ),
+      about: 'stick:1A2B3C4D',
+    },
     event('2026-12-20T20:12:00Z', 'record', 'watch.startup.new', 'Music now starts with Windows', 'Many apps set this up when they are installed.'),
   ],
 };

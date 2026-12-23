@@ -10,6 +10,7 @@
     "allow-scan-asked",
     "allow-scan-pick",
     "allow-scan-start",
+    "allow-scan-stick",
     "allow-scan-quarantine",
     "allow-scan-allow",
     "allow-scan-allowed-forget",

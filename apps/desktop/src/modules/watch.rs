@@ -19,7 +19,7 @@ use hu_watch::downloads::Downloads;
 use hu_watch::service::{Attempt, FailedSignIns};
 use hu_watch::{Event, Journal, Judge, Level, Memory, Watcher, look, signature};
 use serde::Serialize;
-use tauri::{AppHandle, Manager, Runtime, State};
+use tauri::{AppHandle, Emitter as _, Manager, Runtime, State};
 use tauri_plugin_notification::NotificationExt as _;
 use time::OffsetDateTime;
 
@@ -148,6 +148,7 @@ fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
         }
         drop(watcher);
         pop_up(app, &events);
+        offer_stick_scans(app, &events);
         std::thread::sleep(PAUSE);
     }
 }
@@ -195,6 +196,30 @@ fn harmful_downloads(downloads: &mut Downloads) -> Vec<String> {
         .filter(|file| !file.probably_mistaken)
         .filter_map(|file| Some(file.path.file_name()?.to_string_lossy().into_owned()))
         .collect()
+}
+
+/// A USB drive that is new to this PC, for the screen to offer a scan of.
+#[derive(Clone, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "watch/"))]
+pub struct StickOffer {
+    pub about: String,
+    pub title: String,
+}
+
+/// The new sticks the person didn't ask to hear no more of. Muted ones are only
+/// written down, so their level says so.
+fn stick_offers(events: &[Event]) -> impl Iterator<Item = &Event> {
+    events.iter().filter(|event| event.text.id == "watch.stick.new" && event.level != Level::Record)
+}
+
+/// Tells the screen, which only offers: a scan starts when the person clicks.
+fn offer_stick_scans<R: Runtime>(app: &AppHandle<R>, events: &[Event]) {
+    let Ok(catalog) = Catalog::load("en") else { return };
+    for event in stick_offers(events) {
+        let title = catalog.words(&event.text).title;
+        let _ = app.emit("stick-arrived", StickOffer { about: event.about.clone(), title });
+    }
 }
 
 fn pop_up<R: Runtime>(app: &AppHandle<R>, events: &[Event]) {
@@ -369,6 +394,20 @@ mod tests {
     #![allow(clippy::unwrap_used)]
 
     use super::*;
+
+    #[test]
+    fn a_stick_that_was_muted_is_not_offered() {
+        let mut watcher = Watcher::new(Memory::default());
+        watcher.mute("stick:2");
+        let now = OffsetDateTime::UNIX_EPOCH;
+        let mut events = Vec::new();
+        for about in ["stick:1", "stick:2"] {
+            let text = TextRef::new("watch.stick.new");
+            events.extend(watcher.event(about.to_owned(), Level::Notice, text, now));
+        }
+        let offered: Vec<&str> = stick_offers(&events).map(|e| e.about.as_str()).collect();
+        assert_eq!(offered, ["stick:1"]);
+    }
 
     #[test]
     fn forgetting_starts_the_running_watcher_over() {

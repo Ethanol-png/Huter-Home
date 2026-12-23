@@ -73,6 +73,12 @@ class Scan {
     return true;
   };
 
+  /** Scans the USB drive of an event, after a click. Throws if it is gone. */
+  startStick = async (about: string) => {
+    await (await scanner()).stick(about);
+    void this.start('picked');
+  };
+
   start = (asked?: 'picked', note: string | null = null) =>
     this.act(async (api) => {
       let place = asked ?? this.place ?? 'quick';

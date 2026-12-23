@@ -72,6 +72,10 @@ export const sampleScanner: ScanApi = {
     return name === null ? null : { count: name ? 1 : 0, skipped };
   },
   pick: async (folder) => (folder ? `${HOME}\\Downloads` : `${HOME}\\Downloads\\free-video-converter-setup.exe`),
+  stick: async (about) => {
+    if (about !== 'stick:1A2B3C4D') throw 'That USB drive isn\'t plugged in any more.';
+    return 'PHOTOS';
+  },
   start: async (place, withClamav, onProgress) => {
     const stopped = stopSignal();
     let checked = 0;

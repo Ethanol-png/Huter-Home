@@ -16,6 +16,7 @@ use hu_scan::places::{Known, program_in, quick};
 use hu_scan::pool::WorkerSetup;
 use hu_scan::{Detection, LastScan, Progress, Report, Scanner, clamav, defender, finding};
 use hu_sysinfo::probe::Row;
+use hu_watch::look::Stick;
 use serde::Serialize;
 use tauri::State;
 use tauri::ipc::Channel;
@@ -109,6 +110,34 @@ pub fn scan_asked(asked: State<'_, Asked>, picked: State<'_, Picked>) -> Option<
         picked.set(paths);
     }
     Some(AskedFor { count, skipped })
+}
+
+/// Picks the USB drive of a `watch.stick.new` event for `scan_start` with
+/// `picked`, and returns its name. Only the serial number in `about` is used:
+/// the drive is looked up again, because its letter may have changed.
+#[tauri::command]
+pub async fn scan_stick(about: String, picked: State<'_, Picked>) -> Result<String, String> {
+    let stick = background(move || {
+        let probe = hu_sysinfo::probe::this_pc();
+        let sticks = hu_watch::look::sticks(&*probe).map_err(|error| {
+            format!("Hüter can't see which drives Windows has plugged in: {error}.")
+        })?;
+        stick_of(&about, sticks)
+    })
+    .await?;
+    picked.set(vec![format!("{}\\", stick.drive).into()]);
+    Ok(if stick.label.is_empty() { stick.drive } else { stick.label })
+}
+
+/// The plugged-in drive that `about`, such as `stick:1234ABCD`, speaks of.
+fn stick_of(about: &str, sticks: Vec<Stick>) -> Result<Stick, String> {
+    let serial = about.strip_prefix("stick:").ok_or("That isn't a USB drive.")?;
+    let is_letter =
+        |drive: &str| matches!(drive.as_bytes(), [letter, b':'] if letter.is_ascii_alphabetic());
+    sticks
+        .into_iter()
+        .find(|stick| stick.serial == serial && is_letter(&stick.drive))
+        .ok_or_else(|| "That USB drive isn't plugged in any more.".to_owned())
 }
 
 const QUICK: &str = "quick";
@@ -579,6 +608,22 @@ mod tests {
         // A drag of something that isn't a file, such as text, asks for nothing.
         asked.set_dropped(&[]);
         assert!(asked.take().is_none());
+    }
+
+    #[test]
+    fn a_stick_is_found_again_by_its_serial_number_under_its_letter_of_now() {
+        let stick = |drive: &str, serial: &str| Stick {
+            drive: drive.to_owned(),
+            label: String::new(),
+            serial: serial.to_owned(),
+        };
+        let plugged_in = vec![stick("E:", "AAAA0000"), stick("G:", "1234ABCD")];
+        let found = stick_of("stick:1234ABCD", plugged_in.clone());
+        assert_eq!(found.map(|s| s.drive), Ok("G:".to_owned()));
+        for about in ["stick:FFFF0000", "1234ABCD", "tool:AnyDesk", "stick:"] {
+            assert!(stick_of(about, plugged_in.clone()).is_err(), "{about}");
+        }
+        assert!(stick_of("stick:1", vec![stick(r"C:\Users", "1")]).is_err());
     }
 
     #[test]

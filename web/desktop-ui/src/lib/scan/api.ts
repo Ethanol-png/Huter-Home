@@ -19,6 +19,8 @@ export interface ScanApi {
   asked(): Promise<AskedFor | null>;
   /** Opens Windows' own dialog. `null` if the person closed it. */
   pick(folder: boolean): Promise<string | null>;
+  /** Picks the USB drive of a `watch.stick.new` event and returns its name. `picked` then scans it. */
+  stick(about: string): Promise<string>;
   /** `quick`, `picked` or a drive such as `C:`. */
   start(place: string, withClamav: boolean, onProgress: (progress: ScanProgress) => void): Promise<ScanReport>;
   quarantine(chosen: number[]): Promise<Quarantined>;
@@ -35,6 +37,7 @@ const app: ScanApi = {
   setup: () => invoke('scan_setup'),
   asked: () => invoke('scan_asked'),
   pick: (folder) => invoke('scan_pick', { folder }),
+  stick: (about) => invoke('scan_stick', { about }),
   start: (place, withClamav, onProgress) =>
     invoke('scan_start', { place, withClamav, progress: new Channel<ScanProgress>(onProgress) }),
   quarantine: (chosen) => invoke('scan_quarantine', { chosen }),

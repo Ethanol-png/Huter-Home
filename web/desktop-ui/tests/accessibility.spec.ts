@@ -57,6 +57,19 @@ for (const theme of ['night', 'paper']) {
     await expectNoProblems(tab);
   });
 
+  test(`the offer to scan a USB drive has no accessibility problems in ${theme}`, async ({ page: tab }) => {
+    await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
+    await tab.goto('/');
+    await expect(tab.getByRole('heading', { level: 1 })).toBeVisible();
+    await tab.evaluate(() =>
+      window.dispatchEvent(
+        new CustomEvent('hu-sample-stick-arrived', { detail: { about: 'stick:1A2B3C4D', title: 'New USB drive: PHOTOS' } }),
+      ),
+    );
+    await expect(tab.getByRole('button', { name: 'Not now' })).toBeVisible();
+    await expectNoProblems(tab);
+  });
+
   test(`the report of a Deep Clean has no accessibility problems in ${theme}`, async ({ page: tab }) => {
     await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
     await tab.goto('/#/clean');
