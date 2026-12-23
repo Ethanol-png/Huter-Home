@@ -81,8 +81,8 @@ pub fn run() -> tauri::Result<()> {
     configure(tauri::Builder::default())
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
-            modules::network::watch(app.handle());
             modules::watch::start(app.handle().clone());
+            modules::network::watch(app.handle());
             Ok(())
         })
         .run(tauri::generate_context!())

@@ -114,7 +114,10 @@ fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
         let harmful = downloads.as_mut().map(harmful_downloads).unwrap_or_default();
         let now = OffsetDateTime::now_utc();
         let mut events = Vec::new();
-        if let Some(watcher) = watch.lock().as_mut() {
+        // The list is written while the lock is held: the network screen's
+        // watcher adds to it too.
+        let mut watcher = watch.lock();
+        if let Some(watcher) = watcher.as_mut() {
             for name in harmful {
                 let text = TextRef::new("watch.download.harmful").with("file", &name);
                 events.extend(watcher.event(format!("download:{name}"), Level::Urgent, text, now));
@@ -127,9 +130,32 @@ fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
         if let Err(error) = files.events.add(&events) {
             eprintln!("Hüter can't save the timeline: {error}");
         }
+        drop(watcher);
         pop_up(app, &events);
         std::thread::sleep(PAUSE);
     }
+}
+
+/// Takes something another part of the app noticed into the timeline, with the
+/// same daily limit on pop-ups. Does nothing while watching is switched off.
+pub(crate) fn report<R: Runtime>(app: &AppHandle<R>, about: String, level: Level, text: TextRef) {
+    let Some(files) = Files::of_this_pc() else { return };
+    if files.off.exists() {
+        return;
+    }
+    let watch = app.state::<Watch>().inner().clone();
+    let mut watcher = watch.lock();
+    let Some(watcher_now) = watcher.as_mut() else { return };
+    let events: Vec<Event> =
+        watcher_now.event(about, level, text, OffsetDateTime::now_utc()).into_iter().collect();
+    if let Err(error) = files.save(&watcher_now.memory) {
+        eprintln!("Hüter can't save what it watched: {error}");
+    }
+    if let Err(error) = files.events.add(&events) {
+        eprintln!("Hüter can't save the timeline: {error}");
+    }
+    drop(watcher);
+    pop_up(app, &events);
 }
 
 /// The names of new downloads that a scan finds harmful. If the scanner can't

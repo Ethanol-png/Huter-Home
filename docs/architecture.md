@@ -81,6 +81,8 @@ it for anything else that encrypts.
 Looking around needs no administrator rights, so the app does it itself. While it is
 open, it also notes outages, new devices and apps that use the network for the first
 time ([ADR 5](adr/0005-new-app-prompts.md)). Its lists stay in the app's own folder.
+A new device goes into the watch timeline and raises a Windows notification, under the
+same limit of one unprompted pop-up a day. Switching watching off stops both.
 
 Changes go to the service: `hu-firewall` for rules, kinds of networks, lock-down and
 travel mode, and `hu-dns` for the DNS part of travel mode. Both parts of travel mode
