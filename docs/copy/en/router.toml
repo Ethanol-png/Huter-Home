@@ -215,6 +215,12 @@ means = "Use up to 32 letters."
 ["router.bundle.wifi-name-twice"]
 title = "Two Wi-Fi networks have the same name"
 means = "Give each one its own name, or devices can't tell them apart."
+["router.bundle.mac"]
+title = "A device's network address is wrong"
+means = "It looks like 02:00:00:00:00:01. Pick the device from the list."
+["router.bundle.family-twice"]
+title = "A device is listed twice"
+means = "Each device can belong to one person."
 ["router.bundle.wifi-password"]
 title = "The Wi-Fi password doesn't fit"
 means = "It needs 12 to 63 characters, without umlauts or emoji."
