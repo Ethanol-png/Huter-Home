@@ -3,3 +3,9 @@
 TS_RS_EXPORT_DIR = { value = "web/desktop-ui/src/lib/bindings", relative = true }
 # Sizes stay far below the 9 million GB where a JavaScript number gets inexact.
 TS_RS_LARGE_INT = "number"
+
+# Windows programs carry Microsoft's C runtime inside them. A new PC may not have
+# VCRUNTIME140.dll, and the drive unlocker runs from a USB stick on PCs where no
+# installer could add it. tests/windows/imports.ps1 checks this.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
