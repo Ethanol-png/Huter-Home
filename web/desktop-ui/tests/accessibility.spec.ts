@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'network', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'family', 'undo', 'helper', 'settings', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/accounts', 'help/password-manager', 'help/two-factor', 'help/ad-blocker', 'help/phone-dns'];
+const PAGES = ['overview', 'to-fix', 'protect', 'network', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'family', 'undo', 'helper', 'settings', 'settings/trust', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/accounts', 'help/password-manager', 'help/two-factor', 'help/ad-blocker', 'help/phone-dns'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
@@ -65,7 +65,7 @@ test('the large text of a narrow window does not cut off a Deep Clean review', a
   expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/phone-dns']) {
+for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/phone-dns', 'settings', 'settings/trust']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);
