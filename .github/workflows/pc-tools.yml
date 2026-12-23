@@ -67,6 +67,10 @@ jobs:
         run: ./target/release/examples/test_app --yes
       - name: Unused program folders
         run: ./target/release/examples/unused
+      # Copies only. Nothing on the machine is moved.
+      - name: Which leftover folders may be moved
+        timeout-minutes: 10
+        run: ./target/release/examples/orphans
       - name: A Deep Clean, and everything back again
         run: ./target/release/examples/deep_clean --yes
       - name: Windows' own upkeep

@@ -458,6 +458,16 @@ function deepItems(): DeepItemView[] {
   );
   threat.fix = { ...threat.fix, id: 'scan.quarantine', risk: 'low', undo: 'full' };
   threat.ticked = false;
+  const leftover = deepItem(
+    'leftover/C:\\Users\\Sam\\AppData\\Local\\OldToolkit',
+    'leftovers',
+    'cleanup',
+    words('C:\\Users\\Sam\\AppData\\Local\\OldToolkit', 'Program libraries that nothing seems to use.'),
+    12,
+    48_000_000,
+  );
+  leftover.fix = { ...leftover.fix, id: 'clean.leftover-folder', risk: 'medium', undo: 'limited' };
+  leftover.ticked = false;
   const needsYou = deepItem(
     'health/checkup.windows-update',
     'health',
@@ -467,7 +477,7 @@ function deepItems(): DeepItemView[] {
     0,
     { settings: 'checkup.windows-update' },
   );
-  return [threat, restorePoint, firewall, startup, ...fromJunk, bin, components, fileCheck, player, security, preview, driver, needsYou];
+  return [threat, restorePoint, firewall, startup, ...fromJunk, bin, leftover, components, fileCheck, player, security, preview, driver, needsYou];
 }
 
 const ALL_STEPS: DeepStep[] = [
@@ -478,6 +488,7 @@ const ALL_STEPS: DeepStep[] = [
   'junk',
   'browser-data',
   'recycle-bin',
+  'leftovers',
   'windows',
   'windows-files',
   'updates',

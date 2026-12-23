@@ -19,6 +19,7 @@ export const stepNames: Record<DeepStep, string> = {
   junk: 'Junk files',
   'browser-data': 'Browser data',
   'recycle-bin': 'Recycle bin',
+  leftovers: 'Leftovers of removed apps',
   windows: 'Windows clean-up',
   'windows-files': 'Windows file check',
   updates: 'App updates',

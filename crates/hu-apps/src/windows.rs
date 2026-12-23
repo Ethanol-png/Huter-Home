@@ -2,10 +2,11 @@
 #![allow(unsafe_code)]
 
 use std::ffi::OsString;
-use std::os::windows::ffi::OsStringExt;
+use std::io::Write as _;
+use std::os::windows::ffi::{OsStrExt as _, OsStringExt};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use windows::Win32::Foundation::{ERROR_CANCELLED, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND};
 use windows::Win32::Storage::FileSystem::{
@@ -307,4 +308,46 @@ pub mod keys {
         }
         pairs.iter().map(|[a, b]| u8::try_from(digit(*a)? * 16 + digit(*b)?).ok()).collect()
     }
+}
+
+/// Who signed each file, empty where nobody did. The paths go to PowerShell as
+/// numbers on its input, so that no name is ever read as a command.
+pub fn signers(files: &[PathBuf]) -> Option<Vec<String>> {
+    const SCRIPT: &str = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; \
+        [Console]::OutputEncoding = [Text.Encoding]::UTF8; \
+        $input | ForEach-Object { $path = -join [char[]][int[]]($_ -split ','); \
+        '=' + (Get-AuthenticodeSignature -LiteralPath $path).SignerCertificate.Subject }";
+    let tool = known_folder(&FOLDERID_System)?.join(r"WindowsPowerShell\v1.0\powershell.exe");
+    let mut child = Command::new(tool)
+        .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
+        // One that PowerShell 7 left behind would hide Windows' own modules.
+        .env_remove("PSModulePath")
+        .creation_flags(CREATE_NO_WINDOW.0)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let mut lines = String::new();
+    for file in files {
+        let units: Vec<String> =
+            file.as_os_str().encode_wide().map(|unit| unit.to_string()).collect();
+        lines.push_str(&units.join(","));
+        lines.push('\n');
+    }
+    let mut input = child.stdin.take()?;
+    // On its own thread: the answers fill up while the questions go in.
+    let writer = std::thread::spawn(move || input.write_all(lines.as_bytes()));
+    let output = child.wait_with_output().ok()?;
+    writer.join().ok()?.ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let signers: Vec<String> = text
+        .lines()
+        .filter_map(|line| line.trim_start_matches('\u{feff}').strip_prefix('='))
+        .map(str::to_owned)
+        .collect();
+    (signers.len() == files.len()).then_some(signers)
 }

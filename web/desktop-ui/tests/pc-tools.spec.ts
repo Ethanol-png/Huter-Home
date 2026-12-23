@@ -244,6 +244,7 @@ test('a deep scan ticks only what is harmless', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: 'Clear what Windows updates left behind' })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: "Check Windows' own files" })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: /eicar/ })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /OldToolkit/ })).not.toBeChecked();
   // There is no way back from an app update, so it waits for a tick.
   await expect(page.getByRole('checkbox', { name: 'Update VLC' })).not.toBeChecked();
   // Windows would install the first by itself, and not the optional one.
