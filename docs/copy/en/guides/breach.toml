@@ -1,0 +1,115 @@
+# What to do after your details got out, by kind of detail. Numbers and waiting
+# times were checked against the linked pages on the date below.
+
+title = "Your details got out: what now"
+intro = "Find what leaked and work down its list. The numbers and offices are Australian."
+checked = "2026-12-22"
+
+[[section]]
+id = "password"
+title = "A password"
+
+[[section.step]]
+id = "change"
+text = "Change it on that account, and everywhere else you used the same one."
+why = "Leaked passwords get tried on other sites. A password manager makes a different one for each."
+
+[[section.step]]
+id = "two-step"
+text = "Turn on two-step sign-in or a passkey for that account, your email first."
+why = "A password alone then isn't enough to get in."
+
+[[section]]
+id = "email"
+title = "Your email address"
+
+[[section.step]]
+id = "check"
+text = "See which known breaches include your address."
+why = "It tells you which other passwords to change."
+link = "https://haveibeenpwned.com"
+link_label = "Have I Been Pwned"
+
+[[section.step]]
+id = "beware"
+text = "Expect convincing scam emails. Don't use their links: open the company's site or app yourself."
+why = "Scammers use leaked details to sound genuine."
+
+[[section]]
+id = "phone"
+title = "Your phone number"
+
+[[section.step]]
+id = "no-signal"
+text = "If your phone suddenly has no service, call your provider at once, then your bank."
+why = "Someone may have moved your number to their own SIM to receive your security codes."
+link = "https://www.acma.gov.au/what-do-if-your-mobile-number-has-been-stolen"
+link_label = "If your number is taken"
+
+[[section]]
+id = "card"
+title = "A card or bank account"
+
+[[section.step]]
+id = "bank"
+text = "Call your bank on the number on your card. Ask it to block the card and check for payments you didn't make."
+why = "The sooner the bank knows, the more it can stop."
+
+[[section]]
+id = "identity"
+title = "A licence, passport, Medicare card or tax file number"
+
+[[section.step]]
+id = "replace"
+text = "Ask who issued the document whether to replace it: your state for a licence, the Passport Office, or Services Australia for Medicare."
+why = "A new number makes the leaked one much less useful."
+link = "https://my.gov.au/en/services/living-arrangements/experiencing-crime-and-other-risks-online/what-to-do-if-things-go-wrong-online/recover-from-identity-theft-or-a-data-breach/replace-stolen-identity-documents"
+link_label = "Who to contact"
+
+[[section.step]]
+id = "tax"
+text = "If your tax file number leaked, call the Tax Office on 1800 467 033."
+why = "It can watch your tax record for misuse."
+link = "https://www.ato.gov.au/online-services/scams-cyber-safety-and-identity-protection/help-for-identity-theft"
+link_label = "Tax Office help"
+
+[[section.step]]
+id = "credit-ban"
+text = "Ask the credit reporting bodies for a ban on your credit report. Apply to each, or ask one to tell the others."
+why = "It is free, lasts 21 days and can be extended. While it lasts, lenders can't check your report without your consent, which makes loans in your name much harder."
+link = "https://www.oaic.gov.au/privacy/your-privacy-rights/credit-reporting/fraud-and-your-credit-report"
+link_label = "Credit report bans"
+
+[[section]]
+id = "address"
+title = "Your address or date of birth"
+
+[[section.step]]
+id = "careful"
+text = "Don't trust a caller or message just because it knows them."
+why = "Neither can be changed, so treat them as known from now on."
+
+[[section]]
+id = "help"
+title = "Help and reporting"
+
+[[section.step]]
+id = "idcare"
+text = "For free help with identity theft, call IDCARE on 1800 595 160, on weekdays."
+why = "They work out a plan for your case."
+link = "https://www.idcare.org/contact"
+link_label = "IDCARE"
+
+[[section.step]]
+id = "report"
+text = "Report a cybercrime, or call the Cyber Security Hotline on 1300 292 371."
+why = "The hotline answers day and night."
+link = "https://www.cyber.gov.au/guidance/help-during-a-cybercrime"
+link_label = "Help during a cybercrime"
+
+[[section.step]]
+id = "scamwatch"
+text = "Report a scam to Scamwatch."
+why = "Reports help warn others."
+link = "https://www.scamwatch.gov.au/report-a-scam"
+link_label = "Scamwatch"

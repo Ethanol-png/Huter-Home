@@ -4036,6 +4036,7 @@ version = "0.1.0"
 dependencies = [
  "hu-core",
  "hu-sysinfo",
+ "serde",
  "serde_json",
  "tempfile",
  "time",
@@ -4213,6 +4214,16 @@ dependencies = [
  "time",
  "windows-registry",
  "wmi",
+]
+
+[[package]]
+name = "hu-photo"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -4467,6 +4478,7 @@ dependencies = [
  "hu-hijack",
  "hu-ipc",
  "hu-maintenance",
+ "hu-photo",
  "hu-quarantine",
  "hu-router",
  "hu-scan",
@@ -4488,6 +4500,7 @@ dependencies = [
  "tauri-plugin-notification",
  "tempfile",
  "time",
+ "toml 1.2.3+spec-1.1.0",
  "ts-rs",
  "zeroize",
 ]

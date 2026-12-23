@@ -60,6 +60,7 @@ hu-fix.workspace = true
 hu-hijack = { path = "../../crates/hu-hijack" }
 hu-ipc.workspace = true
 hu-maintenance = { path = "../../crates/hu-maintenance" }
+hu-photo = { path = "../../crates/hu-photo" }
 hu-quarantine = { path = "../../crates/hu-quarantine" }
 hu-router = { path = "../../crates/hu-router" }
 hu-scan = { path = "../../crates/hu-scan" }
@@ -79,6 +80,7 @@ serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2.13.1", features = [] }
 time.workspace = true
+toml.workspace = true
 ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
 zeroize = { version = "1.9", features = ["derive"] }
 

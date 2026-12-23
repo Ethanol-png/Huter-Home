@@ -21,6 +21,7 @@
     "@playwright/test": "1.66.1",
     "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@types/node": "22.19.1",
+    "smol-toml": "1.4.2",
     "svelte": "5.63.0",
     "svelte-check": "4.8.2",
     "typescript": "5.9.3",
