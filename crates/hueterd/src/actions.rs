@@ -10,6 +10,7 @@ pub fn actions() -> Actions {
         .and(hu_defender::actions(&hu_defender::this_pc()))
         .and(hu_dns::actions(&hu_dns::this_pc()))
         .and(hu_hijack::actions(&hu_hijack::store::this_pc()))
+        .and(hu_watch::service::actions(&hu_sysinfo::probe::this_pc()))
         .only(Reach::Pc)
 }
 

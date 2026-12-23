@@ -14,6 +14,8 @@ hu-defender.workspace = true
 hu-dns.workspace = true
 hu-fix.workspace = true
 hu-hijack = { path = "../hu-hijack" }
+hu-sysinfo = { path = "../hu-sysinfo" }
+hu-watch = { path = "../hu-watch" }
 hu-settings.workspace = true
 
 [target.'cfg(windows)'.dependencies]
