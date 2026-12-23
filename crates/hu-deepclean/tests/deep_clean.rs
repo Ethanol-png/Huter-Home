@@ -562,6 +562,7 @@ fn windows_updates_keep_their_own_ticks_and_a_needed_restart_is_told_apart() {
     let asked = Arc::new(Mutex::new(Vec::new()));
     let installed = Arc::clone(&asked);
     let step = SystemUpdates::new(
+        StepId::WindowsUpdates,
         Box::new(move || {
             Ok(vec![
                 update("now", true),

@@ -29,6 +29,8 @@ pub enum StepId {
     /// Windows' own updates. They can need a restart, so nothing that writes
     /// much comes after them but the drives.
     WindowsUpdates,
+    /// Drivers from Windows Update, after Windows itself is up to date.
+    Drivers,
     /// Drive optimisation, once nothing more will be written or deleted.
     Drives,
     /// The checks, last: they describe how the PC is after the changes.
@@ -36,7 +38,7 @@ pub enum StepId {
 }
 
 impl StepId {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::RestorePoint,
         Self::Fixes,
         Self::Startup,
@@ -46,6 +48,7 @@ impl StepId {
         Self::Windows,
         Self::Updates,
         Self::WindowsUpdates,
+        Self::Drivers,
         Self::Drives,
         Self::Health,
     ];

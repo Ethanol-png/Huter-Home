@@ -247,6 +247,7 @@ test('a deep scan ticks only what is harmless', async ({ page }) => {
   // Windows would install the first by itself, and not the optional one.
   await expect(page.getByRole('checkbox', { name: '2026-12 Security Update (KB5000000)' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Preview of the next fixes (KB5000001)' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Contoso - Display - 31.0.1.1' })).not.toBeChecked();
   await expect(page.getByRole('main')).toContainText('Only Windows Update can install a new version of Windows.');
   await expect(page.getByRole('region', { name: 'Needs you' }).getByRole('checkbox')).toHaveCount(0);
 });

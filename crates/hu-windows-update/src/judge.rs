@@ -9,7 +9,6 @@ use crate::Candidate;
 /// Why an update is left to Windows Update.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Left {
-    Driver,
     NewVersion,
     /// Only the person can accept a licence.
     Licence,
@@ -19,7 +18,6 @@ pub enum Left {
 impl Left {
     pub fn reason(self) -> &'static str {
         match self {
-            Self::Driver => "it is a driver, which Hüter lists separately",
             Self::NewVersion => "it is a new version of Windows",
             Self::Licence => "it has a licence that you have to accept",
             Self::Question => "its installer asks questions",
@@ -27,11 +25,9 @@ impl Left {
     }
 }
 
-/// `None` if Hüter may install it.
+/// `None` if Hüter may install it, as an update or as a driver.
 pub fn left_to_windows(update: &Candidate) -> Option<Left> {
-    if !update.software {
-        Some(Left::Driver)
-    } else if update.upgrade {
+    if update.upgrade {
         Some(Left::NewVersion)
     } else if update.licence_waiting {
         Some(Left::Licence)

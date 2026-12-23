@@ -1,5 +1,5 @@
-//! Updates Windows itself offers. There is no way back from one. Only those
-//! that Windows would install by itself start out ticked.
+//! Updates and drivers that Windows Update offers. There is no way back from
+//! one, so what starts out ticked is up to the app: never a driver.
 
 use hu_core::{Fix, TextRef};
 
@@ -31,38 +31,39 @@ type List = Box<dyn FnMut() -> Result<Vec<SystemUpdate>, String> + Send>;
 type Install = Box<dyn FnMut(&SystemUpdate) -> Result<Installed, String> + Send>;
 
 pub struct SystemUpdates {
+    /// [`StepId::WindowsUpdates`] or [`StepId::Drivers`].
+    id: StepId,
     list: List,
     install: Install,
     offered: Vec<(String, SystemUpdate)>,
 }
 
 impl SystemUpdates {
-    pub fn new(list: List, install: Install) -> Self {
-        Self { list, install, offered: Vec::new() }
+    pub fn new(id: StepId, list: List, install: Install) -> Self {
+        Self { id, list, install, offered: Vec::new() }
     }
 }
 
-fn words(update: &SystemUpdate) -> TextRef {
-    TextRef::new("deep.windows-update").with("update", &update.title)
+fn words(step: StepId, update: &SystemUpdate) -> TextRef {
+    let id = if step == StepId::Drivers { "deep.driver-update" } else { "deep.windows-update" };
+    TextRef::new(id).with("update", &update.title)
 }
 
 impl Step for SystemUpdates {
     fn id(&self) -> StepId {
-        StepId::WindowsUpdates
+        self.id
     }
 
     fn find(&mut self, _: &Ctx<'_>) -> Result<Vec<Item>, String> {
         self.offered.clear();
+        let step = self.id;
+        let kind = if step == StepId::Drivers { "driver" } else { "windows-update" };
         Ok((self.list)()?
             .into_iter()
             .map(|update| {
-                let key = format!("windows-update/{}", update.id);
-                let mut item = Item::new(
-                    key.clone(),
-                    StepId::WindowsUpdates,
-                    update.fix.clone(),
-                    words(&update),
-                );
+                let key = format!("{kind}/{}", update.id);
+                let mut item =
+                    Item::new(key.clone(), step, update.fix.clone(), words(step, &update));
                 item.count = 1;
                 item.bytes = update.bytes;
                 item.ticked = update.ticked;
@@ -80,6 +81,7 @@ impl Step for SystemUpdates {
             .filter(|(key, _)| chosen.iter().any(|choice| choice.ticked && choice.key == *key))
             .collect();
         let total = Some(wanted.len() as u64);
+        let step = self.id;
         for (number, (_, update)) in wanted.iter().enumerate() {
             if !ctx.carry_on() {
                 break;
@@ -89,10 +91,10 @@ impl Step for SystemUpdates {
                 Ok(ended) => {
                     done.count += 1;
                     if ended == Installed::AfterRestart {
-                        done.after_restart.push(words(update));
+                        done.after_restart.push(words(step, update));
                     }
                 }
-                Err(reason) => done.failed.push(Failed { text: words(update), reason }),
+                Err(reason) => done.failed.push(Failed { text: words(step, update), reason }),
             }
         }
         ctx.report(done.count + done.failed.len() as u64, total);

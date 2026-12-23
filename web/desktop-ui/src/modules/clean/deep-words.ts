@@ -6,7 +6,10 @@ import { files, number, size } from '../../lib/pc/words';
 export const UPKEEP: readonly DeepStep[] = ['restore-point', 'windows', 'drives'];
 
 /** The steps that install newer versions. */
-export const UPDATES: readonly DeepStep[] = ['updates', 'windows-updates'];
+export const UPDATES: readonly DeepStep[] = ['updates', 'windows-updates', 'drivers'];
+
+/** Where an item's size is what it downloads, not space that gets freed. */
+export const DOWNLOADS: readonly DeepStep[] = ['windows-updates', 'drivers'];
 
 export const stepNames: Record<DeepStep, string> = {
   'restore-point': 'Restore point',
@@ -18,6 +21,7 @@ export const stepNames: Record<DeepStep, string> = {
   windows: 'Windows clean-up',
   updates: 'App updates',
   'windows-updates': 'Windows updates',
+  drivers: 'Driver updates',
   drives: 'Drive optimisation',
   health: 'Health checks',
 };
@@ -33,7 +37,7 @@ export function outcome(row: DeepRow, scanning: boolean): string {
   }
   if (row.count === 0) return scanning ? 'Nothing found' : 'Nothing done';
   if (row.step === 'fixes') return scanning ? `${number(row.count)} to fix` : `${number(row.count)} fixed`;
-  if (row.step === 'updates' || row.step === 'windows-updates') {
+  if (UPDATES.includes(row.step)) {
     const updates = row.count === 1 ? 'update' : 'updates';
     return scanning ? `${number(row.count)} ${updates} waiting` : `${number(row.count)} updated`;
   }
