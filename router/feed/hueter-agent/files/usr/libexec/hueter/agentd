@@ -3,13 +3,14 @@
 //
 // The one Hüter process that keeps running on the router. It puts the old
 // settings back when a change is not kept in time, pauses devices when their
-// bedtime starts, and keeps the list of blocked networks in the firewall.
+// bedtime starts, and keeps the lists of what is blocked up to date.
 
 'use strict';
 
 import * as store from 'hueter.store';
 import * as devices from 'hueter.devices';
 import * as blocklist from 'hueter.blocklist';
+import * as family from 'hueter.family';
 import { cursor } from 'uci';
 import { popen } from 'fs';
 
@@ -20,6 +21,8 @@ let finish_at = null;
 
 function reload() {
 	system('/sbin/reload_config >/dev/null 2>&1');
+	// At once: the firewall may be sending devices to them already.
+	system('/etc/init.d/hueter-family restart >/dev/null 2>&1 &');
 	finish_at = store.uptime() + SETTLE_SECONDS;
 }
 
@@ -92,6 +95,14 @@ case 'fetch-blocklist':
 	blocklist.fetch();
 	break;
 
+case 'prepare-family':
+	family.prepare();
+	break;
+
+case 'fetch-family':
+	family.fetch();
+	break;
+
 default:
 	for (let tick = 0; true; tick++) {
 		// One bad file must not stop the timer that rescues the router.
@@ -107,6 +118,8 @@ default:
 				// Downloading takes a while, and this timer can't wait.
 				if (blocklist.due())
 					system('/usr/libexec/hueter/agentd fetch-blocklist >/dev/null 2>&1 &');
+				if (family.due())
+					system('/usr/libexec/hueter/agentd fetch-family >/dev/null 2>&1 &');
 			}
 		}
 		catch (e) {

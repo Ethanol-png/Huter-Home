@@ -100,6 +100,7 @@ up)
 		ns internet dnsmasq --no-resolv --no-hosts --pid-file="$LAB/dns-$a.pid" --bind-interfaces \
 			--listen-address="$a" --except-interface=lo --address="/whoami.hueter-lab.org/$a" \
 			--address="/site.hueter-lab.org/9.9.9.9" --address=/www.google.com/198.51.100.10 \
+			--address="/social.hueter-lab.org/9.9.9.9" \
 			--log-facility=/dev/null
 	done
 	mkdir -p "$LAB/www"

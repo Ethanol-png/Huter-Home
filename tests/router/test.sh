@@ -290,6 +290,32 @@ if [ "$PART" != firmware ]; then
 	check "blocking is turned off" tool apply --yes "$work/unblocked.json"
 	check "and nothing is blocked" soon 20 web home http://198.51.100.66/
 
+	section "Sites some people can't open"
+	# The pretend internet has lists with one name each.
+	lists=$HUETER_LAB/www/hagezi/dns-blocklists/main/dnsmasq
+	mkdir -p "$lists"
+	echo 'local=/social.hueter-lab.org/' > "$lists/social.txt"
+	echo 'local=/dns.hueter-lab.org/' > "$lists/doh.txt"
+	on_console "uci set hueter_family.main=family; uci set hueter_family.main.source=http://198.51.100.10; uci commit hueter_family"
+	name=social.hueter-lab.org
+	# <who> <server>: the name is found, or the answer is that there is none.
+	found() { "$1" dig +short +time=2 +tries=1 "@$2" "$name" | grep -q .; }
+	refused() { "$1" dig +time=2 +tries=1 "@$2" "$name" | grep -q 'status: NXDOMAIN'; }
+	check "the name works before" soon 20 found home 192.168.1.1
+	tool settings > "$work/now.json"
+	jq --arg mac "$mac" '.family = {profiles: [{name: "Kid", blocked: ["social"], devices: [$mac]}]}' \
+		"$work/now.json" > "$work/kid.json"
+	check "social networks are blocked for one person" tool apply --yes "$work/kid.json"
+	in_force() { [ "$(info .family.active)" = true ]; }
+	check "the router gets the list and uses it" soon 90 in_force
+	check "their device is told there is no such name" soon 20 refused home 192.168.1.1
+	check "whichever server it asks" refused home 9.9.9.9
+	check "other names still work for them" soon 20 names_work
+	check "and nobody else is affected" soon 20 found guest 192.168.50.1
+	jq 'del(.family)' "$work/kid.json" > "$work/free.json"
+	check "the block is taken off again" tool apply --yes "$work/free.json"
+	check "and the name works again" soon 30 found home 192.168.1.1
+
 	section "Going back"
 	jq '.networks.lan = {address: "192.168.77.1/24"}' "$work/home.json" > "$work/away.json"
 	refuse "a change that cuts off this PC is taken back" "went back to the old settings" \

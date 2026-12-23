@@ -13,6 +13,7 @@ import * as store from 'hueter.store';
 import * as changes from 'hueter.change';
 import * as devices from 'hueter.devices';
 import * as blocklist from 'hueter.blocklist';
+import * as family from 'hueter.family';
 import { audit } from 'hueter.audit';
 import { collect } from 'hueter.facts';
 
@@ -79,7 +80,8 @@ const methods = {
 				vpn_install: vpn_install(),
 				pending: describe_pending(),
 				last_change: store.last_change(),
-				blocklist: blocklist.status()
+				blocklist: blocklist.status(),
+				family: family.status()
 			};
 		}
 	},

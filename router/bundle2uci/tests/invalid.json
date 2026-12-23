@@ -84,6 +84,11 @@
     {"name": "no internet, written as text", "bundle": {"networks": {"guest": {"address": "192.168.50.1/24", "internet": "no"}}}, "expect": [{"at": "networks.guest.internet", "code": "type"}]},
     {"name": "unknown Wi-Fi setting", "bundle": {"wifi": {"main": {"name": "Home", "password": "a long password", "hidden": true}}}, "expect": [{"at": "wifi.main.hidden", "code": "unknown"}]},
     {"name": "unknown forward setting", "bundle": {"firewall": {"forwards": [{"name": "Game", "proto": "tcp", "port": 27015, "to": "192.168.1.20", "to_port": 27015, "from": "any"}]}}, "expect": [{"at": "firewall.forwards.0.from", "code": "unknown"}]},
-    {"name": "unknown VPN setting", "bundle": {"vpn": {"address": "10.90.0.1/24", "port": 51820, "peers": [], "dns": "x"}}, "expect": [{"at": "vpn.dns", "code": "unknown"}]}
+    {"name": "unknown VPN setting", "bundle": {"vpn": {"address": "10.90.0.1/24", "port": 51820, "peers": [], "dns": "x"}}, "expect": [{"at": "vpn.dns", "code": "unknown"}]},
+    {"name": "a family with everything", "bundle": {"family": {"profiles": [{"name": "Kid", "blocked": ["adult", "gambling", "social"], "devices": ["02:00:00:00:00:01"]}, {"name": "Teen", "blocked": [], "devices": []}]}}, "expect": []},
+    {"name": "a device can't be two people's", "bundle": {"family": {"profiles": [{"name": "A", "devices": ["02:00:00:00:00:01"]}, {"name": "B", "devices": ["02:00:00:00:00:01"]}]}}, "expect": [{"at": "family.profiles.1.devices", "code": "family-twice"}]},
+    {"name": "not a network address", "bundle": {"family": {"profiles": [{"name": "A", "devices": ["AA:00:00:00:00:01"]}]}}, "expect": [{"at": "family.profiles.0.devices", "code": "mac"}]},
+    {"name": "a nameless person", "bundle": {"family": {"profiles": [{"name": ""}]}}, "expect": [{"at": "family.profiles.0.name", "code": "text"}]},
+    {"name": "too many people", "bundle": {"family": {"profiles": [{"name": "1"}, {"name": "2"}, {"name": "3"}, {"name": "4"}, {"name": "5"}]}}, "expect": [{"at": "family.profiles", "code": "type"}]}
   ]
 }
