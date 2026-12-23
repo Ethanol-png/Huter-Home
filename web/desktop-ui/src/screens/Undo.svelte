@@ -18,19 +18,24 @@
   let changed = $state<string | null>(null);
   let message = $state<string | null>(null);
   let error = $state<string | null>(null);
+  /** What went wrong with one change, shown beside its buttons. */
+  let failed = $state.raw<{ id: string; reason: string } | null>(null);
   let busy = $state(false);
   /** Files that couldn't go back because a newer one has their name. */
   let taken = $state.raw<string[]>([]);
   let names = $state<Record<string, string[]>>({});
 
-  async function act(work: () => Promise<void>) {
+  /** `id` is the change whose button was pressed, if it was one of them. */
+  async function act(work: () => Promise<void>, id?: string) {
     busy = true;
     error = null;
+    failed = null;
     message = null;
     try {
       await work();
     } catch (reason) {
-      error = String(reason);
+      if (id) failed = { id, reason: String(reason) };
+      else error = String(reason);
     } finally {
       busy = false;
     }
@@ -57,7 +62,7 @@
       }
       message = 'The setting is back to what it was.';
       void dashboard.refresh();
-    });
+    }, change.id);
 
   const restore = (batch: string, keepBoth = false) =>
     act(async () => {
@@ -72,18 +77,18 @@
         ? [...taken, batch]
         : taken.filter((other) => other !== batch);
       await load();
-    });
+    }, batch);
 
   const remove = (batch: string) =>
     act(async () => {
       message = `${size(await (await pc()).heldDelete(batch))} of space is free now.`;
       await load();
-    });
+    }, batch);
 
   const show = (batch: string) =>
     act(async () => {
       names[batch] ??= await (await pc()).heldFiles(batch);
-    });
+    }, batch);
 </script>
 
 <ScreenHeader title="Undo history" intro="Every change Hüter makes is listed here, with a way back." />
@@ -132,6 +137,7 @@
       {:else}
         <p class="when">{change.undone ? 'Undone.' : "This can't be undone."}</p>
       {/if}
+      {#if failed?.id === change.id}<p role="alert">{failed.reason}</p>{/if}
     </article>
   {:else}
     {#if changes}<p>Hüter hasn't changed anything on this PC.</p>{/if}

@@ -2,6 +2,7 @@
 //!
 //! The checks only read and know nothing of changes. This is where the two meet.
 
+use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use hu_app_updates::{Recent, UpdateApp};
@@ -127,14 +128,20 @@ fn own() -> Result<&'static Engine, Problem> {
     ENGINE
         .get_or_init(|| {
             let folder = folders::data().ok_or(Problem::Unsupported)?;
-            let journal = Journal::open(folder.join("undo")).map_err(Problem::failed)?;
-            let engine = Engine::new(own_actions(), journal);
-            // A change that can't be sorted out now is still in the history.
-            let _ = engine.recover();
-            Ok(engine)
+            open(&folder.join("undo"), own_actions())
         })
         .as_ref()
         .map_err(Clone::clone)
+}
+
+/// The engine whose undo history is in `folder`. A PC that has just got Hüter
+/// doesn't have the folder yet.
+fn open(folder: &Path, actions: Actions) -> Result<Engine, Problem> {
+    std::fs::create_dir_all(folder).map_err(Problem::failed)?;
+    let engine = Engine::new(actions, Journal::open(folder).map_err(Problem::failed)?);
+    // A change that can't be sorted out now is still in the history.
+    let _ = engine.recover();
+    Ok(engine)
 }
 
 /// Makes a change, here or in the service. `None` means there was nothing to do.
@@ -170,6 +177,49 @@ pub fn history() -> (Vec<UndoRecord>, Option<Problem>) {
 
 /// Puts a change back. `anyway` also replaces a newer choice.
 pub fn undo(change: &str, anyway: bool) -> Result<UndoRecord, Problem> {
-    let own = own()?;
-    if own.entry(change).is_ok() { own.undo(change, anyway) } else { Client.undo(change, anyway) }
+    // The service keeps its own history, so trouble with this one doesn't stop it.
+    match own() {
+        Ok(own) if own.entry(change).is_ok() => own.undo(change, anyway),
+        _ => Client.undo(change, anyway),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_own_history_starts_on_a_pc_that_has_none() {
+        let folder = tempfile::tempdir().unwrap();
+        let engine = open(&folder.path().join("app").join("undo"), Actions::new()).unwrap();
+        assert!(engine.history().unwrap().is_empty());
+    }
+
+    /// The way a person's click goes, on a PC where Hüter was just installed. The
+    /// installer test runs it: see `tests/windows/smoke.ps1`.
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "changes a setting of this PC, and needs the installed service"]
+    fn a_change_made_by_the_installed_service_can_be_undone() {
+        // As on a new PC: the app has never written a change of its own.
+        let _ = std::fs::remove_dir_all(folders::data().unwrap().join("undo"));
+        let change = || {
+            let params = json!({ "setting": "less-diagnostic-data" });
+            apply("windows.safe-setting", &params, "", &|_| ())
+                .unwrap()
+                .expect("the setting is not on yet")
+        };
+        let put_back = |id: &str| {
+            let undone = undo(id, false).unwrap();
+            assert!(matches!(undone.undo, hu_core::UndoState::Undone { .. }));
+        };
+
+        let first = change();
+        let (listed, problem) = history();
+        assert_eq!(problem, None);
+        assert!(listed.iter().any(|record| record.id == first.id));
+        put_back(&first.id);
+        // It really is off again, or there would be nothing to do now.
+        put_back(&change().id);
+    }
 }

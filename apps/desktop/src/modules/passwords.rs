@@ -1,6 +1,6 @@
 //! Judging a password. It is never stored or logged.
 
-use hu_breach::Leaks;
+use hu_breach::{BreachError, Leaks};
 use hu_vault::crypto::password;
 use serde::Serialize;
 use zeroize::Zeroizing;
@@ -32,6 +32,17 @@ pub async fn password_judge(password: String) -> Result<Judged, String> {
 #[tauri::command]
 pub async fn password_leaks(password: String) -> Result<u64, String> {
     let secret = Zeroizing::new(password);
-    background(move || Leaks::default().times_seen(&secret).map_err(|error| error.to_string()))
+    background(move || Leaks::default().times_seen(&secret).map_err(|error| explain(error).into()))
         .await
+}
+
+fn explain(error: BreachError) -> &'static str {
+    match error {
+        BreachError::NoConnection => {
+            "Hüter couldn't reach the list of leaked passwords. Check the internet connection and try again."
+        }
+        BreachError::BadAnswer => {
+            "The list of leaked passwords gave an unexpected answer. Try again later."
+        }
+    }
 }
