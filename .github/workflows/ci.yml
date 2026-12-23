@@ -180,8 +180,10 @@ jobs:
           path: target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
           retention-days: 7
-      - name: Install, start and remove it
-        run: ./tests/windows/smoke.ps1 -Setup (Get-Item target/release/bundle/nsis/*-setup.exe)
+      # This runner has WebView2 already, which would hide a setup that can't
+      # install it, so it is taken away first.
+      - name: Install on a PC without WebView2, start and remove it
+        run: ./tests/windows/smoke.ps1 -WithoutWebView2 -Setup (Get-Item target/release/bundle/nsis/*-setup.exe)
 
   windows-11:
     name: Starts on Windows 11
