@@ -136,9 +136,9 @@ a{color:inherit;text-decoration-thickness:2px;text-underline-offset:.2em}
 /* How far it has got */
 .far{background:var(--paper);color:#3A3A3C;--mark:var(--ink)}
 .far h2,.far h3{color:var(--ink)}
-.far .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,4vw,72px);margin-top:clamp(36px,4vw,64px)}
+.far h2+p{margin-top:18px;font-size:19px}
+.far .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,72px);margin-top:clamp(36px,4vw,64px)}
 .far h3{display:flex;align-items:center;gap:14px;font-size:clamp(22px,1.9vw,30px);padding-bottom:18px}
-.far .st{width:18px;height:18px}.far .st.built{width:10px;height:19px}
 .far li{padding:14px 0;border-top:2px solid var(--ink);font-size:17px}
 .far .actions{margin-top:44px}
 

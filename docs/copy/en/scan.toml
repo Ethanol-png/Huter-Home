@@ -53,9 +53,33 @@ title = "Something else controls part of your web browsing"
 label = "Browser settings"
 short = "{count} to look at"
 means = "Settings on this PC decide what your browser does, or where it goes. A work or school computer can have these for good reasons. If this is your own PC and you didn't set them, an unwanted program may have. The details show each one."
+will_do = "Remove the browser policies that apply to the whole PC and the detours in the hosts file. Windows asks for permission first. Proxies, and policies for your account alone, stay as they are. You can undo this."
+button = "Remove them"
+
+["scan.browser-hijack.proxy"]
+title = "Your web traffic goes through a proxy"
+label = "Browser settings"
+short = "{count} to look at"
+means = "Everything your browsers send passes another computer or program first. Some work networks and privacy tools need that. If you don't know this one, an unwanted program may have set it. The details show it."
+will_do = "Switch off the proxy and the proxy script for your account. You can undo this."
+button = "Switch it off"
+
+["scan.browser-hijack.by-hand"]
+title = "A policy controls part of your web browsing"
+label = "Browser settings"
+short = "{count} to look at"
+means = "A policy for your account decides what your browser does. Windows lets no ordinary program change it. A work or school may have set it. If this is your own PC, ask someone you trust to look at the entries in the details."
 
 ["scan.browser-hijack.unknown"]
 title = "Hüter can't tell whether something took over your browsers"
 label = "Browser settings"
 short = "Unknown"
 means = "Some browser settings can't be read, so Hüter can't say that they are normal."
+
+["scan.hijack.done.pc"]
+title = "Removed settings that controlled your browsers"
+means = "Policies for the whole PC and detours in the hosts file were taken out. Undo puts them back."
+
+["scan.hijack.done.proxy"]
+title = "Switched off the proxy"
+means = "Your browsers connect directly again. Undo switches the proxy back on."

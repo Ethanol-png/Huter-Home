@@ -81,7 +81,6 @@ file or card, nobody can get the files back.
 - An encrypted drive isn't a backup. Sticks break. [Keep another copy](backups.md).
 - Sticks formatted as FAT32 can't hold a file over 4 GB, encrypted or not.
 
-Hüter uses published encryption libraries and no ciphers of its own. Two of the
-three ciphers have had an independent audit. The way Hüter puts everything
-together hasn't been reviewed by an outside expert yet. How it works is written
-down in [the format](../formats/drive-v1.md) and [the decisions](../adr/0003-encrypted-drives.md).
+Hüter uses published encryption libraries and no ciphers of its own. How it works
+is written down in [the format](../formats/drive-v1.md) and
+[the decisions](../adr/0003-encrypted-drives.md).
