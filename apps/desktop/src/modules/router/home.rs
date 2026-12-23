@@ -3,7 +3,7 @@
 use std::net::Ipv4Addr;
 
 use hu_router::agent::{Bedtime, BedtimeChange, DeviceChange, HomeDevice, Info};
-use hu_router::bundle::{self, Bundle};
+use hu_router::bundle::{self, Bundle, Family, Profile};
 use hu_router::vpn::{DeviceProfile, RouterSide, Through, VpnError, add_device};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime};
@@ -144,6 +144,25 @@ pub struct Added {
     /// Contains the device's private key. The screen shows it once.
     qr_svg: String,
     router: Router,
+}
+
+/// Sets who can't open which kinds of sites. An empty list takes it all away.
+#[tauri::command]
+pub async fn router_family<R: Runtime>(
+    app: AppHandle<R>,
+    profiles: Vec<Profile>,
+) -> Answer<Router> {
+    work(move || {
+        let routers = app.state::<Routers>();
+        routers.change(|| {
+            let (agent, _) = routers.connect()?;
+            let mut bundle = agent.bundle()?.unwrap_or_default();
+            bundle.family = (!profiles.is_empty()).then_some(Family { profiles });
+            routers.use_bundle(&agent, &bundle)
+        })?;
+        overview(&app)
+    })
+    .await
 }
 
 /// Has the router install WireGuard, which restarts its networks. It needs the

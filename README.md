@@ -54,7 +54,7 @@ Hüter uses a skinned version of the publicly available [OpenWrt](https://openwr
 | Passwords & accounts | Leak check, strength meter, two-step sign-in guide, finder for files with secrets in them | | |
 | Network | Wi-Fi protection check, safe DNS | Devices at home, open ports, speed test, app firewall, travel mode | Network map, new-device alerts |
 | Router | OpenWrt with a Hüter skin, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, home VPN, undo, open ports on other routers | | |
-| Family | Pause any device, bedtime schedules, safe search, all through the router | | Categories of sites by family member |
+| Family | Pause any device, bedtime schedules, safe search, kinds of sites blocked by family member, all through the router | | |
 | Drive & backups | Encrypted USB drives, four encryption types, an opener for other PCs, encrypted backups, file shredder | | Security key unlock, drive letter |
 
 ## Before a first release

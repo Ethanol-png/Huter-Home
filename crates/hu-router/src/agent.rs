@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::bundle::{Bundle, Problem, RouterFacts};
+use crate::bundle::{Bundle, Category, Problem, RouterFacts};
 use crate::client::{Address, Client, ClientError};
 use crate::device::RouterIdentity;
 
@@ -66,6 +66,24 @@ pub struct Info {
     /// `None` when the router's package is too old to block anything.
     #[serde(default)]
     pub blocklist: Option<Blocklist>,
+    /// Missing when nobody has kinds of sites blocked.
+    #[serde(default)]
+    pub family: Option<FamilyStatus>,
+}
+
+/// Whether the blocking of kinds of sites is really in force.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/"))]
+pub struct FamilyStatus {
+    pub active: bool,
+    /// Lists that have not been downloaded yet.
+    #[serde(default)]
+    pub waiting: Vec<Category>,
+    pub short_of_memory: bool,
+    #[serde(default)]
+    #[cfg_attr(feature = "bindings", ts(type = "number | null"))]
+    pub checked_at: Option<i64>,
 }
 
 /// The blocking of known criminal networks.

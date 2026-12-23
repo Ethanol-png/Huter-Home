@@ -45,6 +45,7 @@ by hand stay.
 | `security.ssh` | `off`, `keys-only` or `password`. |
 | `security.upnp` | Whether devices may open ports by themselves. |
 | `security.close_open_doors` | Removes rules that let the internet reach the router's own pages. |
+| `family.profiles[]` | Up to 4 people: `name` (up to 30 characters), `blocked` (`adult`, `gambling`, `social`) and `devices` (network addresses, each in one profile only, up to 32). Their devices' name lookups go to a name server of their own on the router, which refuses the names on the lists. |
 
 An unknown field is an error, so a typo can't silently switch off a rule.
 

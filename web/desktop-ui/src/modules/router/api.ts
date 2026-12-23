@@ -2,6 +2,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
 import { inApp } from '../../lib/backend';
+import type { FamilyProfile } from '../../lib/bindings/router/FamilyProfile';
 import type { Problem } from '../../lib/bindings/Problem';
 import type { DeviceChange } from '../../lib/bindings/router/DeviceChange';
 import type { FirstImage } from '../../lib/bindings/router/FirstImage';
@@ -30,6 +31,7 @@ export interface RouterApi {
   devices(): Promise<HomeDevice[]>;
   deviceChange(change: DeviceChange): Promise<HomeDevice[]>;
 
+  familySave(profiles: FamilyProfile[]): Promise<Router>;
   vpnSetup(password: string): Promise<Router>;
   vpnAdd(name: string, host: string, everything: boolean): Promise<VpnAdded>;
   vpnSave(save: boolean): Promise<boolean>;
@@ -59,6 +61,7 @@ const app: RouterApi = {
   forget: () => invoke('router_forget'),
   devices: () => invoke('router_devices'),
   deviceChange: (change) => invoke('router_device_change', { change }),
+  familySave: (profiles) => invoke('router_family', { profiles }),
   vpnSetup: (password) => invoke('router_vpn_setup', { password }),
   vpnAdd: (name, host, everything) => invoke('router_vpn_add', { name, host, everything }),
   vpnSave: (save) => invoke('router_vpn_save', { save }),

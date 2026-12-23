@@ -59,6 +59,8 @@ const here = (): Here => ({
   set_up: true,
   wishes: copy(wishes),
   vpn: { can: 'ready', devices: [{ name: 'Phone', address: '10.90.0.2' }] },
+  family: [],
+  family_status: null,
   backups: [
     { id: 2, at: NOW - 3600, reason: 'change', topics: ['dns', 'dns.force'] },
     { id: 1, at: NOW - 86_400, reason: 'change', topics: ['wifi'] },
@@ -178,6 +180,12 @@ export function sampleRouter(): RouterApi {
         };
       });
       return copy(devices);
+    },
+    familySave: async (profiles) => {
+      router.family = profiles;
+      const blocking = profiles.some((p) => p.blocked.length && p.devices.length);
+      router.family_status = blocking ? { active: true, waiting: [], short_of_memory: false, checked_at: NOW } : null;
+      return now();
     },
     vpnSetup: async (password) => {
       if (password !== 'sample password') return fail('password', 'The router refused that password.');
