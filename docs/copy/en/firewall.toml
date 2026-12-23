@@ -1,0 +1,37 @@
+# What the undo history says about the firewall and travel mode.
+
+["firewall.done.block-app"]
+title = "Blocked {name}"
+means = "This app can't use the internet or your home network."
+
+["firewall.done.block-country"]
+title = "Blocked connections with {name}"
+means = "No app on this PC can connect to addresses registered in this country. Some websites and updates may stop working."
+
+["firewall.done.block-list"]
+title = "Blocked the addresses in “{name}”"
+means = "No app on this PC can connect to them."
+
+["firewall.done.let-in"]
+title = "Let your home network reach {name}"
+means = "Other devices can connect to this app on networks you marked as private, and not on public ones."
+
+["firewall.done.remove-rule"]
+title = "Removed one of Hüter's firewall rules"
+means = "What it blocked or let in is decided by Windows again."
+
+["firewall.done.lock-down"]
+title = "Locked this PC down"
+means = "No device can connect to this PC on any network. Browsing still works. Casting, printers that connect back and shared folders may not."
+
+["firewall.done.public"]
+title = "Marked a network as public"
+means = "Windows hides this PC from other devices on it."
+
+["firewall.done.private"]
+title = "Marked a network as private"
+means = "Other devices on it can find this PC, and use what it shares."
+
+["firewall.done.travel"]
+title = "Turned travel mode on"
+means = "The network you are on counts as public, and no device on a public network can connect to this PC. That includes shared folders."

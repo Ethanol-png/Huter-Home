@@ -49,6 +49,7 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(Shown::<LargeFiles>::default())
         .manage(Shown::<Duplicates>::default())
         .manage(modules::drive::Drives::default())
+        .manage(modules::network::Running::default())
         .manage(modules::backup::Backups::new(backup_record))
         .manage(modules::shred::Shredder::default())
         .manage(modules::photo::Photos::default())
@@ -80,6 +81,7 @@ pub fn run() -> tauri::Result<()> {
     configure(tauri::Builder::default())
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
+            modules::network::watch(app.handle());
             modules::watch::start(app.handle().clone());
             Ok(())
         })

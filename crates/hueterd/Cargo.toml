@@ -12,6 +12,7 @@ publish.workspace = true
 [dependencies]
 hu-defender.workspace = true
 hu-dns.workspace = true
+hu-firewall = { path = "../hu-firewall" }
 hu-fix.workspace = true
 hu-hijack = { path = "../hu-hijack" }
 hu-sysinfo = { path = "../hu-sysinfo" }
