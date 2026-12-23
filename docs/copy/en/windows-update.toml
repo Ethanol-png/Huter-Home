@@ -1,0 +1,14 @@
+# Words for Windows' own updates in crates/hu-windows-update, and for the updates
+# a Deep Clean offers.
+
+["windows-update.done"]
+title = "Installed {update}"
+means = "Hüter can't undo Windows updates. Windows lists them under Update history."
+
+["windows-update.cut-off"]
+title = "Installing {update} was cut off"
+means = "Hüter stopped while Windows was still working on it. Open Windows Update to see whether it was installed."
+
+["deep.windows-update"]
+title = "{update}"
+means = "From Windows Update. Hüter can't undo it."

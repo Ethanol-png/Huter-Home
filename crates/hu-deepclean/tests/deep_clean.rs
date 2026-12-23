@@ -14,7 +14,8 @@ use hu_cleaner::recycle_bin::RecycleBin;
 use hu_cleaner::{Guard, HoldingArea, Locations, rules};
 use hu_core::{ActionGroup, Area, Finding, Fix, Module, Risk, Status, UndoSupport};
 use hu_deepclean::steps::{
-    AppUpdates, Bin, Chore, Chores, Emptying, Health, Junk, Pending, Startups,
+    AppUpdates, Bin, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Startups,
+    SystemUpdate, SystemUpdates,
 };
 use hu_deepclean::{
     Choice, Engine, History, Item, Progress, Review, State, Step, StepId, Switches,
@@ -542,4 +543,55 @@ fn windows_tasks_run_in_their_place_and_only_when_ticked() {
     assert_eq!(report.failed.len(), 1);
     assert!(report.changes.is_empty(), "nothing here can be undone");
     assert_eq!(report.count, 2);
+}
+
+#[test]
+fn windows_updates_keep_their_own_ticks_and_a_needed_restart_is_told_apart() {
+    let update = |id: &str, ticked| SystemUpdate {
+        id: id.to_owned(),
+        title: format!("Update {id}"),
+        bytes: 1000,
+        ticked,
+        fix: Fix::new(
+            "windows.install-update",
+            ActionGroup::Updates,
+            Risk::Medium,
+            UndoSupport::None,
+        ),
+    };
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let installed = Arc::clone(&asked);
+    let step = SystemUpdates::new(
+        Box::new(move || {
+            Ok(vec![
+                update("now", true),
+                update("later", true),
+                update("broken", true),
+                update("optional", false),
+            ])
+        }),
+        Box::new(move |update| {
+            installed.lock().unwrap().push(update.id.clone());
+            match update.id.as_str() {
+                "later" => Ok(Installed::AfterRestart),
+                "broken" => Err("The download failed.".to_owned()),
+                _ => Ok(Installed::Now),
+            }
+        }),
+    );
+    let mut engine = Engine::new(vec![Box::new(step)], None);
+    let switches = Switches::default();
+    let review = scan(&mut engine, &switches);
+    assert!(item(&review, "windows-update/now").ticked);
+    assert!(!item(&review, "windows-update/optional").ticked);
+    assert_eq!(item(&review, "windows-update/now").bytes, 1000);
+
+    let report = engine.apply(&review, &as_offered(&review), &switches, &|_| {});
+
+    assert_eq!(*asked.lock().unwrap(), ["now", "later", "broken"]);
+    assert_eq!(report.count, 2);
+    // What a restart finishes is named on its own, and nothing is counted as freed.
+    assert_eq!(report.after_restart.len(), 1);
+    assert_eq!(report.failed.len(), 1);
+    assert_eq!(report.bytes, 0);
 }

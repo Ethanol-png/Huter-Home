@@ -3,6 +3,7 @@
 
   import type { ActionGroup } from '../../lib/bindings/ActionGroup';
   import type { DeepItemView } from '../../lib/bindings/deep/DeepItemView';
+  import { pc } from '../../lib/pc/api';
   import { date, moment, number, size } from '../../lib/pc/words';
   import Confirm from './Confirm.svelte';
   import { UPKEEP } from './deep-words';
@@ -17,7 +18,7 @@
     {
       id: 'updates',
       title: 'Updates',
-      note: "An app update can't be undone, so apps are never ticked for you.",
+      note: "Hüter can't undo an update, so apps are never ticked for you. Windows updates are ticked only where Windows would install them by itself. A restore point, under Windows upkeep, is made before anything else.",
     },
     {
       id: 'cleanup',
@@ -45,6 +46,17 @@
     })).filter((group) => group.items.length > 0),
   );
 
+  let error = $state<string | null>(null);
+
+  async function openWindowsUpdate() {
+    error = null;
+    try {
+      await (await pc()).openSettings('checkup.windows-update');
+    } catch (reason) {
+      error = String(reason);
+    }
+  }
+
   const summary = $derived.by(() => {
     const { items, bytes, fixes, updates, startup, upkeep } = deep.chosen;
     if (items === 0) return 'Nothing ticked';
@@ -54,7 +66,7 @@
     };
     some(fixes, 'fix', 'fixes');
     if (bytes > 0) parts.push(`${size(bytes)} to clear`);
-    some(updates, 'app update', 'app updates');
+    some(updates, 'update', 'updates');
     some(startup, 'start-up change', 'start-up changes');
     some(upkeep, 'Windows task', 'Windows tasks');
     return parts.join(', ') || `${number(items)} ticked`;
@@ -71,7 +83,21 @@
   </p>
 {/if}
 {#if deep.found?.restart_pending}
-  <p class="notice">Windows is waiting for a restart, so its own clean-up isn't offered until then.</p>
+  <p class="notice">Windows is waiting for a restart, so its own clean-up and updates aren't offered until then.</p>
+{/if}
+{#if deep.found?.updates_held}
+  <p class="notice">
+    {deep.found.updates_held === 'paused'
+      ? "Windows updates are paused, so Hüter leaves them alone."
+      : "An organisation manages Windows updates on this PC, so Hüter leaves them alone."}
+  </p>
+{/if}
+{#if deep.found?.updates_left.length}
+  <p class="notice">
+    Only Windows Update can install {deep.found.updates_left.join(', ')}.
+    <Button kind="quiet" onclick={openWindowsUpdate}>Open Windows Update</Button>
+    {#if error}<span role="alert">{error}</span>{/if}
+  </p>
 {/if}
 {#if deep.found?.saved_at}
   <p class="notice">

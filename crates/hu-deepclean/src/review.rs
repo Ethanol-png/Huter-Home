@@ -26,6 +26,9 @@ pub enum StepId {
     Windows,
     /// Updates for installed apps, after the space for them has been freed.
     Updates,
+    /// Windows' own updates. They can need a restart, so nothing that writes
+    /// much comes after them but the drives.
+    WindowsUpdates,
     /// Drive optimisation, once nothing more will be written or deleted.
     Drives,
     /// The checks, last: they describe how the PC is after the changes.
@@ -33,7 +36,7 @@ pub enum StepId {
 }
 
 impl StepId {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::RestorePoint,
         Self::Fixes,
         Self::Startup,
@@ -42,6 +45,7 @@ impl StepId {
         Self::RecycleBin,
         Self::Windows,
         Self::Updates,
+        Self::WindowsUpdates,
         Self::Drives,
         Self::Health,
     ];
@@ -139,6 +143,8 @@ pub struct Done {
     pub changes: Vec<String>,
     /// What was ticked and didn't work.
     pub failed: Vec<Failed>,
+    /// What was installed and needs a restart to finish.
+    pub after_restart: Vec<TextRef>,
 }
 
 /// One thing that was ticked and didn't work.
