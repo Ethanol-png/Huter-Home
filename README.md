@@ -65,8 +65,8 @@ Hüter uses a skinned version of the publicly available [OpenWrt](https://openwr
 | Module | Built | Being built | Planned |
 | --- | --- | --- | --- |
 | Scan & remove | Malware scan, encrypted quarantine, alerts for new start-up entries and downloads, checks for adware and hijacked browser settings | | Undoing adware changes |
-| Protect | Security checkup, safety score by area, one-click fixes with undo, Microsoft Defender's extra protections, ransomware shield, browser extension against phishing and scams | | |
-| Clean & speed up | Deep Clean, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, app updates, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | | Driver updates through Windows |
+| Protect | Security checkup, safety score by area, one-click fixes with undo, Microsoft Defender's extra protections, ransomware shield, browser extension against phishing and scams, a privacy screen with app permissions, a photo cleaner and opt-out guides | | |
+| Clean & speed up | Deep Clean that also fixes what the checks find, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, app updates, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | | Driver updates through Windows |
 | Passwords & accounts | Leak check, strength meter, two-step sign-in guide, finder for files with secrets in them | | |
 | Network | Wi-Fi protection check, safe DNS | Devices at home, open ports, speed test, app firewall, travel mode | Network map, new-device alerts |
 | Router | OpenWrt with a Hüter skin, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, home VPN, undo, open ports on other routers | | |
