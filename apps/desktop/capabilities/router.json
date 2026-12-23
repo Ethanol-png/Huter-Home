@@ -15,6 +15,7 @@
     "allow-router-go-back",
     "allow-router-devices",
     "allow-router-device-change",
+    "allow-router-family",
     "allow-router-vpn-setup",
     "allow-router-vpn-add",
     "allow-router-vpn-save",

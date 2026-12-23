@@ -32,6 +32,8 @@ pub struct Bundle {
     pub vpn: Option<Vpn>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub security: Option<Security>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub family: Option<Family>,
 }
 
 impl Default for Bundle {
@@ -46,6 +48,7 @@ impl Default for Bundle {
             firewall: None,
             vpn: None,
             security: None,
+            family: None,
         }
     }
 }
@@ -211,6 +214,66 @@ impl std::fmt::Debug for Peer {
             .field("address", &self.address)
             .finish_non_exhaustive()
     }
+}
+
+/// Kinds of sites that some people at home can't open, on their own devices.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Family {
+    #[serde(default)]
+    pub profiles: Vec<Profile>,
+}
+
+/// One person, the kinds of sites that are blocked for them, and their devices.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/", rename = "FamilyProfile"))]
+pub struct Profile {
+    pub name: String,
+    #[serde(default)]
+    pub blocked: Vec<Category>,
+    /// The network addresses of their devices, such as `02:00:00:00:00:01`.
+    #[serde(default)]
+    pub devices: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "router/", rename = "SiteCategory"))]
+pub enum Category {
+    Adult,
+    Gambling,
+    Social,
+}
+
+pub const MOST_PROFILES: usize = 4;
+const MOST_DEVICES: usize = 32;
+
+fn check_family(family: &Family, p: &mut Problems) {
+    p.unless(family.profiles.len() <= MOST_PROFILES, "family.profiles", "type");
+    let mut taken = HashSet::new();
+    for (i, profile) in family.profiles.iter().take(MOST_PROFILES).enumerate() {
+        let at = |field: &str| format!("family.profiles.{i}.{field}");
+        p.unless(clean_text(&profile.name, 30), at("name"), "text");
+        let kinds = &profile.blocked;
+        let twice = kinds.iter().enumerate().any(|(n, k)| kinds[..n].contains(k));
+        p.unless(!twice, at("blocked"), "type");
+        p.unless(profile.devices.len() <= MOST_DEVICES, at("devices"), "type");
+        for mac in profile.devices.iter().take(MOST_DEVICES) {
+            p.unless(is_mac(mac), at("devices"), "mac");
+            p.unless(taken.insert(mac), at("devices"), "family-twice");
+        }
+    }
+}
+
+fn is_mac(text: &str) -> bool {
+    let parts: Vec<&str> = text.split(':').collect();
+    parts.len() == 6
+        && parts
+            .iter()
+            .all(|x| x.len() == 2 && x.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -394,6 +457,9 @@ impl Bundle {
         }
         if let Some(vpn) = &self.vpn {
             check_vpn(vpn, &nets, lan, facts, &mut p);
+        }
+        if let Some(family) = &self.family {
+            check_family(family, &mut p);
         }
         if let Some(list) = self.security.as_ref().and_then(|s| s.allow_addresses.as_ref()) {
             let at = "security.allow_addresses";

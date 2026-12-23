@@ -1,0 +1,19 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The small name servers for people who have kinds of sites blocked. Not part of
+# the agent's service, which must not be restarted by a settings change.
+START=95
+USE_PROCD=1
+
+start_service() {
+	/usr/libexec/hueter/agentd prepare-family || return 0
+	for conf in /var/run/hueter-family/*.conf; do
+		[ -f "$conf" ] || continue
+		procd_open_instance "$(basename "$conf" .conf)"
+		procd_set_param command /usr/sbin/dnsmasq -C "$conf" -k
+		procd_set_param respawn
+		procd_set_param stderr 1
+		procd_close_instance
+	done
+}

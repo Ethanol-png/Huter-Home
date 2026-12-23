@@ -138,6 +138,12 @@
         }
       ]
     },
+    "family": {
+      "profiles": [
+        { "name": "Kid", "blocked": ["adult", "gambling", "social"], "devices": ["02:00:00:00:00:11", "02:00:00:00:00:12"] },
+        { "name": "Nobody yet", "blocked": ["social"], "devices": [] }
+      ]
+    },
     "security": {
       "https_only": true,
       "ssh": "off",

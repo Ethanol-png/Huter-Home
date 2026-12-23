@@ -148,6 +148,7 @@ commands! {
     router::router_go_back,
     router::router_devices,
     router::router_device_change,
+    router::router_family,
     router::router_vpn_setup,
     router::router_vpn_add,
     router::router_vpn_save,

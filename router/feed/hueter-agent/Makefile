@@ -30,6 +30,7 @@ endef
 define Package/hueter-agent/conffiles
 /etc/config/hueter
 /etc/config/hueter_block
+/etc/config/hueter_family
 endef
 
 define Build/Compile
@@ -54,6 +55,7 @@ define Package/hueter-agent/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 /etc/init.d/hueter stop
+/etc/init.d/hueter-family stop
 uci -q delete firewall.hueteragent && uci commit firewall
 rm -f /etc/uci-defaults/99-hueter-return
 exit 0

@@ -81,6 +81,8 @@ it for anything else that encrypts.
 Looking around needs no administrator rights, so the app does it itself. While it is
 open, it also notes outages, new devices and apps that use the network for the first
 time ([ADR 5](adr/0005-new-app-prompts.md)). Its lists stay in the app's own folder.
+A new device goes into the watch timeline and raises a Windows notification, under the
+same limit of one unprompted pop-up a day. Switching watching off stops both.
 
 Changes go to the service: `hu-firewall` for rules, kinds of networks, lock-down and
 travel mode, and `hu-dns` for the DNS part of travel mode. Both parts of travel mode
@@ -158,6 +160,7 @@ Each one is added to this table with its reason before it ships.
 | Microsoft, by way of Defender | What Defender itself sends for an update | To get new virus definitions | When the person clicks the fix for old definitions |
 | `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
 | `downloads.openwrt.org` (asked by the router, not the PC) | A plain download, so OpenWrt sees the router's internet address, version and chip family | To install WireGuard for the home VPN | Only when the person asks for it |
+| `raw.githubusercontent.com` (asked by the router, not the PC) | A plain download, so GitHub sees the router's internet address | The lists of sites for family members: [HaGeZi](https://github.com/hagezi/dns-blocklists) (GPL-3.0) for gambling, social networks and ways around the name server, [StevenBlack](https://github.com/StevenBlack/hosts) (MIT) for adult sites | Once a day, only while the person has blocked a kind of site for someone |
 | The router at home | The login and the settings | To show and change its settings, and its line on the overview | When the person opens or uses the router screen or the overview |
 | A FRITZ!Box at home | The user name and password the person typed, over an encrypted connection | To read its status | When the person asks for it |
 | `www.spamhaus.org` (asked by the router, not the PC) | A plain download, so Spamhaus sees the router's internet address | The DROP list of networks run by criminals, to block them. Credit: The Spamhaus Project, [terms](https://www.spamhaus.org/drop/terms/) | Once a day, only while the person has turned the blocking on |

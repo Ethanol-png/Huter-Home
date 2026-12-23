@@ -58,3 +58,13 @@ will_do = "Scan this program for known malware."
 title = "{file} is harmful"
 means = "You just downloaded it, and it matches known malware or adware. Don't open it."
 will_do = "Show you the file, so that you can move it to quarantine."
+
+["watch.device.new"]
+title = "New on your network: {device}"
+means = "Hüter hasn't seen this device here before. If it isn't yours or a guest's, change the Wi-Fi password."
+will_do = "Show it on the Network screen, under Devices."
+
+["watch.device.unnamed"]
+title = "A new device is on your network"
+means = "It gave no name, and Hüter hasn't seen it here before. If it isn't yours or a guest's, change the Wi-Fi password."
+will_do = "Show it on the Network screen, under Devices."

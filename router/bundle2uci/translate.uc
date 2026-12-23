@@ -27,6 +27,8 @@ const RESOLVERS = {
 const PRIVATE_RANGES = [ '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16' ];
 const SAFE_SEARCH_HOSTS = '/usr/share/hueter/safesearch.hosts';
 const DOH_PORT = 5453;
+// Each person with blocked sites has a small name server of their own.
+const FAMILY_PORT = 5361;
 
 function wifi_security(mode, band) {
 	// 6 GHz only allows WPA3.
@@ -170,6 +172,47 @@ function translate(bundle, facts) {
 					isolate: zone == 'main' ? null : '1'
 				});
 			}
+		}
+	}
+
+	// Before the rules below that send all name lookups to the router: the first
+	// rule that fits is the one the firewall uses.
+	for (let i, p in (bundle.family?.profiles ?? [])) {
+		if (!length(p.devices) || !length(p.blocked))
+			continue;
+		const port = `${FAMILY_PORT + i}`;
+		set('family', 'hueter_family', `hueter_family_${i}`, 'profile', {
+			port,
+			blocked: p.blocked
+		});
+		for (let zone in [ 'lan', ...map(extra, (z) => `h${z}`) ]) {
+			set('family', 'firewall', `hueter_family_${i}_${zone}`, 'redirect', {
+				name: `Hueter: blocked sites ${i + 1} (${zone})`,
+				src: zone,
+				src_mac: p.devices,
+				proto: [ 'tcp', 'udp' ],
+				src_dport: '53',
+				dest_port: port,
+				target: 'DNAT'
+			});
+			set('family', 'firewall', `hueter_family_dot_${i}_${zone}`, 'rule', {
+				name: `Hueter: blocked sites ${i + 1} can't be bypassed (${zone})`,
+				src: zone,
+				dest: 'wan',
+				src_mac: p.devices,
+				proto: [ 'tcp', 'udp' ],
+				dest_port: '853',
+				target: 'REJECT'
+			});
+			// The guest and smart zones don't take connections to the router.
+			if (zone != 'lan')
+				set('family', 'firewall', `hueter_family_in_${i}_${zone}`, 'rule', {
+					name: `Hueter: blocked sites ${i + 1} can ask (${zone})`,
+					src: zone,
+					proto: [ 'tcp', 'udp' ],
+					dest_port: port,
+					target: 'ACCEPT'
+				});
 		}
 	}
 

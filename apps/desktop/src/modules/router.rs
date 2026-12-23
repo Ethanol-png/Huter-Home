@@ -307,6 +307,8 @@ pub struct Here {
     set_up: bool,
     wishes: Wishes,
     vpn: Vpn,
+    family: Vec<hu_router::bundle::Profile>,
+    family_status: Option<hu_router::agent::FamilyStatus>,
     backups: Vec<Backup>,
     /// A change that nobody has kept yet.
     pending: Option<Pending>,
@@ -389,6 +391,8 @@ fn overview<R: Runtime>(app: &AppHandle<R>) -> Answer<Router> {
             set_up: bundle.is_some(),
             wishes: Wishes::of(bundle.as_ref(), &info),
             vpn: Vpn::of(bundle.as_ref(), &info),
+            family: bundle.as_ref().and_then(|b| b.family.clone()).unwrap_or_default().profiles,
+            family_status: info.family,
             backups: agent.backups()?,
             went_back: info.last_change.is_some_and(|c| c.result == "went-back"),
             model: info.board.model,

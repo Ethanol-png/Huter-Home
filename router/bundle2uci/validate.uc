@@ -10,7 +10,7 @@
 
 import { exception } from 'hueter.nets';
 
-const SECTIONS = [ 'format', 'version', 'router', 'wifi', 'networks', 'dns', 'firewall', 'vpn', 'security' ];
+const SECTIONS = [ 'format', 'version', 'router', 'wifi', 'networks', 'dns', 'firewall', 'vpn', 'security', 'family' ];
 
 const DNS_PROVIDERS = [ 'isp', 'quad9', 'cloudflare-security', 'cloudflare-family', 'adguard', 'adguard-family' ];
 
@@ -283,6 +283,46 @@ function check_security(security, facts, fail) {
 	only(security, 'security', [ 'https_only', 'ssh', 'upnp', 'close_open_doors', 'block_bad_addresses', 'allow_addresses' ], fail);
 }
 
+function check_family(family, fail) {
+	only(family, 'family', [ 'profiles' ], fail);
+	if (type(family.profiles ?? []) != 'array' || length(family.profiles ?? []) > 4) {
+		fail('family.profiles', 'type');
+		return;
+	}
+	const taken = {};
+	for (let i, p in family.profiles ?? []) {
+		const at = `family.profiles.${i}`;
+		if (!is_object(p)) {
+			fail(at, 'type');
+			continue;
+		}
+		only(p, at, [ 'name', 'blocked', 'devices' ], fail);
+		if (!clean_text(p.name, 1, 30))
+			fail(`${at}.name`, 'text');
+		const kinds = p.blocked ?? [], seen = {};
+		if (type(kinds) != 'array')
+			fail(`${at}.blocked`, 'type');
+		else
+			for (let kind in kinds) {
+				if (!(kind in [ 'adult', 'gambling', 'social' ]) || seen[kind])
+					fail(`${at}.blocked`, 'type');
+				seen[kind] = true;
+			}
+		const devices = p.devices ?? [];
+		if (type(devices) != 'array' || length(devices) > 32) {
+			fail(`${at}.devices`, 'type');
+			continue;
+		}
+		for (let mac in devices) {
+			if (!is_string(mac) || !match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
+				fail(`${at}.devices`, 'mac');
+			else if (taken[mac])
+				fail(`${at}.devices`, 'family-twice');
+			taken[mac] = true;
+		}
+	}
+}
+
 // Returns a list of { at, code }. An empty list means the bundle is safe to
 // translate. Codes are explained in docs/copy, never here.
 function validate(bundle, facts) {
@@ -346,6 +386,9 @@ function validate(bundle, facts) {
 		check_vpn(bundle.vpn, nets, facts, fail);
 	if (bundle.security)
 		check_security(bundle.security, facts, fail);
+
+	if (bundle.family)
+		check_family(bundle.family, fail);
 
 	return errors;
 }

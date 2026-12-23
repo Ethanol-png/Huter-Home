@@ -85,8 +85,8 @@ pub fn run() -> tauri::Result<()> {
         .setup(|app| {
             let asked = modules::scan::asked_path(std::env::args_os());
             app.state::<modules::scan::Asked>().set(asked);
-            modules::network::watch(app.handle());
             modules::watch::start(app.handle().clone());
+            modules::network::watch(app.handle());
             Ok(())
         })
         .run(tauri::generate_context!())
