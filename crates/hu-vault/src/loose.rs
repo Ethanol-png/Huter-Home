@@ -39,6 +39,15 @@ pub fn beside(stick: &Path) -> io::Result<Vec<PathBuf>> {
     Ok(found)
 }
 
+/// The same, as names to show. Nothing if they can't be read.
+pub fn names(stick: &Path) -> Vec<String> {
+    beside(stick)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|path| Some(path.file_name()?.to_string_lossy().into_owned()))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

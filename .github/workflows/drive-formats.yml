@@ -5,9 +5,9 @@ name: Drive formats
 on:
   push:
     branches: [main]
-    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', 'crates/hu-backup/**', '.github/workflows/drive-formats.yml']
+    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', 'crates/hu-backup/**', 'tests/drives/**', '.github/workflows/drive-formats.yml']
   pull_request:
-    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', 'crates/hu-backup/**', '.github/workflows/drive-formats.yml']
+    paths: ['crates/hu-crypto/**', 'crates/hu-vault/**', 'crates/hu-backup/**', 'tests/drives/**', '.github/workflows/drive-formats.yml']
   workflow_dispatch:
 
 permissions:
@@ -53,3 +53,8 @@ jobs:
         run: TMPDIR="$RUNNER_TEMP/vfat" cargo test -p hu-vault -p hu-backup --locked
       - name: exFAT
         run: TMPDIR="$RUNNER_TEMP/exfat" cargo test -p hu-vault -p hu-backup --locked
+      - name: Pull a stick out while files move into its drive
+        run: |
+          sudo apt-get install -y --no-install-recommends dmsetup
+          sudo modprobe -a dm_mod exfat || true
+          sh tests/drives/pull.sh

@@ -15,7 +15,7 @@ truncate -s $((sectors * 512)) "$work/stick.img"
 loop=$(sudo losetup --find --show "$work/stick.img")
 cleanup() {
   sudo umount "$work/stick" 2>/dev/null || true
-  sudo dmsetup remove "$name" 2>/dev/null || true
+  sudo dmsetup remove --retry "$name" 2>/dev/null || true
   sudo losetup -d "$loop" || true
   rm -rf "$work"
 }

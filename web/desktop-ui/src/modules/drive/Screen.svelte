@@ -12,8 +12,10 @@
   import UnlockDrive from './UnlockDrive.svelte';
   import {
     driveApi,
+    named,
     problem,
     size,
+    thisSystem,
     type DriveApi,
     type OpenDrive,
     type PluggedIn,
@@ -102,6 +104,18 @@
     }
   }
 
+  /** Goes onto every new stick, so that the drive opens on other PCs. */
+  async function addTravelApp(path: string) {
+    try {
+      // Nothing to add if this Hüter was built without the app.
+      if (!api || (await api.travelApp(path)) === null) return;
+      await api.putTravelApp(path);
+      travelApps[path] = 'same';
+    } catch (thrown) {
+      error = `The drive is made, but the app that opens it on other PCs couldn't be put on the stick. ${problem(thrown).text}`;
+    }
+  }
+
   function go(place: Place) {
     error = '';
     lockedItself = false;
@@ -145,9 +159,11 @@
       stick={step.place.stick}
       oncancel={back}
       onmake={async (settings) => {
-        if (!api) return;
+        if (!api || step.at !== 'create') return;
+        const { stick, path } = step.place;
         const made = await api.create(settings);
         drive = made.drive;
+        if (stick) await addTravelApp(path);
         step = {
           at: 'card',
           card: {
@@ -227,14 +243,23 @@
                   </div>
                 {:else if stick.vault && travelApps[stick.path] === 'none' && !stick.read_only}
                   <div class="wide">
+                    <span class="hint">Only PCs with Hüter can open this drive.</span>
                     <Button kind="quiet" onclick={() => putTravelApp(stick.path)}>
                       Add the small app that opens it on PCs without Hüter
                     </Button>
                   </div>
                 {:else if stick.vault && travelApps[stick.path] === 'same'}
                   <span class="wide hint">
-                    Opens on PCs without Hüter, with the "Open Huter Drive" app on the stick. On your own PC, open it here.
+                    Opens on PCs without Hüter, with the "Open Huter Drive" app on the stick, if they run {thisSystem()}. On
+                    your own PC, open it here.
                   </span>
+                {/if}
+                {#if stick.vault && stick.loose.length}
+                  <div class="wide">
+                    <Note status="attention">
+                      Not everything on this stick is encrypted: {named(stick.loose)}. Open the drive to move it in.
+                    </Note>
+                  </div>
                 {/if}
               </li>
             {/each}
@@ -243,8 +268,8 @@
           <p>No USB drive is plugged in. Plug one in and it shows up here.</p>
         {/if}
         <p>
-          Making an encrypted drive adds one folder to the stick. It never erases or formats anything, and it's the same on
-          Windows and Linux.
+          Making an encrypted drive adds a folder to the stick, and a small app that opens it. It never erases or formats
+          anything.
         </p>
         <div><Button onclick={pickFolder}>Use a folder on this PC instead</Button></div>
       </Card>

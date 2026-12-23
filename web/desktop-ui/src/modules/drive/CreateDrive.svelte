@@ -16,7 +16,7 @@
   import KeySetup from './KeySetup.svelte';
   import NewPassword from './NewPassword.svelte';
   import Note from './Note.svelte';
-  import { problem, size, type DriveApi, type NewDrive } from './api';
+  import { problem, size, thisSystem, type DriveApi, type NewDrive } from './api';
 
   interface Props {
     api: DriveApi;
@@ -48,9 +48,8 @@
   let authenticator = $state(false);
   let busy = $state(false);
   let error = $state('');
-  /** Whether Hüter has the travelling app, and whether to add it. */
+  /** Whether this Hüter has the app that goes onto a stick. */
   let hasTravelApp = $state(false);
-  let addTravelApp = $state(true);
 
   onMount(async () => {
     if (stick) hasTravelApp = (await api.travelApp(path).catch(() => null)) !== null;
@@ -77,8 +76,6 @@
         cipher,
         ...(keyFile ? { public_key: publicKey.trim() } : { password }),
       });
-      // The drive is fine without it, and the list of sticks offers it again.
-      if (hasTravelApp && addTravelApp) await api.putTravelApp(path).catch(() => {});
     } catch (thrown) {
       error = problem(thrown).text;
     }
@@ -116,6 +113,9 @@
       A folder called "{kind === 'drive' ? 'Huter Drive' : 'Huter Backup'}" is added to {path}. Nothing on it is erased or
       changed, and files outside that folder stay unencrypted.
     </p>
+    {#if stick && kind === 'drive'}
+      <p>Once the drive is made, Hüter offers to move the files already on the stick into it.</p>
+    {/if}
     {#if kind === 'backup'}
       <p>Nothing is copied yet. Next you pick the folders to back up.</p>
     {/if}
@@ -123,10 +123,10 @@
       <p>Files over {size(largestFile)} don't fit on this stick because of how it's formatted.</p>
     {/if}
     {#if hasTravelApp}
-      <label>
-        <input type="checkbox" bind:checked={addTravelApp} disabled={busy} />
-        Also add "Open Huter Drive", a small app that opens it on PCs without Hüter
-      </label>
+      <p>
+        "Open Huter Drive", a small app, goes next to it. With it and your password, the drive opens on other {thisSystem()}
+        PCs that don't have Hüter.
+      </p>
     {/if}
     {#if error}<Note status="attention">{error}</Note>{/if}
     <div class="buttons">
@@ -148,20 +148,6 @@
   p {
     color: var(--hu-text-2);
     overflow-wrap: anywhere;
-  }
-
-  label {
-    display: flex;
-    align-items: center;
-    gap: var(--hu-space-2);
-    min-height: 24px;
-  }
-
-  input {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    accent-color: var(--hu-accent);
   }
 
   .buttons {

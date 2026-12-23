@@ -617,7 +617,7 @@ impl Vault {
                 Err(err) if !self.is_there() => return Err(err),
                 Err(err) => report.skipped.push((local, err.to_string())),
             }
-            if report.added % SAVE_EVERY == 0 {
+            if report.added.is_multiple_of(SAVE_EVERY) {
                 self.delete_checked(&mut waiting, &mut report)?;
             }
             if !go_on {

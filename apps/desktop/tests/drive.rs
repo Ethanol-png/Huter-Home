@@ -98,3 +98,20 @@ fn the_travelling_app_is_only_offered_when_there_is_one() {
     assert_eq!(call(&app, "drive_put_travel_app", body).unwrap_err()["code"], "no-travel-app");
     assert_eq!(std::fs::read_dir(stick.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn a_drive_that_is_gone_is_locked_at_once() {
+    let (app, _data) = app();
+    let stick = tempfile::tempdir().unwrap();
+    call(&app, "drive_create", new_drive(stick.path(), "password")).unwrap();
+    // A folder on this PC, so there is nothing to move in from beside it.
+    std::fs::write(stick.path().join("loose.txt"), "x").unwrap();
+    assert_eq!(call(&app, "drive_loose", json!({})).unwrap(), json!([]));
+
+    // Windows doesn't let go of a folder with an open file in it.
+    if std::fs::rename(stick.path().join("Huter Drive"), stick.path().join("gone")).is_ok() {
+        let gone = call(&app, "drive_check", json!({})).unwrap_err();
+        assert_eq!(gone["code"], "locked");
+        assert_eq!(call(&app, "drive_current", json!({})).unwrap(), Value::Null);
+    }
+}

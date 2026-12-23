@@ -32,7 +32,7 @@ use crate::{
     folders::IDENTIFIER,
 };
 
-use super::drive::{LOCK_AFTER, NewDrive, Unlock, dialog, lock, now};
+use super::drive::{LOCK_AFTER, NewDrive, Unlock, dialog, lock, now, off_the_drive};
 
 /// Where this PC keeps its note about backups: folders, place and last date.
 pub fn record_file() -> Option<PathBuf> {
@@ -409,6 +409,7 @@ pub async fn backup_restore<R: Runtime>(
     let Some(picked) = picked else { return Ok(None) };
     work(move || {
         with_open(&app, |open, backups| {
+            off_the_drive(open.backup.vault().folder(), picked.path())?;
             let mut progress = report(backups, &progress);
             Ok(Some(open.backup.restore(made, path.as_ref(), picked.path(), &mut progress)?))
         })

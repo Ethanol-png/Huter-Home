@@ -11,13 +11,16 @@ pub struct Place {
     pub folder: PathBuf,
     /// Its name and encryption type.
     pub info: Info,
+    /// The top of the USB stick it is on, if it is on one.
+    pub stick: Option<PathBuf>,
 }
 
 /// The vault in `folder`, or in the `Huter Drive` folder inside it.
 pub fn at(folder: &Path) -> Option<Place> {
-    [folder.join(VAULT_FOLDER), folder.to_path_buf()]
-        .into_iter()
-        .find_map(|folder| Vault::inspect(&folder).ok().map(|info| Place { folder, info }))
+    [folder.join(VAULT_FOLDER), folder.to_path_buf()].into_iter().find_map(|folder| {
+        let info = Vault::inspect(&folder).ok()?;
+        Some(Place { stick: drives::stick_of(&folder), folder, info })
+    })
 }
 
 /// The vault next to this program first, then those on other USB drives.

@@ -8,7 +8,7 @@ use std::{
 use serde::Serialize;
 use sysinfo::Disks;
 
-use crate::{Info, VAULT_FOLDER, Vault};
+use crate::{Info, VAULT_FOLDER, Vault, local, loose};
 
 /// A drive a vault can go on.
 #[derive(Debug, Clone, Serialize)]
@@ -29,6 +29,8 @@ pub struct PluggedIn {
     pub read_only: bool,
     /// The Huter Drive on it, if there is one.
     pub vault: Option<Info>,
+    /// The names of what lies beside that drive, unencrypted.
+    pub loose: Vec<String>,
 }
 
 /// Lists removable drives. Only reads; never changes anything on them.
@@ -39,18 +41,43 @@ pub fn plugged_in() -> Vec<PluggedIn> {
         .map(|disk| {
             let path = disk.mount_point().to_path_buf();
             let file_system = disk.file_system().to_string_lossy().to_lowercase();
+            let vault = Vault::inspect(&path.join(VAULT_FOLDER)).ok();
             PluggedIn {
+                loose: vault.as_ref().map(|_| loose::names(&path)).unwrap_or_default(),
                 label: disk.name().to_string_lossy().into_owned(),
                 largest_file: largest_file(&file_system),
                 total: disk.total_space(),
                 free: disk.available_space(),
                 read_only: disk.is_read_only(),
-                vault: Vault::inspect(&path.join(VAULT_FOLDER)).ok(),
+                vault,
                 file_system,
                 path,
             }
         })
         .collect()
+}
+
+/// The removable drive `path` is on, as its top folder. `path` must exist.
+pub fn removable_drive_of(path: &Path) -> Option<PathBuf> {
+    let real = fs::canonicalize(path).ok()?;
+    plugged_in()
+        .into_iter()
+        .filter(|drive| fs::canonicalize(&drive.path).is_ok_and(|top| real.starts_with(top)))
+        .map(|drive| drive.path)
+        .max_by_key(|top| top.as_os_str().len())
+}
+
+/// Whether something saved in `into` would lie unencrypted on the drive that
+/// holds `vault`: inside the vault's own folder, or anywhere on its stick.
+/// `stick` is the stick's top folder, if the caller knows it already.
+pub fn lands_on_the_drive(vault: &Path, stick: Option<&Path>, into: &Path) -> bool {
+    // A folder that can't be looked at is treated as the drive's.
+    let within = |folder: &Path| local::is_within(into, folder).unwrap_or(true);
+    within(vault)
+        || stick
+            .map(Path::to_path_buf)
+            .or_else(|| removable_drive_of(vault))
+            .is_some_and(|s| within(&s))
 }
 
 /// The USB stick a vault is on: the folder above it, if that is the top of a
@@ -72,6 +99,22 @@ fn largest_file(file_system: &str) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copy_lands_on_the_drive_only_inside_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let stick = dir.path().join("stick");
+        let vault = stick.join(VAULT_FOLDER);
+        let pc = dir.path().join("pc");
+        for folder in [&vault.join("files"), &stick.join("Photos"), &pc] {
+            fs::create_dir_all(folder).unwrap();
+        }
+        assert!(lands_on_the_drive(&vault, Some(&stick), &vault.join("files")));
+        assert!(lands_on_the_drive(&vault, Some(&stick), &stick.join("Photos")));
+        assert!(lands_on_the_drive(&vault, Some(&stick), &stick));
+        assert!(lands_on_the_drive(&vault, Some(&stick), &dir.path().join("not there")));
+        assert!(!lands_on_the_drive(&vault, Some(&stick), &pc));
+    }
 
     #[test]
     fn listing_drives_works_and_fat_has_its_limit() {
