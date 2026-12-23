@@ -153,7 +153,8 @@ Each one is added to this table with its reason before it ships.
 | This PC's own DNS server | The addresses an app is connected to | Their names | When the places of an app are opened |
 | `www.cloudflare.com` | Nothing but the request | The home's public address | "Yes, ask both" |
 | `internetdb.shodan.io` | The home's public address | Open doors a public scanner has seen | "Yes, ask both" |
-| `locate.measurementlab.net`, and the test server it names | The test data. M-Lab publishes the result with the public address | The speed test | "Test the speed", after agreeing to that once |
+| `www.cisa.gov` | Nothing but the request. The list of flaws is compared on this PC | Known flaws of devices at home | "Check for known flaws", at most once a day |
+| `locate.measurementlab.net`, and the test server it names | The test data. M-Lab publishes the result with the public address | The speed test | "Test the speed", after agreeing to that once. Also daily or weekly while the app is open, if the person switches that on |
 | `api.pwnedpasswords.com` | The first 5 of the 40 characters of the password's SHA-1 hash | To see whether a password is in a known leak | When the person clicks "Check for leaks" |
 | Microsoft's app list, by way of Windows' package manager (winget) | A request for the list. The comparison with the installed apps happens on the PC | To find newer versions of apps | When the checkup runs or the App updates screen opens, at most every 30 minutes |
 | The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update" |

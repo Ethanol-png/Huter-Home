@@ -85,6 +85,8 @@ commands! {
     network::network_test_speed,
     network::network_stop_speed,
     network::network_set_plan,
+    network::network_set_schedule,
+    network::network_flaws,
     network::network_forget_speeds,
     network::network_protection,
     network::network_countries,

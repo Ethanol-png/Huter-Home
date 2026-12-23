@@ -11,6 +11,7 @@ pub mod country;
 pub mod devices;
 pub mod dns;
 pub mod doors;
+pub mod flaws;
 pub mod home;
 pub mod internet;
 mod mac;

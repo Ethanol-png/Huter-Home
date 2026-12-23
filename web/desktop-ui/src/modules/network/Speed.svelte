@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { Button } from '@huter/design-system';
 
+  import type { Every } from '../../lib/bindings/network/Every';
   import type { Outage } from '../../lib/bindings/network/Outage';
   import type { Progress } from '../../lib/bindings/network/Progress';
   import Card from '../drive/Card.svelte';
@@ -165,6 +166,20 @@
       <Field label="Upload in your plan (Mbps)" bind:value={planUp} inputmode="decimal" />
       <Button type="submit">Save my plan</Button>
     </form>
+    {#if speeds.agreed}
+      <label class="every">
+        Test by itself while Hüter is open
+        <select
+          value={speeds.every ?? ''}
+          onchange={(event) => run(() => api.setSchedule((event.currentTarget.value || null) as Every | null))}
+        >
+          <option value="">Never</option>
+          <option value="day">Once a day</option>
+          <option value="week">Once a week</option>
+        </select>
+      </label>
+      <p class="small">Each of these tests uses data and is published by M-Lab, like one you start. Leave it off on a connection with a limit.</p>
+    {/if}
     {#if speeds.speeds.length || speeds.agreed}
       <div>
         <Button kind="quiet" onclick={() => run(() => api.forgetSpeeds())}>Delete these results and take back my yes to M-Lab</Button>
@@ -266,6 +281,22 @@
   summary {
     padding: 6px 0;
     cursor: pointer;
+  }
+
+  .every {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hu-space-3);
+  }
+
+  select {
+    padding: 8px 12px;
+    border: 1.5px solid var(--hu-border-strong);
+    border-radius: var(--hu-radius-control);
+    background: transparent;
+    color: var(--hu-text);
+    font: inherit;
   }
 
   form {

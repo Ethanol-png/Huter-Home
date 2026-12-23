@@ -28,6 +28,15 @@ pub struct Plan {
     pub upload_mbps: f64,
 }
 
+/// How often to test without being asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS), ts(export, export_to = "network/"))]
+pub enum Every {
+    Day,
+    Week,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "bindings", derive(ts_rs::TS), ts(export, export_to = "network/"))]
 pub struct Speed {
@@ -54,6 +63,7 @@ pub struct Results {
     #[serde(with = "time::serde::rfc3339::option")]
     agreed_at: Option<OffsetDateTime>,
     plan: Option<Plan>,
+    every: Option<Every>,
     speeds: Vec<Speed>,
 }
 
@@ -88,6 +98,27 @@ impl Results {
 
     pub fn take_back(&mut self) {
         self.agreed_at = None;
+        self.every = None;
+    }
+
+    pub fn every(&self) -> Option<Every> {
+        self.every
+    }
+
+    /// Scheduled tests are off until the person, who has said yes to M-Lab,
+    /// switches them on.
+    pub fn set_every(&mut self, every: Option<Every>) {
+        self.every = every.filter(|_| self.agreed_at.is_some());
+    }
+
+    /// The person's yes, if a scheduled test should run now.
+    pub fn due(&self, now: OffsetDateTime) -> Option<Agreed> {
+        let wait = match self.every? {
+            Every::Day => Duration::DAY,
+            Every::Week => Duration::WEEK,
+        };
+        let waited = self.speeds.last().is_none_or(|last| now - last.at >= wait);
+        (waited && !self.enough_for_today(now)).then(|| self.agreed()).flatten()
     }
 
     pub fn plan(&self) -> Option<Plan> {
@@ -182,5 +213,25 @@ mod tests {
             let plan = Plan { download_mbps: bad, upload_mbps: 1.0 };
             assert!(Results::default().set_plan(Some(plan)).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn scheduled_tests_need_a_yes_and_wait_their_turn() {
+        let now = OffsetDateTime::UNIX_EPOCH + Duration::days(100);
+        let mut results = Results::default();
+        results.set_every(Some(Every::Day));
+        assert_eq!((results.every(), results.due(now)), (None, None));
+        results.agree(now);
+        assert_eq!(results.due(now), None, "off until switched on");
+        results.set_every(Some(Every::Day));
+        assert!(results.due(now).is_some());
+        results.add(measured(), now);
+        assert_eq!(results.due(now + Duration::hours(23)), None);
+        assert!(results.due(now + Duration::DAY).is_some());
+        results.set_every(Some(Every::Week));
+        assert_eq!(results.due(now + Duration::DAY), None);
+        assert!(results.due(now + Duration::WEEK).is_some());
+        results.take_back();
+        assert_eq!((results.every(), results.due(now + Duration::WEEK)), (None, None));
     }
 }

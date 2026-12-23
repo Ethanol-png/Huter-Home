@@ -68,3 +68,5 @@ jobs:
         with:
           persist-credentials: false
       - run: cargo run -p hu-netscan --example look_around --locked
+      - name: Read the real list of known flaws
+        run: cargo test -p hu-netscan --locked the_real_list_can_be_read -- --ignored

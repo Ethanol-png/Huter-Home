@@ -58,6 +58,7 @@ export function sampleNetwork(): NetworkApi {
   let speeds: Speeds = {
     agreed: agreedAlready,
     plan: { download_mbps: 100, upload_mbps: 40 },
+    every: null,
     speeds: empty
       ? []
       : [96, 94, 95, 61, 58, 93, 95].map((mbps, i) => ({
@@ -174,7 +175,20 @@ export function sampleNetwork(): NetworkApi {
       stop = true;
     },
     setPlan: (plan) => later((speeds = { ...speeds, plan })),
-    forgetSpeeds: () => later((speeds = { ...speeds, agreed: false, speeds: [] })),
+    forgetSpeeds: () => later((speeds = { ...speeds, agreed: false, every: null, speeds: [] })),
+    setSchedule: (every) => later((speeds = { ...speeds, every })),
+    flaws: () =>
+      later({
+        released: '2026-01-05',
+        devices: [
+          {
+            mac: devices[0]?.mac ?? '',
+            same_model: false,
+            total: 1,
+            flaws: [{ cve: 'CVE-2000-0000', product: 'Sample Router', name: 'Sample Router command injection', added: '2025-06-01', ransomware: false }],
+          },
+        ],
+      }),
     protection: () => later(protection),
     countries: async () => ['AP', 'DE', 'EU', 'FR', 'NL', 'US'],
     block: (target) => {

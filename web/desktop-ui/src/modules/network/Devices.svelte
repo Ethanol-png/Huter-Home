@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { Button, Pill } from '@huter/design-system';
 
+  import type { Notes } from '../../lib/bindings/network/Notes';
   import type { Device } from '../../lib/bindings/network/Device';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
@@ -23,6 +24,24 @@
   let error = $state('');
   let picked = $state<string>();
   let name = $state('');
+  let notes = $state.raw<Notes>();
+  let checking = $state(false);
+
+  async function checkFlaws() {
+    checking = true;
+    error = '';
+    try {
+      notes = await api.flaws();
+    } catch (thrown) {
+      error = sentence(thrown);
+    }
+    checking = false;
+  }
+
+  const named = (mac: string) => {
+    const found = home?.devices.find((d) => d.mac === mac);
+    return found ? nameOf(found) : mac;
+  };
 
   const device = $derived(home?.devices.find((d) => d.mac === picked));
 
@@ -82,6 +101,42 @@
   </p>
 </Card>
 
+<Card title="Known flaws">
+  <p>
+    Compare your devices with the US cyber security agency's free list of flaws that attackers have used. Hüter downloads the list and
+    compares it here, so nothing about your devices is sent.
+  </p>
+  <div><Button disabled={checking} onclick={checkFlaws}>{checking ? 'Checking…' : 'Check for known flaws'}</Button></div>
+  {#if notes}
+    {#if notes.devices.length}
+      <p role="status">
+        Flaws are listed for {notes.devices.length === 1 ? 'one of your devices' : `${notes.devices.length} of your devices`}. This doesn't mean
+        a device is open to them: Hüter can't see which software it runs. Open the maker's app or the device's settings page and install the
+        newest update. A device that gets no updates any more is worth replacing.
+      </p>
+      <ul class="flaws">
+        {#each notes.devices as found (found.mac)}
+          <li>
+            <strong>{named(found.mac)}</strong>:
+            {found.total} known {found.total === 1 ? 'flaw' : 'flaws'} for this {found.same_model ? 'model' : "maker's products"}.
+            <ul>
+              {#each found.flaws as flaw (flaw.cve)}
+                <li>{flaw.name} ({flaw.cve}, listed {flaw.added}){flaw.ransomware ? '. Used by ransomware.' : ''}</li>
+              {/each}
+            </ul>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p role="status">
+        Nothing on the list matches the makers and models Hüter could recognise. That doesn't prove your devices are safe, so keep them up to
+        date.
+      </p>
+    {/if}
+    <p class="small">List from {notes.released}.</p>
+  {/if}
+</Card>
+
 {#if device}
   <div id="network-device">
     <Card title={nameOf(device)}>
@@ -126,6 +181,12 @@
 <style>
   p {
     color: var(--hu-text-2);
+  }
+
+  .flaws {
+    display: grid;
+    gap: var(--hu-space-3);
+    overflow-wrap: anywhere;
   }
 
   .small {

@@ -68,7 +68,7 @@ Hüter uses a skinned version of the publicly available [OpenWrt](https://openwr
 | Protect | Security checkup, safety score by area, one-click fixes with undo, Microsoft Defender's extra protections, ransomware shield, browser extension against phishing and scams, a privacy screen with app permissions, a photo cleaner and opt-out guides | | |
 | Clean & speed up | Deep Clean that also fixes what the checks find, junk and browser cleanup, big files, duplicates, disk map, app removal with leftovers, app updates, start-up items, speed test, drive and battery health, list of program folders nothing seems to use | | Driver updates through Windows |
 | Passwords & accounts | Leak check, strength meter, two-step sign-in guide, finder for files with secrets in them | | |
-| Network | Devices at home, network map, new-device alerts, Wi-Fi and DNS checks, safe DNS, open ports, speed test, app firewall, travel mode | | |
+| Network | Devices at home, network map, new-device alerts, Wi-Fi and DNS checks, safe DNS, open ports, speed test, app firewall, travel mode, scheduled speed tests, known flaws of devices | | |
 | Router | OpenWrt with a Hüter skin, safe flashing, guest and smart-device networks, filtering, criminal-network blocking, home VPN, undo, open ports on other routers | | |
 | Family | Pause any device, bedtime schedules, safe search, all through the router | | Categories of sites by family member |
 | Drive & backups | Encrypted USB drives, four encryption types, an opener for other PCs, encrypted backups, file shredder | | Security key unlock, drive letter |
