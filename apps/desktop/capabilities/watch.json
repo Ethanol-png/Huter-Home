@@ -8,6 +8,7 @@
   "permissions": [
     "allow-watch-view",
     "allow-watch-switch",
+    "allow-watch-start-with-windows",
     "allow-watch-mute",
     "allow-watch-forget"
   ]

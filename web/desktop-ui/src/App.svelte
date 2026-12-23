@@ -4,6 +4,7 @@
   import { dashboard } from './lib/dashboard.svelte';
   import { modules } from './lib/modules';
   import { href, route } from './lib/route.svelte';
+  import { onScanAsked } from './lib/scan/api';
   import { scan } from './modules/scan/store.svelte';
   import Helper from './screens/Helper.svelte';
   import Module from './screens/Module.svelte';
@@ -31,8 +32,13 @@
   onMount(dashboard.refresh);
 
   // Opened from the right-click menu: go to the scan it asked for.
-  onMount(async () => {
-    if (await scan.startAsked()) location.hash = href('scan');
+  onMount(() => {
+    const go = async () => {
+      if (await scan.startAsked()) location.hash = href('scan');
+    };
+    void go();
+    // Asked for again while Hüter is open.
+    return onScanAsked(() => void go());
   });
 
   // After a move to another screen, start at its top and let screen readers

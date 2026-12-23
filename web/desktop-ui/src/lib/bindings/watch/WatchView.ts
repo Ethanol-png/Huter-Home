@@ -7,6 +7,10 @@ export type WatchView = {
  */
 on: boolean, 
 /**
+ * Whether Windows starts Hüter at sign-in. `None` if that can't be read.
+ */
+start_with_windows: boolean | null, 
+/**
  * Newest first.
  */
 events: Array<EventView>, 

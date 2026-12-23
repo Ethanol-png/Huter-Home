@@ -170,6 +170,7 @@ commands! {
     updates::updates_list,
     watch::watch_view,
     watch::watch_switch,
+    watch::watch_start_with_windows,
     watch::watch_mute,
     watch::watch_forget,
 }

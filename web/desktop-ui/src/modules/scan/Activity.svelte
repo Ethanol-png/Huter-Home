@@ -87,6 +87,23 @@
     </div>
   </section>
 
+  {#if view.start_with_windows !== null}
+    <section>
+      <h2>Start with Windows</h2>
+      <p>
+        {#if view.start_with_windows}
+          Hüter starts when you sign in and waits by the clock. Closing the window keeps it watching. To close it
+          altogether, right-click its icon there and choose Quit.
+        {:else}
+          Off. Hüter only runs, and only watches, while you have it open.
+        {/if}
+      </p>
+      <Button onclick={() => act((api) => api.startWithWindows(!view?.start_with_windows))} disabled={busy}>
+        {view.start_with_windows ? "Don't start with Windows" : 'Start Hüter with Windows'}
+      </Button>
+    </section>
+  {/if}
+
   <ul class="events" aria-label="What happened">
     {#each view.events as event (event.at + event.about)}
       {const go = $derived(inside[event.kind])}
