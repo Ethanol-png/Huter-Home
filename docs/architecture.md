@@ -106,7 +106,8 @@ right-click menu, goes to the copy that is already running.
 `hu-scan-worker`, a separate process that gave up its rights before it read anything.
 The worker matches YARA rules and answers with their names. It never learns a file's
 name. If a file makes it crash or hang, that file is reported as not checked and a new
-worker takes over.
+worker takes over. On Windows the installer also gives the worker's program no network, with
+one Windows Firewall rule that the uninstaller removes.
 
 Files the person picks go to `hu-quarantine`, which stores them encrypted and can put
 them back. Both run as the signed-in user.

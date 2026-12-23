@@ -6,8 +6,9 @@
 //! | Linux | Open any file or connection (Landlock, where the kernel has it). Write files, or start programs. |
 //! | macOS | Put anything into files. |
 //!
-//! On Windows a worker that a file has taken over could still read files and
-//! use the network.
+//! On Windows a worker that a file has taken over could still read files. The
+//! installer tells Windows Firewall to give it no network, so it has no way of
+//! its own to send them anywhere.
 
 use std::io;
 
