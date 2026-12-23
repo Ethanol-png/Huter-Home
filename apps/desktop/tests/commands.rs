@@ -198,3 +198,13 @@ fn the_fix_commands_can_be_called() {
         }
     }
 }
+
+/// The report can be made anywhere, and nothing is saved before it was made.
+#[test]
+fn the_support_report_is_shown_before_it_can_be_saved() {
+    let error = call("main", "support_report_save", json!({})).unwrap_err();
+    assert!(error.as_str().unwrap().contains("first"), "{error}");
+    let report = call("main", "support_report", json!({})).unwrap();
+    assert!(report.as_str().unwrap().starts_with("Hüter Home support report"), "{report}");
+    assert!(call("other", "support_report", json!({})).is_err());
+}

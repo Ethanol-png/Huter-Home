@@ -23,6 +23,7 @@ pub mod shred;
 pub mod speed;
 pub mod startup;
 pub mod this_pc;
+pub mod trust;
 pub mod undo;
 pub mod updates;
 pub mod watch;

@@ -11,3 +11,13 @@ test('the Trust page shows what may be contacted, the limits and the cryptograph
   await expect(page.getByRole('region', { name: 'Cryptography' })).toContainText('XChaCha20-Poly1305');
   await expect(page.getByRole('main')).not.toContainText('](');
 });
+
+test('the support report is shown in full before it can be saved', async ({ page }) => {
+  await page.goto('/#/settings/report');
+  const save = page.getByRole('button', { name: 'Save it to a file' });
+  await expect(save).toHaveCount(0);
+  await page.getByRole('button', { name: 'Write the report' }).click();
+  await expect(page.getByRole('main')).toContainText('checkup.firewall: good');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('can’t save');
+});

@@ -441,7 +441,7 @@ fn worker() -> Result<PathBuf, String> {
     WorkerSetup::beside_this_program().map_err(|error| format!("The scanner is missing: {error}."))
 }
 
-fn shipped() -> Result<Bundle, String> {
+pub(super) fn shipped() -> Result<Bundle, String> {
     threat_data()
         .map_err(|error| error.to_string())
         .and_then(|folder| Bundle::open_shipped(&folder).map_err(|error| error.to_string()))

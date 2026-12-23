@@ -150,6 +150,17 @@ every command; `build.rs` makes a permission for each, and a file in
 In a plain browser the screens show made-up results, and the title bar says
 "Sample data". The app never loads those.
 
+## Settings
+
+The Trust part reads this file, the threat model and the list of cryptography as they
+were when the app was built, so the screen and the documents can't differ.
+
+The support report is built from a list of what may be in it: versions, the kind of
+processor, whether the service answers and watching is on, and each finding's id and
+status. No other text goes in. The person reads it all first and saves it where they
+like; Hüter sends it nowhere. Writing it runs the same checks as the overview, so it
+makes the same calls.
+
 ## Network calls
 
 Each one is added to this table with its reason before it ships.

@@ -312,6 +312,11 @@ pub async fn watch_forget(watch: State<'_, Watch>) -> Result<WatchView, String> 
     .await
 }
 
+/// Whether the person left watching on. `None` if that can't be told.
+pub(super) fn switched_on() -> Option<bool> {
+    Files::of_this_pc()?.off.try_exists().ok().map(|off| !off)
+}
+
 fn files() -> Result<Files, String> {
     Files::of_this_pc().ok_or_else(|| folders::ONLY_ON_WINDOWS.to_owned())
 }
