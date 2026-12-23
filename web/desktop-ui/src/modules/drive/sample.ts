@@ -27,8 +27,8 @@ const QR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect 
 export const fail = (code: string, text: string) => Promise.reject({ code, text });
 
 export const SAMPLE_STICKS: PluggedIn[] = [
-  { path: 'E:\\', label: 'STICK', file_system: 'exFAT', total: 64_000_000_000, free: 57_300_000_000, largest_file: null, read_only: false, vault: info },
-  { path: 'F:\\', label: 'HOLIDAY', file_system: 'FAT32', total: 16_000_000_000, free: 11_800_000_000, largest_file: 4_294_967_295, read_only: false, vault: null },
+  { path: 'E:\\', label: 'STICK', file_system: 'exFAT', total: 64_000_000_000, free: 57_300_000_000, largest_file: null, read_only: false, vault: info, loose: [] },
+  { path: 'F:\\', label: 'HOLIDAY', file_system: 'FAT32', total: 16_000_000_000, free: 11_800_000_000, largest_file: 4_294_967_295, read_only: false, vault: null, loose: [] },
 ];
 
 export function sampleDrive(): DriveApi {
@@ -39,7 +39,8 @@ export function sampleDrive(): DriveApi {
     { path: 'Passport scans/Sam.jpg', folder: false, size: 2_980_000, modified: MADE - DAY },
     { path: 'Tax 2025.zip', folder: false, size: 48_600_000, modified: MADE - 3 * DAY },
   ];
-  const sticks = SAMPLE_STICKS;
+  let loose = new URLSearchParams(location.search).has('loose') ? ['Holiday photos', 'notes.txt'] : [];
+  const sticks = () => SAMPLE_STICKS.map((stick) => (stick.path === 'E:\\' ? { ...stick, loose } : stick));
   let open: OpenDrive | null = null;
   const swapped = new URLSearchParams(location.search).has('swapped-app');
   const travelApps = new Map<string, TravelApp>([['E:\\', swapped ? 'different' : 'none']]);
@@ -54,10 +55,17 @@ export function sampleDrive(): DriveApi {
   });
 
   return {
-    list: async () => (none ? [] : sticks),
+    list: async () => (none ? [] : sticks()),
     travelApp: async (folder) => travelApps.get(folder) ?? 'none',
     putTravelApp: async (folder) => {
       travelApps.set(folder, 'same');
+    },
+    loose: async () => (open?.folder === 'E:\\' ? loose : []),
+    moveIn: async () => {
+      const moved = loose.length;
+      open?.entries.push(...loose.map((path) => ({ path, folder: !path.includes('.'), size: 24_000, modified: MADE })));
+      loose = [];
+      return { added: moved, bytes: 24_000 * moved, originals_deleted: moved, skipped: [] };
     },
     pickFolder: async () => ({ path: 'C:\\Users\\Sample\\Documents', vault: null }),
     strength: async (password) => {

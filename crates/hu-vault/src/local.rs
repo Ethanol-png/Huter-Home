@@ -19,6 +19,11 @@ pub fn to_vault(local: &Path) -> Option<VaultPath> {
     VaultPath::new(&parts?.join("/")).ok()
 }
 
+/// Whether `path` is `folder` or somewhere inside it. Both must exist.
+pub fn is_within(path: &Path, folder: &Path) -> io::Result<bool> {
+    Ok(fs::canonicalize(path)?.starts_with(fs::canonicalize(folder)?))
+}
+
 /// Folders that Windows and macOS put on every drive.
 const SYSTEM_FOLDERS: [&str; 5] =
     ["System Volume Information", "$RECYCLE.BIN", ".Trashes", ".Spotlight-V100", ".fseventsd"];

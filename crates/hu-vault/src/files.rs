@@ -14,8 +14,22 @@ pub(crate) fn replace(target: &Path, bytes: &[u8]) -> io::Result<()> {
     file.write_all(bytes)?;
     file.sync_all()?;
     drop(file);
-    fs::rename(&side, target)?;
-    sync_parent(target);
+    rename(&side, target)
+}
+
+/// Gives a finished file its name, so that it is there under that name even if
+/// the stick is pulled out right after.
+pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    fs::rename(from, to)?;
+    // On FAT32, Linux writes the new name down as an empty file, and fills in
+    // where its content is only when the file itself is written out again.
+    match File::options().write(true).open(to) {
+        Ok(file) => file.sync_all()?,
+        // On Windows a virus scanner may be holding a new file for a moment.
+        Err(_) if cfg!(windows) => {}
+        Err(err) => return Err(err),
+    }
+    sync_parent(to);
     Ok(())
 }
 

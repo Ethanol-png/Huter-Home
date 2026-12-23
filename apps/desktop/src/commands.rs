@@ -47,6 +47,8 @@ commands! {
     drive::drive_list,
     drive::drive_travel_app,
     drive::drive_put_travel_app,
+    drive::drive_loose,
+    drive::drive_move_in,
     drive::drive_pick_folder,
     drive::drive_password_strength,
     drive::drive_setup_start,

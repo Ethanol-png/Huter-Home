@@ -177,6 +177,62 @@ fn an_unplugged_stick_locks_the_drive() {
     }
 }
 
+/// The window for a drive that sits on a stick.
+fn window_on_a_stick(stick: &Path, answer: &Path) -> Window {
+    let mut place = places::at(stick).unwrap();
+    place.stick = Some(stick.to_path_buf());
+    let answers = Box::new(Answers(answer.to_path_buf()));
+    let mut window = Harness::builder()
+        .with_size([620.0, 640.0])
+        .build_eframe(|setup| UnlockApp::with_dialogs(&setup.egui_ctx, vec![place], answers));
+    settle(&mut window);
+    window
+}
+
+#[test]
+fn files_beside_the_drive_move_in_after_a_second_click() {
+    let (stick, _) = stick(NewMethod::Password { password: PASSWORD });
+    fs::write(stick.path().join("notes.txt"), "not yet secret").unwrap();
+    let mut window = window_on_a_stick(stick.path(), stick.path());
+    fill(&mut window, "Password", PASSWORD);
+    click(&mut window, "Open the drive");
+
+    click(&mut window, "Move into the drive…");
+    click(&mut window, "Not now");
+    assert!(stick.path().join("notes.txt").exists());
+
+    click(&mut window, "Move into the drive…");
+    click(&mut window, "Move into the drive");
+    window.get_by_label("1 file moved into the encrypted drive.");
+    window.get_by_label("notes.txt");
+    assert!(!stick.path().join("notes.txt").exists());
+    assert!(window.query_by_label("Move into the drive…").is_none());
+}
+
+#[test]
+fn a_copy_is_never_saved_onto_the_stick() {
+    let (stick, _) = stick(NewMethod::Password { password: PASSWORD });
+    let mut window = window_on_a_stick(stick.path(), stick.path());
+    fill(&mut window, "Password", PASSWORD);
+    click(&mut window, "Open the drive");
+
+    click(&mut window, "Copy out Letter.txt");
+    window
+        .get_by_label("Pick a folder on this PC. A copy saved on the drive wouldn't be encrypted.");
+    assert!(!stick.path().join("Letter.txt").exists());
+}
+
+#[test]
+fn a_stick_pulled_out_before_the_password_is_typed_is_noticed() {
+    let (stick, _) = stick(NewMethod::Password { password: PASSWORD });
+    let mut window = window(stick.path(), stick.path());
+    fill(&mut window, "Password", "half of it");
+
+    fs::remove_dir_all(stick.path().join(VAULT_FOLDER)).unwrap();
+    settle(&mut window);
+    window.get_by_label("The drive was unplugged, so it's locked.");
+}
+
 /// Saves pictures of the window to the folder named in `HU_PICTURES`.
 #[cfg(feature = "pictures")]
 #[test]

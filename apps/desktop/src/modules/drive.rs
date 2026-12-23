@@ -22,6 +22,7 @@ use hu_vault::{
         pq::{KeyPair, PublicKey},
     },
     drives::{self, PluggedIn},
+    loose,
     menu::{self, Choice},
     travel::{self, TravelApp},
     trust::{OsTrustStore, TrustStore},
@@ -112,18 +113,24 @@ impl OpenDrive {
     }
 }
 
-/// Uses the open drive and restarts its lock timer.
+/// Uses the open drive and restarts its lock timer. A drive that turns out to
+/// be gone is locked there and then.
 fn with_open<R: Runtime, T>(
     app: &AppHandle<R>,
     job: impl FnOnce(&mut Vault) -> Answer<T>,
 ) -> Answer<T> {
     let drives = app.state::<Drives>();
-    let mut open = lock(&drives.open);
-    let open = open
+    let mut slot = lock(&drives.open);
+    let open = slot
         .as_mut()
         .ok_or_else(|| Problem::new("locked", "The drive is locked. Open it again."))?;
     let result = job(&mut open.vault);
     open.last_used = Instant::now();
+    if !open.vault.folder().exists() {
+        *slot = None;
+        let _ = app.emit("drive-locked", ());
+        return Err(Problem::new("locked", "The drive was unplugged, so it's locked."));
+    }
     result
 }
 
@@ -140,7 +147,7 @@ fn keep_open<R: Runtime>(app: &AppHandle<R>, vault: Vault) -> OpenDrive {
 
 fn lock_when_idle<R: Runtime>(app: &AppHandle<R>) {
     loop {
-        std::thread::sleep(Duration::from_secs(5));
+        std::thread::sleep(Duration::from_secs(2));
         let drives = app.state::<Drives>();
         let mut open = lock(&drives.open);
         match open.as_ref() {
@@ -484,6 +491,54 @@ pub async fn drive_add<R: Runtime>(
     .await
 }
 
+/// The names of what lies unencrypted beside the open drive, if it is on a
+/// USB stick.
+#[tauri::command]
+pub async fn drive_loose<R: Runtime>(app: AppHandle<R>) -> Answer<Vec<String>> {
+    work(move || {
+        with_open(&app, |vault| {
+            let stick = drives::stick_of(vault.folder());
+            Ok(stick.map(|stick| loose::names(&stick)).unwrap_or_default())
+        })
+    })
+    .await
+}
+
+/// Moves what lies beside the drive on its stick into it. Each original is
+/// removed only after its encrypted copy was read back.
+#[tauri::command]
+pub async fn drive_move_in<R: Runtime>(
+    app: AppHandle<R>,
+    progress: Channel<u64>,
+) -> Answer<AddReport> {
+    work(move || {
+        with_open(&app, |vault| {
+            if drives::stick_of(vault.folder()).is_none() {
+                let text = "That works only for a drive on a USB stick.";
+                return Err(Problem::new("not-a-stick", text));
+            }
+            let mut shown = Instant::now();
+            Ok(vault.move_in(&mut |n| {
+                if shown.elapsed() > Duration::from_millis(100) {
+                    shown = Instant::now();
+                    let _ = progress.send(n);
+                }
+                true
+            })?)
+        })
+    })
+    .await
+}
+
+/// Stops a decrypted copy from landing on the drive it came from.
+pub(super) fn off_the_drive(vault: &Path, into: &Path) -> Answer<()> {
+    if drives::lands_on_the_drive(vault, None, into) {
+        let text = "Pick a folder on this PC. A copy saved on the drive wouldn't be encrypted.";
+        return Err(Problem::new("on-the-drive", text));
+    }
+    Ok(())
+}
+
 /// Decrypts a file or folder into a folder that the person picks. Returns the
 /// number of files.
 #[tauri::command]
@@ -494,8 +549,13 @@ pub async fn drive_copy_out<R: Runtime>(
 ) -> Answer<Option<usize>> {
     let picked = dialog(&window).set_title("Pick where to put it").pick_folder().await;
     let Some(picked) = picked else { return Ok(None) };
-    work(move || with_open(&app, |vault| Ok(Some(vault.copy_out(&path, picked.path())?.len()))))
-        .await
+    work(move || {
+        with_open(&app, |vault| {
+            off_the_drive(vault.folder(), picked.path())?;
+            Ok(Some(vault.copy_out(&path, picked.path())?.len()))
+        })
+    })
+    .await
 }
 
 /// Removes a file or folder from the open drive.

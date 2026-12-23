@@ -19,7 +19,7 @@ use std::{
 
 use eframe::egui::{self, RichText, Ui};
 use hu_vault::{
-    Entry, SecondFactor, Secret, Vault, VaultPath,
+    Entry, SecondFactor, Secret, Vault, VaultPath, drives, loose,
     trust::{OsTrustStore, TrustStore},
 };
 use places::Place;
@@ -109,6 +109,12 @@ pub struct UnlockApp {
     /// Whether this PC keeps the setup key, so that a 6-digit code will do.
     trusted: bool,
     vault: Option<Box<Vault>>,
+    /// The stick the chosen drive is on, if it is on one.
+    stick: Option<PathBuf>,
+    /// The names of what lies unencrypted beside it there.
+    beside: Vec<String>,
+    /// Whether moving that in was asked for and waits for a second click.
+    moving: bool,
     last_used: Instant,
     working: Option<(Receiver<Done>, &'static str)>,
     said: Option<Result<String, String>>,
@@ -134,6 +140,9 @@ impl UnlockApp {
             typed: Typed::default(),
             trusted: false,
             vault: None,
+            stick: None,
+            beside: Vec::new(),
+            moving: false,
             last_used: Instant::now(),
             working: None,
             said: None,
@@ -155,12 +164,15 @@ impl UnlockApp {
         self.said = None;
         self.trusted = place.info.method.needs_authenticator()
             && OsTrustStore.load(place.info.drive_id).is_ok_and(|record| record.is_some());
+        self.stick = place.stick.clone();
         self.step = Step::Unlock(place);
     }
 
     fn lock(&mut self, why: &str) {
         self.vault = None;
         self.typed = Typed::default();
+        self.beside.clear();
+        self.moving = false;
         self.step = Step::Pick;
         self.places = places::nearby();
         self.said = Some(Ok(why.to_owned()));
@@ -253,11 +265,13 @@ impl UnlockApp {
                 self.typed = Typed::default();
                 self.step = Step::Open { folder, entries: vault.list() };
                 self.vault = Some(vault);
+                self.look_beside();
             }
             Done::Worked(vault, result) => {
                 self.said = Some(result);
                 self.step = Step::Open { folder, entries: vault.list() };
                 self.vault = Some(vault);
+                self.look_beside();
             }
             Done::Refused { code, text, mut typed } => {
                 typed.code.zeroize();
@@ -273,11 +287,20 @@ impl UnlockApp {
         }
     }
 
+    fn look_beside(&mut self) {
+        self.beside = self.stick.as_deref().map(loose::names).unwrap_or_default();
+    }
+
     fn lock_if_idle_or_gone(&mut self) {
-        let Some(vault) = &self.vault else { return };
-        if !vault.folder().exists() {
+        // What was typed for a stick that is gone isn't kept either.
+        let folder = match (&self.vault, &self.step) {
+            (Some(vault), _) => vault.folder(),
+            (None, Step::Unlock(place)) if self.working.is_none() => &place.folder,
+            _ => return,
+        };
+        if !folder.exists() {
             self.lock("The drive was unplugged, so it's locked.");
-        } else if self.last_used.elapsed() >= LOCK_AFTER {
+        } else if self.vault.is_some() && self.last_used.elapsed() >= LOCK_AFTER {
             self.lock("The drive locked itself because it wasn't used for 10 minutes.");
         }
     }
@@ -417,6 +440,9 @@ impl UnlockApp {
                 }
             });
             self.say(ui);
+            if !self.beside.is_empty() && !read_only {
+                self.offer_to_move(ui, busy);
+            }
             ui.separator();
             ui.horizontal_wrapped(|ui| {
                 if folder.is_empty() {
@@ -464,6 +490,52 @@ impl UnlockApp {
         }
     }
 
+    /// Says what lies unencrypted on the stick, and moves it in after a
+    /// second click.
+    fn offer_to_move(&mut self, ui: &mut Ui, busy: bool) {
+        ui.separator();
+        ui.colored_label(
+            look::DANGER_TEXT,
+            format!(
+                "Not everything on this stick is encrypted: {}. Anyone who has the stick can read it.",
+                named(&self.beside)
+            ),
+        );
+        if !self.moving {
+            if ui.add_enabled(!busy, egui::Button::new("Move into the drive…")).clicked() {
+                self.moving = true;
+            }
+            return;
+        }
+        hint(
+            ui,
+            "Each file is encrypted into the drive, read back, and only then removed from the \
+             stick. Special software can sometimes bring deleted files back from a USB stick, so \
+             treat what was on it as possibly seen.",
+        );
+        ui.horizontal_wrapped(|ui| {
+            if ui.add_enabled(!busy, look::main_button("Move into the drive")).clicked() {
+                self.move_in(ui.ctx());
+            }
+            if ui.add_enabled(!busy, egui::Button::new("Not now")).clicked() {
+                self.moving = false;
+            }
+        });
+    }
+
+    fn move_in(&mut self, ctx: &egui::Context) {
+        self.moving = false;
+        self.with_vault(ctx, "Moving them in…", |vault| {
+            let report = vault.move_in(&mut |_| true)?;
+            let mut text =
+                format!("{} moved into the encrypted drive.", files(report.originals_deleted));
+            for (path, why) in report.skipped {
+                text.push_str(&format!("\nStill on the stick: {} ({why})", path.display()));
+            }
+            Ok(text)
+        });
+    }
+
     fn add(&mut self, ctx: &egui::Context, sources: Vec<PathBuf>, folder: &str) {
         let into = VaultPath::new(folder).ok();
         self.with_vault(ctx, "Encrypting…", move |vault| {
@@ -484,6 +556,12 @@ impl UnlockApp {
     fn copy_out(&mut self, ctx: &egui::Context, path: &str) {
         let Ok(path) = VaultPath::new(path) else { return };
         let Some(into) = self.dialogs.folder("Pick where to put it") else { return };
+        let Some(vault) = &self.vault else { return };
+        if drives::lands_on_the_drive(vault.folder(), self.stick.as_deref(), &into) {
+            let why = "Pick a folder on this PC. A copy saved on the drive wouldn't be encrypted.";
+            self.said = Some(Err(why.into()));
+            return;
+        }
         self.with_vault(ctx, "Copying out…", move |vault| {
             let written = vault.copy_out(&path, &into)?;
             Ok(format!(
@@ -524,7 +602,7 @@ impl eframe::App for UnlockApp {
                 Step::Open { .. } => self.browser(ui),
             });
         });
-        if self.vault.is_some() {
+        if !matches!(self.step, Step::Pick) {
             // Notices a stick that was pulled out while nothing is clicked.
             ui.ctx().request_repaint_after(Duration::from_secs(2));
         }
@@ -573,6 +651,15 @@ fn in_folder(entries: &[Entry], folder: &str) -> Vec<Row> {
         );
     }
     rows.into_values().collect()
+}
+
+/// Such as `Photos, notes.txt and 3 more`.
+fn named(names: &[String]) -> String {
+    let shown = names.iter().take(3).map(String::as_str).collect::<Vec<_>>().join(", ");
+    match names.len().checked_sub(3) {
+        Some(more) if more > 0 => format!("{shown} and {more} more"),
+        _ => shown,
+    }
 }
 
 fn files(count: u64) -> String {

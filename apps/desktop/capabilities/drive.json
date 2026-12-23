@@ -10,6 +10,8 @@
     "allow-drive-list",
     "allow-drive-travel-app",
     "allow-drive-put-travel-app",
+    "allow-drive-loose",
+    "allow-drive-move-in",
     "allow-drive-pick-folder",
     "allow-drive-password-strength",
     "allow-drive-setup-start",

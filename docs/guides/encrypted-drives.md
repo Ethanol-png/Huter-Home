@@ -2,7 +2,29 @@
 
 Hüter can add an encrypted drive to any USB stick, or to a folder on your PC.
 Nothing on the stick is erased. Files you put in it are encrypted before they
-reach the stick. Files next to it stay as they are.
+reach the stick. Files next to it stay as they are until you move them in.
+
+## Files that were already on the stick
+
+When you open a drive on a stick that has other files, Hüter names them and
+offers to **move them into the drive**. It asks a second time, then encrypts each
+file, reads the copy back from the stick, and only then removes the original.
+Pulling the stick out half way loses nothing: open the drive again and move the
+rest. It offers the same whenever new files turn up beside the drive.
+
+Special software can sometimes bring deleted files back from a USB stick. For
+anything that must never have been readable, start with a new stick.
+
+## Pulling the stick out
+
+Files on the stick are only ever stored encrypted, also while the drive is open.
+So a stick that is pulled out, or lost, while open is as locked as any other, and
+there is nothing left to encrypt. The app notices within a few seconds, forgets
+the keys and says the drive is locked. A file that was being saved at that moment
+may not have made it.
+
+What you **copy out** onto a PC is readable there until you delete it. Hüter
+won't save such a copy onto the stick itself.
 
 ## Which type to pick
 
@@ -43,15 +65,20 @@ Nobody can promise what future computers will do.
 
 ## Opening it on a PC without Hüter
 
-Hüter can put a small app called **Open Huter Drive** on the stick. Start it on any
-Windows PC, without installing anything. Hüter for Linux puts a Linux version there,
-but many Linux systems don't start programs from a FAT32 stick.
+Every new drive on a stick gets a small app called **Open Huter Drive** next to
+it, if there is room. Start it on any Windows PC, without installing anything, and
+type your password. For an older drive, the list of USB drives offers to add it.
+On Windows the drive's own folder is then hidden, to keep the stick tidy. That is
+not protection: "Show hidden items" shows it, and its contents are encrypted either
+way. Hüter for Linux puts a Linux version on the stick, but many Linux systems
+don't start programs from a FAT32 stick. **It doesn't run on a Mac.**
 
 - **Don't use it if the stick was out of your hands.** Someone could have replaced it
   with a program that steals your password. When you plug the stick into your own PC,
   Hüter checks it and tells you.
 - Use PCs you trust. Malware on one can read what you type and what you open.
-- Windows may warn about it, because it isn't signed yet.
+- Windows may warn about it, because it isn't signed yet. Some work PCs don't
+  run programs from USB sticks at all.
 
 ## Your recovery card
 

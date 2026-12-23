@@ -181,6 +181,37 @@ test.describe('the app that travels on a stick', () => {
   });
 });
 
+test.describe('a stick with files beside the drive', () => {
+  test('is pointed out, and moved in after a second click', async ({ page }) => {
+    await page.goto('/?loose#/drive');
+    await expect(page.getByRole('alert')).toContainText('Not everything on this stick is encrypted');
+    await page.getByRole('button', { name: 'Open Family papers' }).click();
+    await page.getByLabel('Password', { exact: true }).fill('sample password');
+    await page.getByLabel('6-digit code from your authenticator app').fill('123456');
+    await page.getByRole('button', { name: 'Open the drive' }).click();
+    await expect(page.getByRole('alert')).toContainText('Holiday photos, notes.txt');
+
+    await page.getByRole('button', { name: 'Move into the drive…' }).click();
+    await expect(page.getByRole('alert')).toContainText('only then removed from the stick');
+    await noProblems(page);
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await expect(page.getByRole('button', { name: 'Move into the drive', exact: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Move into the drive…' }).click();
+    await page.getByRole('button', { name: 'Move into the drive', exact: true }).click();
+    await expect(page.getByText('2 files moved into the encrypted drive.')).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Holiday photos', exact: true })).toBeVisible();
+  });
+});
+
+test('a new drive on a stick gets the app that opens it elsewhere', async ({ page }) => {
+  await page.goto('/#/drive');
+  await page.getByRole('button', { name: 'Add an encrypted drive to HOLIDAY' }).click();
+  await expect(page.getByText('"Open Huter Drive", a small app, goes next to it.')).toBeVisible();
+  await expect(page.getByText('offers to move the files already on the stick')).toBeVisible();
+});
+
 test('says what to do when nothing is plugged in', async ({ page }) => {
   await page.goto('/?sample=empty#/drive');
   await expect(page.getByText('No USB drive is plugged in.')).toBeVisible();

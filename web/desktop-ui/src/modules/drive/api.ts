@@ -21,6 +21,8 @@ export interface PluggedIn {
   largest_file: number | null;
   read_only: boolean;
   vault: DriveInfo | null;
+  /** The names of what lies beside that drive, unencrypted. */
+  loose: string[];
 }
 
 /** The app that travels on a stick, compared with the one Hüter ships. */
@@ -99,6 +101,9 @@ export interface DriveApi {
   /** Nothing when this Hüter comes without the travelling app. */
   travelApp(folder: string): Promise<TravelApp | null>;
   putTravelApp(folder: string): Promise<void>;
+  /** What lies unencrypted beside the open drive on its stick. */
+  loose(): Promise<string[]>;
+  moveIn(progress: (bytes: number) => void): Promise<AddReport>;
   pickFolder(): Promise<{ path: string; vault: DriveInfo | null } | null>;
   strength(password: string, name: string): Promise<Strength>;
   setupStart(name: string): Promise<{ qr_svg: string; setup_key: string }>;
@@ -124,6 +129,11 @@ const app: DriveApi = {
   list: () => invoke('drive_list'),
   travelApp: (folder) => invoke('drive_travel_app', { folder }),
   putTravelApp: (folder) => invoke('drive_put_travel_app', { folder }),
+  loose: () => invoke('drive_loose'),
+  moveIn: (report) => {
+    const progress = new Channel<number>(report);
+    return invoke('drive_move_in', { progress });
+  },
   pickFolder: () => invoke('drive_pick_folder'),
   strength: (password, name) => invoke('drive_password_strength', { password, name }),
   setupStart: (name) => invoke('drive_setup_start', { name }),
@@ -171,6 +181,17 @@ export function size(bytes: number): string {
     unit += 1;
   }
   return `${unit === 0 || value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
+/** Such as `Photos, notes.txt and 3 more`. */
+export function named(names: string[]): string {
+  const shown = names.slice(0, 3).join(', ');
+  return names.length > 3 ? `${shown} and ${names.length - 3} more` : shown;
+}
+
+/** What "other PCs" means: the travelling app is built for this system only. */
+export function thisSystem(): 'Windows' | 'Linux' {
+  return navigator.userAgent.includes('Windows') ? 'Windows' : 'Linux';
 }
 
 export function guessTime(seconds: number): string {

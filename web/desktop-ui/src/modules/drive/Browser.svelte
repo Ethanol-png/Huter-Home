@@ -1,5 +1,6 @@
 <!-- The files on the open drive. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { Button, Icon, Pill } from '@huter/design-system';
 
   import type { Menus } from '../../lib/encryption/menus';
@@ -7,7 +8,7 @@
   import Crumbs from './Crumbs.svelte';
   import LookAfter from './LookAfter.svelte';
   import Note from './Note.svelte';
-  import { problem, size, type DriveApi, type OpenDrive } from './api';
+  import { named, problem, size, type DriveApi, type OpenDrive } from './api';
   import { inFolder } from './files';
 
   interface Props {
@@ -27,6 +28,10 @@
   let removing = $state<string>();
   let doing = $state('');
   let said = $state<Said>();
+  /** What lies unencrypted beside the drive on its stick. */
+  let loose = $state.raw<string[]>([]);
+  /** Whether moving it in was asked for and waits for a second click. */
+  let moving = $state(false);
   /** The row that `doing` and `said` belong to, if not the whole drive. */
   let at = $state<string>();
 
@@ -34,6 +39,16 @@
   const here = $derived(rows.some((row) => row.path === at) ? at : undefined);
   const cipher = $derived(menus.ciphers.find((c) => c.id === drive.info.cipher)?.label);
   const type = $derived(menus.types.find((t) => t.id === drive.info.method)?.label);
+
+  async function lookBeside() {
+    try {
+      loose = await api.loose();
+    } catch {
+      // The next click says what is wrong.
+    }
+  }
+
+  onMount(() => void lookBeside());
 
   /** Runs one thing at a time, then shows what the drive holds now. */
   async function run(what: string, job: () => Promise<Said | undefined>, about?: string) {
@@ -45,6 +60,7 @@
       said = await job();
       const now = await api.current();
       if (now) drive = now;
+      await lookBeside();
     } catch (thrown) {
       const { code, text } = problem(thrown);
       if (code === 'locked') onlock();
@@ -66,6 +82,19 @@
         status: report.skipped.length ? 'attention' : 'good',
         text: `${files(report.added)} encrypted onto the drive.${kept}`,
         more: report.skipped.map(([path, why]) => `Left out: ${path} (${why})`),
+      };
+    });
+
+  const moveIn = () =>
+    run('Moving them in…', async () => {
+      moving = false;
+      const report = await api.moveIn((bytes) => {
+        doing = `Moving them in… ${size(bytes)} done`;
+      });
+      return {
+        status: report.skipped.length ? 'attention' : 'good',
+        text: `${files(report.originals_deleted)} moved into the encrypted drive.`,
+        more: report.skipped.map(([path, why]) => `Still on the stick: ${path} (${why})`),
       };
     });
 
@@ -124,6 +153,9 @@
   {/if}
 {/snippet}
 
+<!-- Files may have been copied onto the stick while another window was in front. -->
+<svelte:window onfocus={lookBeside} />
+
 <Card title={drive.info.name}>
   {#snippet aside()}
     <Button kind="primary" icon="drive-locked" disabled={doing !== ''} onclick={onlock}>Lock the drive</Button>
@@ -137,6 +169,24 @@
     <Note status="info">
       The drive wasn't locked before it was unplugged last time. What was damaged has been put right from its spare copy.
     </Note>
+  {/if}
+
+  {#if loose.length && !drive.read_only}
+    <Note status="attention">
+      Not everything on this stick is encrypted: {named(loose)}. Anyone who has the stick can read it.
+      {#if moving}
+        <br />Each file is encrypted into the drive, read back, and only then removed from the stick. Special software can
+        sometimes bring deleted files back from a USB stick, so treat what was on it as possibly seen.
+      {/if}
+    </Note>
+    <div class="buttons">
+      {#if moving}
+        <Button kind="primary" disabled={doing !== ''} onclick={moveIn}>Move into the drive</Button>
+        <Button onclick={() => (moving = false)}>Not now</Button>
+      {:else}
+        <Button disabled={doing !== ''} onclick={() => (moving = true)}>Move into the drive…</Button>
+      {/if}
+    </div>
   {/if}
 
   <div class="buttons">
