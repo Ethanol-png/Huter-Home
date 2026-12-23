@@ -1,8 +1,9 @@
 # Installs Hüter silently, checks its service, starts it, removes it, and checks
 # that Microsoft Defender is exactly as it was. Meant for a throwaway machine such as a CI
 # runner. -WithoutWebView2 first removes WebView2, so that the installer has to
-# put it there, as on a PC that never had it.
-param([Parameter(Mandatory)] [string] $Setup, [switch] $WithoutWebView2)
+# put it there, as on a PC that never had it. -AppTest is the app's test program,
+# which makes a change and undoes it against the installed service.
+param([Parameter(Mandatory)] [string] $Setup, [switch] $WithoutWebView2, [string] $AppTest)
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/imports.ps1"
@@ -12,6 +13,16 @@ function Get-WebView2 {
   $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
   $version = (Get-ItemProperty $key -ErrorAction SilentlyContinue).pv
   if ($version -ne '0.0.0.0') { $version }
+}
+
+# Whether some text in a window has these words.
+function Test-WindowText($window, [string] $words) {
+  Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+  $everything = [System.Windows.Automation.Condition]::TrueCondition
+  $found = [System.Windows.Automation.AutomationElement]::FromHandle($window).FindAll('Descendants', $everything) |
+    Where-Object { $_.Current.Name -match $words } | Select-Object -First 1
+  if ($found) { Write-Host "Setup shows: $($found.Current.Name)" }
+  [bool] $found
 }
 
 function Get-DefenderState {
@@ -82,7 +93,22 @@ if ($WithoutWebView2) {
   Write-Host 'Removed WebView2.'
 }
 
-$install = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+# Without WebView2, setup is run with its progress window, as a person sees it.
+# Windows calls a window that answers nothing for five seconds hung.
+$mode = if ($WithoutWebView2) { '/P' } else { '/S' }
+$install = Start-Process $Setup -ArgumentList $mode -PassThru
+$null = $install.Handle # Or the exit code is lost.
+$said = $false
+$deadline = (Get-Date).AddMinutes(15)
+while (-not $install.HasExited) {
+  if ((Get-Date) -gt $deadline) { throw 'The installer did not finish' }
+  Start-Sleep -Seconds 1
+  $install.Refresh()
+  if ($install.HasExited -or $install.MainWindowHandle -eq 0) { continue }
+  if (-not $install.Responding) { throw 'Setup stopped responding' }
+  if ($WithoutWebView2 -and -not $said) { $said = Test-WindowText $install.MainWindowHandle 'WebView2' }
+}
+if ($WithoutWebView2 -and -not $said) { throw 'Setup never said that it was installing WebView2' }
 if ($install.ExitCode -ne 0) { throw "The installer ended with $($install.ExitCode)" }
 $entry = Get-UninstallEntry
 if (-not $entry) { throw 'The app is not in the list of installed apps' }
@@ -114,6 +140,12 @@ foreach ($shortcut in "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Hu
 if (-not (Test-Path (Join-Path $folder 'huter-unlock.exe'))) { throw 'The app for USB drives is missing' }
 
 & "$PSScriptRoot/service.ps1"
+
+if ($AppTest) {
+  $result = & $AppTest --ignored installed_service | Out-String
+  Write-Host $result
+  if ($LASTEXITCODE -or $result -notmatch ' 1 passed') { throw 'The app could not make a change and undo it' }
+}
 
 $app = Start-Process $exe -PassThru
 $deadline = (Get-Date).AddSeconds(60)
