@@ -32,6 +32,9 @@ pub enum Problem {
     /// The way back was used, or has run out.
     #[error("this can't be undone any more")]
     TooLate,
+    /// Another change is being made, and only one is made at a time.
+    #[error("Hüter is still busy with another change")]
+    Busy,
     /// Something changed and couldn't be put back. The change is in the undo
     /// history.
     #[error("only part of this was changed: {detail}")]
@@ -61,6 +64,7 @@ impl Problem {
             Self::DidNotStick => "fix.problem.did-not-stick",
             Self::ChangedSince => "fix.problem.changed-since",
             Self::TooLate => "fix.problem.too-late",
+            Self::Busy => "fix.problem.busy",
             Self::HalfDone { .. } => "fix.problem.half-done",
             Self::Failed { .. } => "fix.problem.failed",
         };

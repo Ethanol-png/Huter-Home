@@ -1,0 +1,50 @@
+# Words for Windows' own upkeep in crates/hu-maintenance, and for the tasks a
+# Deep Clean offers from it.
+
+["maintenance.restore-point.done"]
+title = "Made a restore point"
+means = "It can take Windows' settings and system files back. It doesn't bring back deleted files or undo app updates."
+
+["maintenance.components.done"]
+title = "Cleared what Windows updates left behind"
+means = "Windows removed the old versions of updated parts. This can't be undone."
+
+["maintenance.components.cut-off"]
+title = "Windows' clean-up was cut off"
+means = "Hüter stopped while Windows was still working on it, so it may be only partly done. Running it again finishes it."
+
+["maintenance.downloads.done"]
+title = "Cleared stored update downloads"
+means = "Windows downloads them again if it needs them."
+
+["maintenance.downloads.cut-off"]
+title = "Clearing the update downloads was cut off"
+means = "Some may still be there. Running it again finishes it."
+
+["maintenance.drives.done"]
+title = "Tidied the drives"
+means = "Windows did what suits each drive."
+
+["maintenance.drives.cut-off"]
+title = "Tidying the drives was cut off"
+means = "Nothing is lost. Running it again finishes it."
+
+["deep.restore-point"]
+title = "Make a restore point first"
+means = "It can take Windows' settings and system files back. It doesn't bring back deleted files or undo app updates."
+
+["deep.clean-components"]
+title = "Clear what Windows updates left behind"
+means = "Windows removes the old versions of updated parts straight away instead of keeping them for 30 days, so a recent update may no longer be removable. It can take half an hour, and Windows asks for an administrator first."
+
+["deep.clean-components-after-restart"]
+title = "Clear what Windows updates left behind"
+means = "Windows is waiting for a restart to finish an earlier change. Restart the PC, then scan again to do this."
+
+["deep.clear-downloads"]
+title = "Clear stored update downloads"
+means = "Windows keeps downloaded updates for a while, to share them. It downloads them again if it needs them."
+
+["deep.optimize-drives"]
+title = "Tidy up the drives"
+means = "Windows does what suits each drive: a trim for a solid-state drive, defragmenting for a spinning one. It can take a while."

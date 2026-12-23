@@ -9,4 +9,13 @@ incomplete: boolean,
 /**
  * Set if ticks the person saved then have been put back.
  */
-saved_at: string | null, };
+saved_at: string | null, 
+/**
+ * Set if Windows has a restore point from the last day, which is relied on
+ * instead of making another.
+ */
+restore_point: string | null, 
+/**
+ * Windows' own clean-up isn't offered until the PC has been restarted.
+ */
+restart_pending: boolean, };

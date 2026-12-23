@@ -109,6 +109,14 @@ pub trait Action: Send + Sync + 'static {
     /// Puts everything back as it was in `before`.
     fn restore(&self, params: &Self::Params, before: &Self::State) -> Result<(), Problem>;
 
+    /// What the history says when the program stopped in the middle of this
+    /// change. Write it for a change that [`read`](Action::read) can't see
+    /// afterwards, such as a clean-up. Without it, such a change is taken for one
+    /// that never happened.
+    fn interrupted(&self, _params: &Self::Params) -> Option<TextRef> {
+        None
+    }
+
     /// The offer to put on a finding.
     fn offer(&self, params: &Self::Params) -> Result<Fix, Problem> {
         let about = self.about(params)?;

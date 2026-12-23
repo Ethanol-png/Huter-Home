@@ -67,7 +67,7 @@
         {:else}
           Each change can be switched back in the <a href={href('undo')}>undo history</a>.
         {/if}
-        App updates and an emptied recycle bin can't come back.
+        App updates, Windows' own clean-up and an emptied recycle bin can't come back.
       </p>
     {/if}
 

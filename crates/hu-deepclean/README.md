@@ -13,5 +13,6 @@ Deep Clean: one scan, one review, one click, and a way back.
 - `Switches` pause, skip and stop. A game, a film or a presentation pauses the
   run unless the person says to keep going.
 
-Steps here need no administrator rights. Restore points, Windows' own clean-up
-and updates will go through the Hüter service.
+No step has administrator rights. Fixes, the restore point, Windows' own clean-up
+and drive optimisation are asked of the Hüter service by the closures the app
+passes in. Installing Windows updates is still to come.

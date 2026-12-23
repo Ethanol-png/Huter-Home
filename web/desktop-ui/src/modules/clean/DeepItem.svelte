@@ -14,6 +14,8 @@
   let { item }: Props = $props();
 
   const needsYou = $derived(item.fix.group === 'needs-you');
+  // A restore point or a drive optimisation takes nothing away that could be missed.
+  const lasting = $derived(item.fix.undo === 'none' && !needsYou && !['restore-point', 'drives'].includes(item.step));
   const listed = $derived(item.step === 'junk' || item.step === 'browser-data');
   const ticks = $derived(deep.stateOf(item));
   const lines = $derived(deep.lines.get(item.key) ?? []);
@@ -49,7 +51,7 @@
   <div class="about">
     <h3>
       {title}
-      {#if item.fix.undo === 'none' && !needsYou}<Pill>Can't be undone</Pill>{/if}
+      {#if lasting}<Pill>Can't be undone</Pill>{/if}
       {#if item.fix.needs.restart}<Pill>Needs a restart</Pill>{/if}
     </h3>
     <p>{item.words.means}</p>

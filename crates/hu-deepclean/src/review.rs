@@ -13,6 +13,8 @@ use time::OffsetDateTime;
 #[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[cfg_attr(feature = "bindings", ts(export, export_to = "deep/", rename = "DeepStep"))]
 pub enum StepId {
+    /// First, so that Windows' settings can be taken back to before the rest.
+    RestorePoint,
     /// What the checks found that Hüter can put right. Settings come before
     /// anything is deleted.
     Fixes,
@@ -20,20 +22,27 @@ pub enum StepId {
     Junk,
     BrowserData,
     RecycleBin,
+    /// What Windows' own tools clear away, before anything new is installed.
+    Windows,
     /// Updates for installed apps, after the space for them has been freed.
     Updates,
+    /// Drive optimisation, once nothing more will be written or deleted.
+    Drives,
     /// The checks, last: they describe how the PC is after the changes.
     Health,
 }
 
 impl StepId {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 10] = [
+        Self::RestorePoint,
         Self::Fixes,
         Self::Startup,
         Self::Junk,
         Self::BrowserData,
         Self::RecycleBin,
+        Self::Windows,
         Self::Updates,
+        Self::Drives,
         Self::Health,
     ];
 }

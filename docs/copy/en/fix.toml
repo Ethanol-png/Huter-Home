@@ -34,6 +34,10 @@ means = "Someone or something changed the setting after Hüter did. Undoing now 
 title = "This can't be undone any more"
 means = "It was already undone, or the time for it has passed."
 
+["fix.problem.busy"]
+title = "Hüter is still busy"
+means = "Another change is being made, and only one is made at a time. Nothing was changed. Try again when it has finished."
+
 ["fix.problem.half-done"]
 title = "Only part of this worked"
 means = "Some of it was changed and couldn't be put back. It is in the undo history, where you can try again. Details: {detail}"

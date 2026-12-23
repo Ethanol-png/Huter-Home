@@ -4222,6 +4222,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-maintenance"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-fix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
+ "windows-registry",
+ "wmi",
+]
+
+[[package]]
 name = "hu-netscan"
 version = "0.1.0"
 dependencies = [
@@ -4495,6 +4509,7 @@ dependencies = [
  "hu-fix",
  "hu-hijack",
  "hu-ipc",
+ "hu-maintenance",
  "hu-settings",
  "hu-sysinfo",
  "hu-watch",
@@ -4523,6 +4538,7 @@ dependencies = [
  "hu-fix",
  "hu-hijack",
  "hu-ipc",
+ "hu-maintenance",
  "hu-netscan",
  "hu-netspeed",
  "hu-photo",

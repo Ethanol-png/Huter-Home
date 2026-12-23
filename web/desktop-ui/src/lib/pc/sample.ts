@@ -386,6 +386,35 @@ function deepItems(): DeepItemView[] {
   );
   player.fix = { ...player.fix, id: 'app.update', risk: 'low', undo: 'none' };
   player.ticked = false;
+  const upkeep = (
+    key: string,
+    step: DeepStep,
+    id: string,
+    title: string,
+    means: string,
+    ticked: boolean,
+  ): DeepItemView => {
+    const item = deepItem(`upkeep/${key}`, step, 'cleanup', words(title, means), 1, 0);
+    item.fix = { ...item.fix, id, risk: 'low', undo: 'none', needs: { ...item.fix.needs, admin: true } };
+    item.ticked = ticked;
+    return item;
+  };
+  const restorePoint = upkeep(
+    'restore-point',
+    'restore-point',
+    'windows.make-restore-point',
+    'Make a restore point first',
+    "It doesn't bring back deleted files or undo app updates.",
+    true,
+  );
+  const components = upkeep(
+    'components',
+    'windows',
+    'windows.clean-components',
+    'Clear what Windows updates left behind',
+    'A recent update may no longer be removable.',
+    false,
+  );
   const needsYou = deepItem(
     'health/checkup.windows-update',
     'health',
@@ -395,10 +424,21 @@ function deepItems(): DeepItemView[] {
     0,
     { settings: 'checkup.windows-update' },
   );
-  return [firewall, startup, ...fromJunk, bin, player, needsYou];
+  return [restorePoint, firewall, startup, ...fromJunk, bin, components, player, needsYou];
 }
 
-const ALL_STEPS: DeepStep[] = ['fixes', 'startup', 'junk', 'browser-data', 'recycle-bin', 'updates', 'health'];
+const ALL_STEPS: DeepStep[] = [
+  'restore-point',
+  'fixes',
+  'startup',
+  'junk',
+  'browser-data',
+  'recycle-bin',
+  'windows',
+  'updates',
+  'drives',
+  'health',
+];
 
 /** Plays through the steps, a little at a time. */
 async function deepRun(
@@ -465,6 +505,8 @@ export const samplePc: PcApi = {
       items,
       incomplete: rows.some((row) => row.state.state !== 'done'),
       saved_at: deepSaved ? new Date().toISOString() : null,
+      restore_point: null,
+      restart_pending: false,
     };
   },
   deepFiles: async (key, from) => {

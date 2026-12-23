@@ -50,6 +50,9 @@ fn first_guess(step: StepId, phase: Phase, units: Option<u64>) -> f64 {
     let per_unit = match (step, phase) {
         (StepId::Junk | StepId::BrowserData, Phase::Apply) => 0.004,
         (StepId::Fixes, Phase::Apply) => 3.0,
+        (StepId::RestorePoint, Phase::Apply) => 60.0,
+        (StepId::Windows, Phase::Apply) => 600.0,
+        (StepId::Drives, Phase::Apply) => 300.0,
         // A download and an install.
         (StepId::Updates, Phase::Apply) => 90.0,
         _ => 0.0,

@@ -13,7 +13,9 @@ use hu_cleaner::holding::IfTaken;
 use hu_cleaner::recycle_bin::RecycleBin;
 use hu_cleaner::{Guard, HoldingArea, Locations, rules};
 use hu_core::{ActionGroup, Area, Finding, Fix, Module, Risk, Status, UndoSupport};
-use hu_deepclean::steps::{AppUpdates, Bin, Emptying, Health, Junk, Pending, Startups};
+use hu_deepclean::steps::{
+    AppUpdates, Bin, Chore, Chores, Emptying, Health, Junk, Pending, Startups,
+};
 use hu_deepclean::{
     Choice, Engine, History, Item, Progress, Review, State, Step, StepId, Switches,
 };
@@ -485,4 +487,59 @@ fn an_update_the_person_saved_as_ticked_is_not_ticked_again() {
     let review = pc.engine().find(&switches, Some(&saved), &|_| {});
 
     assert!(!item(&review, "update/Maker.Player").ticked);
+}
+
+/// A step of tasks that writes down what it ran.
+fn chores(id: StepId, tasks: &[(&str, bool)], ran: &Arc<Mutex<Vec<String>>>) -> Box<dyn Step> {
+    let list: Vec<Chore> = tasks
+        .iter()
+        .map(|&(key, ticked)| Chore {
+            key: key.to_owned(),
+            text: "deep.task".into(),
+            fix: Fix::new(key, ActionGroup::Cleanup, Risk::Low, UndoSupport::None),
+            ticked,
+        })
+        .collect();
+    let ran = Arc::clone(ran);
+    Box::new(Chores::new(
+        id,
+        Box::new(move || Ok(list.clone())),
+        Box::new(move |chore, tell| {
+            tell(Some(0.5));
+            if chore.key == "upkeep/broken" {
+                return Err("Windows said no.".to_owned());
+            }
+            ran.lock().unwrap().push(chore.key.clone());
+            Ok(())
+        }),
+    ))
+}
+
+#[test]
+fn windows_tasks_run_in_their_place_and_only_when_ticked() {
+    let ran = Arc::default();
+    let mut engine = Engine::new(
+        vec![
+            chores(StepId::Drives, &[("upkeep/drives", false)], &ran),
+            chores(StepId::Windows, &[("upkeep/downloads", true), ("upkeep/broken", true)], &ran),
+            chores(StepId::RestorePoint, &[("upkeep/restore-point", true)], &ran),
+        ],
+        None,
+    );
+    let switches = Switches::default();
+    let review = scan(&mut engine, &switches);
+    assert!(ran.lock().unwrap().is_empty(), "a scan runs nothing");
+
+    let furthest = Mutex::new(Vec::new());
+    let report = engine.apply(&review, &as_offered(&review), &switches, &|progress| {
+        let row = progress.rows.iter().find(|row| row.step == StepId::Windows).unwrap();
+        furthest.lock().unwrap().push((row.done, row.total));
+    });
+
+    assert_eq!(*ran.lock().unwrap(), ["upkeep/restore-point", "upkeep/downloads"]);
+    let steps: Vec<StepId> = report.rows.iter().map(|row| row.step).collect();
+    assert_eq!(steps, [StepId::RestorePoint, StepId::Windows]);
+    assert_eq!(report.failed.len(), 1);
+    assert!(report.changes.is_empty(), "nothing here can be undone");
+    assert_eq!(report.count, 2);
 }

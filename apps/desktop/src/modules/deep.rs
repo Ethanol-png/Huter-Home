@@ -1,7 +1,7 @@
 //! Deep Clean: one scan, one review, one click, and a way back. The work is in
 //! `hu-deepclean`; this puts the steps together and keeps what has to be kept.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::SystemTime;
 
 use hu_app_updates::{WhichApp, Winget as _};
@@ -9,14 +9,18 @@ use hu_cleaner::holding::IfTaken;
 use hu_cleaner::junk::Line;
 use hu_cleaner::{BatchId, rules};
 use hu_core::{Catalog, Finding, Overview, PlainWords};
-use hu_deepclean::steps::{AppUpdates, Emptying, Health, Junk, Pending, Startups, ThisBin};
-use hu_deepclean::{
-    Choice, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step, Switches,
+use hu_deepclean::steps::{
+    AppUpdates, Chore, Chores, Emptying, Health, Junk, Pending, Startups, ThisBin,
 };
+use hu_deepclean::{
+    Choice, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step, StepId, Switches,
+};
+use hu_ipc::Client;
+use hu_maintenance::RECENT_SECONDS;
 use hu_sysinfo::list_file::ListFile;
 use hu_sysinfo::startup::list_this_pc;
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{Value, json};
 use tauri::State;
 use tauri::ipc::Channel;
 use time::OffsetDateTime;
@@ -75,6 +79,13 @@ pub struct DeepFound {
     #[serde(with = "time::serde::rfc3339::option")]
     #[cfg_attr(feature = "bindings", ts(type = "string | null"))]
     pub saved_at: Option<OffsetDateTime>,
+    /// Set if Windows has a restore point from the last day, which is relied on
+    /// instead of making another.
+    #[serde(with = "time::serde::rfc3339::option")]
+    #[cfg_attr(feature = "bindings", ts(type = "string | null"))]
+    pub restore_point: Option<OffsetDateTime>,
+    /// Windows' own clean-up isn't offered until the PC has been restarted.
+    pub restart_pending: bool,
 }
 
 /// What a Deep Clean did. The last one is kept.
@@ -133,10 +144,101 @@ fn report_file() -> Option<ListFile<DeepReport>> {
     Some(ListFile::new(folders::data()?.join("deep-report.json"), 1))
 }
 
+/// What the service sees of Windows' upkeep, asked once in a scan.
+type Upkeep = Arc<dyn Fn() -> Result<hu_maintenance::State, String> + Send + Sync>;
+
+fn upkeep(catalog: &Arc<Catalog>) -> Upkeep {
+    let catalog = Arc::clone(catalog);
+    let seen = OnceLock::new();
+    Arc::new(move || {
+        seen.get_or_init(|| {
+            Client
+                .look("windows.upkeep", Value::Null)
+                .map_err(|problem| Trouble::new(&problem, &catalog).means)
+        })
+        .clone()
+    })
+}
+
+/// The restore point Windows would rely on, rather than make another.
+fn recent(restore_point: Option<i64>) -> Option<OffsetDateTime> {
+    let made = OffsetDateTime::from_unix_timestamp(restore_point?).ok()?;
+    ((OffsetDateTime::now_utc() - made).whole_seconds() < RECENT_SECONDS).then_some(made)
+}
+
+fn chore(key: &str, text: &str, action: &str, ticked: bool) -> Option<Chore> {
+    let fix = fixes::offer(action, &Value::Null)?;
+    Some(Chore { key: key.to_owned(), text: text.into(), fix, ticked })
+}
+
+/// Windows' own upkeep, in the three places it has in the order of things.
+fn upkeep_steps(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> [Box<dyn Step>; 3] {
+    let step = |id, list: Box<dyn FnMut() -> Result<Vec<Chore>, String> + Send>| {
+        let catalog = Arc::clone(catalog);
+        let run = Box::new(move |chore: &Chore, tell: &dyn Fn(Option<f64>)| {
+            fixes::apply(&chore.fix.id, &chore.fix.params, &chore.text.id, tell)
+                .map(|_| ())
+                .map_err(|problem| Trouble::new(&problem, &catalog).means)
+        });
+        Box::new(Chores::new(id, list, run)) as Box<dyn Step>
+    };
+    let (restore, clearing) = (Arc::clone(upkeep), Arc::clone(upkeep));
+    [
+        step(
+            StepId::RestorePoint,
+            Box::new(move || {
+                let state = restore()?;
+                let needed = state.can_restore && recent(state.restore_point).is_none();
+                let make = chore(
+                    "upkeep/restore-point",
+                    "deep.restore-point",
+                    "windows.make-restore-point",
+                    true,
+                );
+                Ok(make.into_iter().filter(|_| needed).collect())
+            }),
+        ),
+        step(
+            StepId::Windows,
+            Box::new(move || {
+                let waiting = clearing()?.restart_pending;
+                // Not ticked: a recent update may no longer be removable.
+                let components = chore(
+                    "upkeep/components",
+                    "deep.clean-components",
+                    "windows.clean-components",
+                    false,
+                );
+                let downloads = chore(
+                    "upkeep/downloads",
+                    "deep.clear-downloads",
+                    "windows.clear-update-downloads",
+                    true,
+                );
+                Ok(components.filter(|_| !waiting).into_iter().chain(downloads).collect())
+            }),
+        ),
+        // Not ticked: Windows does this by itself every week, and it can take long.
+        step(
+            StepId::Drives,
+            Box::new(|| {
+                let drives = chore(
+                    "upkeep/drives",
+                    "deep.optimize-drives",
+                    "windows.optimize-drives",
+                    false,
+                );
+                Ok(drives.into_iter().collect())
+            }),
+        ),
+    ]
+}
+
 fn engine(
     checks: Checks,
     findings: Arc<Mutex<Vec<Finding>>>,
     catalog: &Arc<Catalog>,
+    upkeep: &Upkeep,
 ) -> Result<Engine, String> {
     let Cleaner { locations, guard, holding } = Cleaner::of_this_pc()?;
     let [junk, browser_data] =
@@ -160,7 +262,7 @@ fn engine(
                 .map_err(|problem| Trouble::new(&problem, &words).means)
         }),
     );
-    let steps: Vec<Box<dyn Step>> = vec![
+    let mut steps: Vec<Box<dyn Step>> = vec![
         Box::new(repairs),
         Box::new(app_updates(catalog)),
         Box::new(startups),
@@ -169,6 +271,7 @@ fn engine(
         Box::new(Emptying::new(ThisBin)),
         Box::new(health),
     ];
+    steps.extend(upkeep_steps(upkeep, catalog));
     let history = folders::data().map(|data| History::new(data.join("deep-times.json")));
     Ok(Engine::new(steps, history))
 }
@@ -223,7 +326,8 @@ pub async fn deep_find(
         let catalog = Arc::new(Catalog::load(&language).map_err(|e| e.to_string())?);
         *deep.scan() = None;
         let findings = Arc::default();
-        let mut engine = engine(checks, Arc::clone(&findings), &catalog)?;
+        let seen = upkeep(&catalog);
+        let mut engine = engine(checks, Arc::clone(&findings), &catalog, &seen)?;
         let saved = saved_file().and_then(|file| file.read().ok()?.pop());
         let review = engine.find(&deep.0.switches, saved.as_ref(), &|now| {
             send(&progress, now.clone());
@@ -236,6 +340,8 @@ pub async fn deep_find(
                 .collect(),
             incomplete: review.incomplete,
             saved_at: saved.map(|saved| saved.at),
+            restore_point: seen().ok().and_then(|state| recent(state.restore_point)),
+            restart_pending: seen().is_ok_and(|state| state.restart_pending),
         };
         *deep.scan() = Some(Scan { engine, review, findings, catalog });
         Ok(found)

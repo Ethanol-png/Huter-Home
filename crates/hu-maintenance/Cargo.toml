@@ -1,0 +1,27 @@
+[package]
+name = "hu-maintenance"
+description = "Windows' own upkeep: a restore point, clearing what updates leave behind, and tidying the drives"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+hu-core.workspace = true
+hu-fix.workspace = true
+serde.workspace = true
+time.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
+wmi = "0.18"
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile = "3"
+
+[lints]
+workspace = true

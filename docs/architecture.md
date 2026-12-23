@@ -15,6 +15,7 @@ crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
 crates/hu-backup        encrypted backups, kept in an encrypted drive
 crates/hu-shred         the file shredder
+crates/hu-maintenance   restore point, Windows' own clean-up, drive optimisation
 crates/hu-photo         copies of pictures without their hidden details
 apps/hu-drive-cli       encrypted drives and backups on the command line
 apps/drive-unlock       opens a drive on PCs without Hüter; lies on the stick
@@ -155,8 +156,8 @@ Each one is added to this table with its reason before it ships.
 | `internetdb.shodan.io` | The home's public address | Open doors a public scanner has seen | "Yes, ask both" |
 | `locate.measurementlab.net`, and the test server it names | The test data. M-Lab publishes the result with the public address | The speed test | "Test the speed", after agreeing to that once |
 | `api.pwnedpasswords.com` | The first 5 of the 40 characters of the password's SHA-1 hash | To see whether a password is in a known leak | When the person clicks "Check for leaks" |
-| Microsoft's app list, by way of Windows' package manager (winget) | A request for the list. The comparison with the installed apps happens on the PC | To find newer versions of apps | When the checkup runs or the App updates screen opens, at most every 30 minutes |
-| The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update" |
+| Microsoft's app list, by way of Windows' package manager (winget) | A request for the list. The comparison with the installed apps happens on the PC | To find newer versions of apps | When the checkup runs, a Deep Clean scans or the App updates screen opens, at most every 30 minutes |
+| The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update", or ticks an app in a Deep Clean and applies |
 | Microsoft, by way of Defender | What Defender itself sends for an update | To get new virus definitions | When the person clicks the fix for old definitions |
 | `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
 | `downloads.openwrt.org` (asked by the router, not the PC) | A plain download, so OpenWrt sees the router's internet address, version and chip family | To install WireGuard for the home VPN | Only when the person asks for it |
