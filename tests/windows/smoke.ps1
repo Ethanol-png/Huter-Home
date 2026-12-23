@@ -3,7 +3,7 @@
 # runner. -WithoutWebView2 first removes WebView2, so that the installer has to
 # put it there, as on a PC that never had it. -AppTest is the app's test program,
 # which makes a change and undoes it against the installed service.
-param([Parameter(Mandatory)] [string] $Setup, [switch] $WithoutWebView2, [string] $AppTest)
+param([Parameter(Mandatory)] [string] $Setup, [switch] $WithoutWebView2, [string] $AppTest, [int] $IdleMinutes)
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/imports.ps1"
@@ -174,6 +174,37 @@ $app.Refresh()
 if ($app.HasExited) { throw "The app closed by itself with $($app.ExitCode)" }
 if (-not $app.Responding) { throw 'The window is not responding' }
 Write-Host "Started: $($app.MainWindowTitle)"
+
+# How much of the processor Hüter takes while nobody touches it: the app, the
+# processes it started, such as WebView2's, and the service.
+if ($IdleMinutes) {
+  Start-Sleep -Seconds 120
+  function Get-OurTimes {
+    $all = Get-CimInstance Win32_Process
+    $ours = @($app.Id) + @($all | Where-Object Name -eq 'hueterd.exe' | ForEach-Object ProcessId)
+    for ($at = 0; $at -lt $ours.Count; $at++) {
+      $ours += @($all | Where-Object ParentProcessId -eq $ours[$at] | ForEach-Object ProcessId)
+    }
+    $times = @{}
+    foreach ($process in $all | Where-Object ProcessId -in $ours) {
+      $times["$($process.ProcessId) $($process.Name)"] = ($process.KernelModeTime + $process.UserModeTime) / 1e7
+    }
+    $times
+  }
+  $first = Get-OurTimes
+  $start = Get-Date
+  Start-Sleep -Seconds ($IdleMinutes * 60)
+  $last = Get-OurTimes
+  $elapsed = ((Get-Date) - $start).TotalSeconds
+  $used = 0
+  foreach ($key in $last.Keys) {
+    $spent = $last[$key] - $first[$key]
+    $used += $spent
+    Write-Host ('{0}: {1:N2} s' -f $key, $spent)
+  }
+  $cores = [Environment]::ProcessorCount
+  Write-Host ('Idle: {0:N2} s of processor time in {1:N0} s on {2} cores, {3:P3} of the PC' -f $used, $elapsed, $cores, ($used / $elapsed / $cores))
+}
 
 # Defender would have taken them away by now if it mistook them for malware.
 foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\hashes.txt.z',
