@@ -129,6 +129,20 @@ fn the_pc_commands_can_be_called_and_change_nothing_by_themselves() {
     }
 }
 
+/// The Privacy screen's commands. Nothing here picks a file or opens a page.
+#[test]
+fn the_privacy_commands_check_what_they_are_given() {
+    assert!(call("main", "app_permissions", json!({})).unwrap().is_array());
+    let gone = json!({ "number": 9, "elsewhere": false, "progress": "__CHANNEL__:7" });
+    assert_eq!(call("main", "photo_clean", gone).unwrap_err()["code"], "no-list");
+    call("main", "photo_stop", json!({})).unwrap();
+    let step = json!({ "guide": "breach", "step": "nothing" });
+    assert_eq!(call("main", "guide_open", step).unwrap_err()["code"], "unknown");
+    let tick = json!({ "guide": "nothing", "step": "change", "done": true });
+    assert_eq!(call("main", "guide_tick", tick).unwrap_err()["code"], "unknown");
+    assert!(call("other", "app_permissions", json!({})).is_err());
+}
+
 macro_rules! commands {
     ($($module:ident :: $name:ident),* $(,)?) => {
         const COMMANDS: &[&str] = &[$(stringify!($name)),*];

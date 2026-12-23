@@ -13,18 +13,29 @@ use time::OffsetDateTime;
 #[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[cfg_attr(feature = "bindings", ts(export, export_to = "deep/", rename = "DeepStep"))]
 pub enum StepId {
-    /// Startup items before the deletions, as settings come before them.
+    /// What the checks found that Hüter can put right. Settings come before
+    /// anything is deleted.
+    Fixes,
     Startup,
     Junk,
     BrowserData,
     RecycleBin,
+    /// Updates for installed apps, after the space for them has been freed.
+    Updates,
     /// The checks, last: they describe how the PC is after the changes.
     Health,
 }
 
 impl StepId {
-    pub const ALL: [Self; 5] =
-        [Self::Startup, Self::Junk, Self::BrowserData, Self::RecycleBin, Self::Health];
+    pub const ALL: [Self; 7] = [
+        Self::Fixes,
+        Self::Startup,
+        Self::Junk,
+        Self::BrowserData,
+        Self::RecycleBin,
+        Self::Updates,
+        Self::Health,
+    ];
 }
 
 /// One thing the person can tick.
@@ -117,6 +128,17 @@ pub struct Done {
     pub batch: Option<BatchId>,
     /// Ids of the settings changes, for the same.
     pub changes: Vec<String>,
+    /// What was ticked and didn't work.
+    pub failed: Vec<Failed>,
+}
+
+/// One thing that was ticked and didn't work.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Failed {
+    /// Which words name it.
+    pub text: TextRef,
+    /// Why, in words for the person.
+    pub reason: String,
 }
 
 /// A review the person wants to come back to.

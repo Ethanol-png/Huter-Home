@@ -25,6 +25,7 @@ pub fn settings_page(check_id: &str) -> Option<&'static str> {
         "checkup.smb1" => "ms-settings:optionalfeatures",
         "checkup.autoplay" => "ms-settings:autoplay",
         "checkup.advertising-id" => "ms-settings:privacy",
+        "checkup.activity-history" => "ms-settings:privacy-activityhistory",
         "checkup.diagnostic-data" => "ms-settings:privacy-feedback",
         "checkup.clipboard-sync" => "ms-settings:clipboard",
         "checkup.app-permissions" => "ms-settings:privacy-webcam",
@@ -36,6 +37,6 @@ pub fn settings_page(check_id: &str) -> Option<&'static str> {
         "clean.startup" => "ms-settings:startupapps",
         "clean.devices" => "ms-settings:windowsupdate-optionalupdates",
         "clean.free-space" => "ms-settings:storagesense",
-        _ => return None,
+        _ => return crate::permissions::page(check_id),
     })
 }

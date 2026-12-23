@@ -1,0 +1,64 @@
+# The opt-out checklist for Australia. Each step links to the page it was
+# checked against on the date below. The app validates this file.
+
+title = "Get your details out of circulation"
+intro = "Where to ask for your details to be hidden or removed, in Australia. Australia has no general right to have your data deleted, so some of this only limits who sees it."
+checked = "2026-12-22"
+
+[[section]]
+id = "search"
+title = "Search results and directories"
+
+[[section.step]]
+id = "google"
+text = "Turn on Google's \"Results about you\" and ask for results with your phone number, address or email to be removed."
+why = "It takes them out of Google Search only. The page they came from stays online, so also ask its owner."
+link = "https://support.google.com/websearch/answer/12719076?hl=en"
+link_label = "Google's instructions"
+
+[[section.step]]
+id = "white-pages"
+text = "Ask your phone provider for a silent line, so your number and address leave the White Pages."
+why = "White Pages only changes a home listing when your provider asks."
+link = "https://help.whitepages.com.au/residential-listings/my-residential-listing/"
+link_label = "White Pages help"
+
+[[section]]
+id = "calls"
+title = "Sales calls"
+
+[[section.step]]
+id = "do-not-call"
+text = "Put your home and mobile numbers on the Do Not Call Register."
+why = "It stops most telemarketing calls. Numbers stay on it until you remove them."
+link = "https://www.donotcall.gov.au/consumers/consumer-overview/registering-numbers"
+link_label = "Do Not Call Register"
+
+[[section]]
+id = "safety"
+title = "If your address could put you in danger"
+
+[[section.step]]
+id = "silent-elector"
+text = "Apply to be a silent elector, so your address isn't on the public electoral roll."
+why = "Only for a real safety risk. It needs a statutory declaration that explains it."
+link = "https://aec.gov.au/Enrolling_to_vote/Special_Category/silent-electors.htm"
+link_label = "Electoral Commission"
+
+[[section]]
+id = "companies"
+title = "Companies that hold your details"
+
+[[section.step]]
+id = "ask"
+text = "Ask a company what it holds about you, and to stop using it for marketing. Ask in writing."
+why = "Organisations that the Privacy Act covers should answer within about 30 days."
+link = "https://www.oaic.gov.au/privacy/your-privacy-rights/your-personal-information/access-your-personal-information"
+link_label = "How to ask"
+
+[[section.step]]
+id = "complain"
+text = "If a company mishandles your details and doesn't fix it within 30 days, complain to the Privacy Commissioner's office."
+why = "Complain to the company first. The office expects you to give it at least 30 days."
+link = "https://www.oaic.gov.au/privacy/privacy-complaints/complain-to-an-organisation-or-agency"
+link_label = "Making a complaint"

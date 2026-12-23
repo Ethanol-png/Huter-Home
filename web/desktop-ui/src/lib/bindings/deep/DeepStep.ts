@@ -3,4 +3,4 @@
 /**
  * The steps, in the order they run.
  */
-export type DeepStep = "startup" | "junk" | "browser-data" | "recycle-bin" | "health";
+export type DeepStep = "fixes" | "startup" | "junk" | "browser-data" | "recycle-bin" | "updates" | "health";

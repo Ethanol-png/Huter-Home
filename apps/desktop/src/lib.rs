@@ -52,6 +52,8 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(modules::network::Running::default())
         .manage(modules::backup::Backups::new(backup_record))
         .manage(modules::shred::Shredder::default())
+        .manage(modules::photo::Photos::default())
+        .manage(modules::guides::Guides::new(folders::data().map(|data| data.join("guides.json"))))
         .manage(Shown::<Leftovers>::default())
         .manage(Removing::default())
         .manage(modules::router::Routers::default())

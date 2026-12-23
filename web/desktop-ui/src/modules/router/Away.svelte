@@ -26,6 +26,19 @@
   let qr = $state('');
   let added = $state('');
   let error = $state('');
+  let password = $state('');
+  let installing = $state(false);
+
+  async function setUp(event: SubmitEvent) {
+    event.preventDefault();
+    installing = true;
+    await act(async () => {
+      const router = await api.vpnSetup(password);
+      password = '';
+      return router;
+    });
+    installing = false;
+  }
 
   async function add(event: SubmitEvent) {
     event.preventDefault();
@@ -50,7 +63,28 @@
 </script>
 
 {#if here.vpn.can === 'no-wireguard'}
-  <Note status="info">This router can't run a home VPN yet. It needs the package WireGuard.</Note>
+  <Card title="Set up the home VPN">
+    <p>
+      Your router needs one more piece of software, WireGuard. It downloads it from OpenWrt's own server, checks it and
+      installs it. The network at home stops for about a minute at the end.
+    </p>
+    {#if here.vpn.devices.length}
+      <Note status="attention">
+        WireGuard is gone, as it is after a router update. Your devices can get in again once it is installed.
+      </Note>
+    {/if}
+    {#if installing}<Note status="info">Installing WireGuard. This takes a few minutes at most.</Note>{/if}
+    <form onsubmit={setUp}>
+      <Field
+        label="The router's main password"
+        secret
+        autocomplete="current-password"
+        bind:value={password}
+        hint="This PC's own login may not install software."
+      />
+      <div><Button type="submit" kind="primary" disabled={busy || !password}>Install WireGuard</Button></div>
+    </form>
+  </Card>
 {:else}
   {#if here.vpn.can === 'not-reachable'}
     <Note status="attention">

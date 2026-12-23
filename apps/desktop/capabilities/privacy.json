@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "privacy",
+  "description": "The Privacy screen. App permissions are only read. Pictures are picked in the system's dialog and only copies are written. Guides open only the addresses built into them.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-app-permissions",
+    "allow-photo-pick",
+    "allow-photo-clean",
+    "allow-photo-stop",
+    "allow-guides",
+    "allow-guide-tick",
+    "allow-guide-clear",
+    "allow-guide-open"
+  ]
+}

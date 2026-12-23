@@ -2433,6 +2433,7 @@ dependencies = [
  "egui_kittest",
  "hu-vault",
  "rfd",
+ "tauri-winres",
  "tempfile",
  "zeroize",
 ]
@@ -4035,6 +4036,7 @@ version = "0.1.0"
 dependencies = [
  "hu-core",
  "hu-sysinfo",
+ "serde",
  "serde_json",
  "tempfile",
  "time",
@@ -4106,6 +4108,7 @@ dependencies = [
 name = "hu-deepclean"
 version = "0.1.0"
 dependencies = [
+ "hu-app-updates",
  "hu-checkup",
  "hu-cleaner",
  "hu-core",
@@ -4189,6 +4192,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-hijack"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-sysinfo",
+ "tempfile",
+]
+
+[[package]]
 name = "hu-ipc"
 version = "0.1.0"
 dependencies = [
@@ -4239,6 +4251,16 @@ dependencies = [
  "time",
  "ts-rs",
  "tungstenite",
+]
+
+[[package]]
+name = "hu-photo"
+version = "0.1.0"
+dependencies = [
+ "crc32fast",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -4324,6 +4346,7 @@ dependencies = [
  "hu-scan",
  "landlock",
  "rustix 1.1.7",
+ "tauri-winres",
  "tempfile",
  "thiserror 2.0.21",
  "windows 0.62.2",
@@ -4490,9 +4513,11 @@ dependencies = [
  "hu-dns",
  "hu-firewall",
  "hu-fix",
+ "hu-hijack",
  "hu-ipc",
  "hu-netscan",
  "hu-netspeed",
+ "hu-photo",
  "hu-quarantine",
  "hu-router",
  "hu-scan",
@@ -4514,6 +4539,7 @@ dependencies = [
  "tauri-plugin-notification",
  "tempfile",
  "time",
+ "toml 1.2.3+spec-1.1.0",
  "ts-rs",
  "zeroize",
 ]

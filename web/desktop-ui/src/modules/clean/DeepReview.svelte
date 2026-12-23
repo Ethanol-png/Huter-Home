@@ -9,9 +9,19 @@
 
   const GROUPS: { id: ActionGroup; title: string; note: string }[] = [
     {
+      id: 'updates',
+      title: 'Updates',
+      note: "An app update can't be undone, so apps are never ticked for you.",
+    },
+    {
       id: 'cleanup',
       title: 'Deletions and cleanup',
       note: 'Files wait in the undo history for 7 days before they are gone, except where it says otherwise.',
+    },
+    {
+      id: 'settings',
+      title: 'Protection and settings',
+      note: 'Each can be switched back in the undo history. Windows may ask for permission.',
     },
     { id: 'startup-and-apps', title: 'Startup and apps', note: 'Never ticked for you. You can switch each back on.' },
     { id: 'needs-you', title: 'Needs you', note: "Hüter can't do these for you. Nothing here is applied." },
@@ -25,11 +35,16 @@
   );
 
   const summary = $derived.by(() => {
-    const { items, bytes, settings } = deep.chosen;
+    const { items, bytes, fixes, updates, startup } = deep.chosen;
     if (items === 0) return 'Nothing ticked';
     const parts = [];
+    const some = (count: number, one: string, many: string) => {
+      if (count > 0) parts.push(`${number(count)} ${count === 1 ? one : many}`);
+    };
+    some(fixes, 'fix', 'fixes');
     if (bytes > 0) parts.push(`${size(bytes)} to clear`);
-    if (settings > 0) parts.push(`${number(settings)} start-up ${settings === 1 ? 'change' : 'changes'}`);
+    some(updates, 'app update', 'app updates');
+    some(startup, 'start-up change', 'start-up changes');
     return parts.join(', ') || `${number(items)} ticked`;
   });
 </script>

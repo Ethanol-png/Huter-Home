@@ -20,6 +20,7 @@ OpenWrt: JSON-RPC over HTTPS at `/ubus`, with a session from `session login`.
 | `unpair` | `username` | Removes it |
 | `paired` | | The apps that may manage this router |
 | `keep_package` | `name` | Keeps a copy of a Hüter package for after a firmware update |
+| `add_vpn` | | Installs WireGuard from the router's package server, then restarts the network. `info.vpn_install` is `running` or `failed` |
 
 There is no method that runs a command or reads a file. Answers with `error`
 instead of a result: `invalid` (with `errors`), `busy`, `no-change`, `no-timer`,

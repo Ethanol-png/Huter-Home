@@ -15,6 +15,7 @@ crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
 crates/hu-backup        encrypted backups, kept in an encrypted drive
 crates/hu-shred         the file shredder
+crates/hu-photo         copies of pictures without their hidden details
 apps/hu-drive-cli       encrypted drives and backups on the command line
 apps/drive-unlock       opens a drive on PCs without Hüter; lies on the stick
 crates/hu-router        talks to the router: firmware, settings, open ports
@@ -113,6 +114,19 @@ The shredder has two steps. The first lists the files the person picked and keep
 that list in the app. The second gets only the list's number, so a screen can't name
 a file to destroy, or shred something else than what it showed.
 
+## Privacy
+
+The app permissions list is read from Windows' own record and changes nothing.
+
+`hu-photo` takes the details out of JPEG, PNG and WebP pictures without decoding
+them: it keeps a list of parts and drops the rest. As with the shredder, the screen
+gets a list and its number, never names a file, and originals are only read.
+
+The opt-out and leak guides are in `docs/copy/en/guides/` and ship with the app. A
+screen can name a step, never an address. Ticks are kept in `guides.json` in the
+app's data folder. Opening a link hands the address to the browser; Hüter itself
+makes no request.
+
 ## The screens
 
 The web view loads only files that ship with the app. Its content policy allows
@@ -143,6 +157,7 @@ Each one is added to this table with its reason before it ships.
 | The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update" |
 | Microsoft, by way of Defender | What Defender itself sends for an update | To get new virus definitions | When the person clicks the fix for old definitions |
 | `downloads.openwrt.org` | The version and the router's chip family, as part of the file names | To find, check and download router firmware | When the person asks for it |
+| `downloads.openwrt.org` (asked by the router, not the PC) | A plain download, so OpenWrt sees the router's internet address, version and chip family | To install WireGuard for the home VPN | Only when the person asks for it |
 | The router at home | The login and the settings | To show and change its settings, and its line on the overview | When the person opens or uses the router screen or the overview |
 | A FRITZ!Box at home | The user name and password the person typed, over an encrypted connection | To read its status | When the person asks for it |
 | `www.spamhaus.org` (asked by the router, not the PC) | A plain download, so Spamhaus sees the router's internet address | The DROP list of networks run by criminals, to block them. Credit: The Spamhaus Project, [terms](https://www.spamhaus.org/drop/terms/) | Once a day, only while the person has turned the blocking on |

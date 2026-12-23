@@ -117,7 +117,7 @@ impl Step for Junk {
             bytes: cleaned.moved.bytes,
             left_alone: cleaned.moved.skipped.len() as u64,
             batch: cleaned.moved.batch,
-            changes: Vec::new(),
+            ..Done::default()
         })
     }
 
