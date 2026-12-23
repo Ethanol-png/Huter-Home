@@ -3,7 +3,8 @@
 
   import { dashboard } from './lib/dashboard.svelte';
   import { modules } from './lib/modules';
-  import { route } from './lib/route.svelte';
+  import { href, route } from './lib/route.svelte';
+  import { scan } from './modules/scan/store.svelte';
   import Helper from './screens/Helper.svelte';
   import Module from './screens/Module.svelte';
   import Overview from './screens/Overview.svelte';
@@ -28,6 +29,11 @@
   const Screen = $derived(route.page in fixed ? fixed[route.page as keyof typeof fixed] : undefined);
 
   onMount(dashboard.refresh);
+
+  // Opened from the right-click menu: go to the scan it asked for.
+  onMount(async () => {
+    if (await scan.startAsked()) location.hash = href('scan');
+  });
 
   // After a move to another screen, start at its top and let screen readers
   // read it.

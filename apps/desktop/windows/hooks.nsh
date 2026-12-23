@@ -11,6 +11,16 @@
   ${EndIf}
 !macroend
 
+; "Scan with Hueter Home" in the menu of a right-click on a file or a folder.
+!define SCAN_FILES "Software\Classes\*\shell\HueterScan"
+!define SCAN_FOLDERS "Software\Classes\Directory\shell\HueterScan"
+
+!macro SCAN_MENU KEY
+  WriteRegStr HKLM "${KEY}" "" "Scan with Hueter Home"
+  WriteRegStr HKLM "${KEY}" "Icon" '"$INSTDIR\huter-home.exe"'
+  WriteRegStr HKLM "${KEY}\command" "" '"$INSTDIR\huter-home.exe" --scan "%1"'
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
   !insertmacro HUETERD uninstall
 !macroend
@@ -19,9 +29,13 @@
   nsExec::Exec '"$INSTDIR\hueterd.exe" install'
   Pop $0
   DetailPrint "hueterd install: $0"
+  !insertmacro SCAN_MENU "${SCAN_FILES}"
+  !insertmacro SCAN_MENU "${SCAN_FOLDERS}"
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  DeleteRegKey HKLM "${SCAN_FILES}"
+  DeleteRegKey HKLM "${SCAN_FOLDERS}"
   ; An update runs the uninstaller too.
   ${If} $UpdateMode = 1
     !insertmacro HUETERD uninstall

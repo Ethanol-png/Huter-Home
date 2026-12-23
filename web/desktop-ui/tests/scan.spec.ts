@@ -71,3 +71,18 @@ test('a stopped scan never says that the PC is clean', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Nothing found before you stopped' })).toBeVisible();
   await expect(page.getByRole('main')).not.toContainText('Nothing harmful found');
 });
+
+test('what the right-click menu asked for is scanned at once, and only once', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('hu-sample-asked-before')) {
+      sessionStorage.setItem('hu-sample-asked', 'C:\\Users\\sam\\Downloads');
+      sessionStorage.setItem('hu-sample-asked-before', 'yes');
+    }
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: '3 files to look at' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/scan$/);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Start the scan' })).toBeVisible();
+});

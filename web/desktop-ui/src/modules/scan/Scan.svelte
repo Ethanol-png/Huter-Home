@@ -48,7 +48,7 @@
     title="Look for malware and adware"
     text="Hüter compares files with known harmful ones, on this PC only. Nothing is uploaded, and nothing is moved until you say so. Microsoft Defender stays on."
     action="Start the scan"
-    onstart={scan.start}
+    onstart={() => scan.start()}
   >
     <Select label="What to scan" {options} bind:value={scan.place} />
     {#if scan.setup?.clamav}
