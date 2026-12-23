@@ -6,6 +6,7 @@
   import { route } from '../lib/route.svelte';
   import { applyTheme, savedTheme, type Theme } from '../lib/theme';
   import ScreenHeader from '../shell/ScreenHeader.svelte';
+  import Data from './trust/Data.svelte';
   import Report from './trust/Report.svelte';
   import Trust from './trust/Trust.svelte';
 
@@ -13,6 +14,7 @@
     { id: '', title: 'General' },
     { id: 'trust', title: 'Trust' },
     { id: 'report', title: 'Support report' },
+    { id: 'data', title: 'Your data' },
   ] as const;
 
   const part = $derived(PARTS.find((p) => p.id === route.part)?.id ?? '');
@@ -34,6 +36,8 @@
   <div class="part wide"><Trust /></div>
 {:else if part === 'report'}
   <div class="part wide"><Report /></div>
+{:else if part === 'data'}
+  <div class="part wide"><Data /></div>
 {:else}
   <div class="part">
     <Select label="Theme" options={themes} bind:value={theme} onchange={applyTheme} />

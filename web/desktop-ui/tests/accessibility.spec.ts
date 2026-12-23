@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'network', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'family', 'undo', 'helper', 'settings', 'settings/trust', 'settings/report', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/accounts', 'help/password-manager', 'help/two-factor', 'help/ad-blocker', 'help/phone-dns'];
+const PAGES = ['overview', 'to-fix', 'protect', 'network', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'family', 'undo', 'helper', 'settings', 'settings/trust', 'settings/report', 'settings/data', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/accounts', 'help/password-manager', 'help/two-factor', 'help/ad-blocker', 'help/phone-dns'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
@@ -17,6 +17,7 @@ const RESULTS = [
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
   { path: 'clean/updates', button: null, shows: 'Notes' },
   { path: 'protect', button: null, shows: 'Safe DNS' },
+  { path: 'settings/data', button: null, shows: 'Which folders to back up' },
   { path: 'settings/report', button: 'Write the report', shows: 'This is all of it' },
 ];
 

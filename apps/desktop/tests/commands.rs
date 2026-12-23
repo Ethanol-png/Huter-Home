@@ -208,3 +208,19 @@ fn the_support_report_is_shown_before_it_can_be_saved() {
     assert!(report.as_str().unwrap().starts_with("Hüter Home support report"), "{report}");
     assert!(call("other", "support_report", json!({})).is_err());
 }
+
+/// Only ids from the list are taken, before any dialog opens or file goes.
+#[test]
+fn the_own_data_commands_take_no_paths() {
+    for command in ["own_data_export", "own_data_forget"] {
+        for chosen in [json!(["C:\\Users"]), json!(["scan", "../undo"])] {
+            let error = call("main", command, json!({ "chosen": chosen })).unwrap_err();
+            assert!(error.as_str().unwrap().contains("no such kind"), "{command}: {error}");
+        }
+        assert!(call("other", command, json!({ "chosen": [] })).is_err());
+    }
+    match call("main", "own_data_list", json!({})) {
+        Ok(list) => assert_eq!(list.as_array().unwrap().len(), 7),
+        Err(error) => assert!(error.as_str().unwrap().contains("Windows"), "{error}"),
+    }
+}

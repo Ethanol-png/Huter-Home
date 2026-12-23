@@ -1,12 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "trust",
-  "description": "The support report. Hüter writes it from a fixed list of facts, and it is saved only where the person says.",
+  "description": "The support report. Hüter writes it from a fixed list of facts, and it is saved only where the person says. And what Hüter keeps about the person, to copy or forget: the screen names ids from a fixed list, never paths.",
   "windows": [
     "main"
   ],
   "permissions": [
     "allow-support-report",
-    "allow-support-report-save"
+    "allow-support-report-save",
+    "allow-own-data-list",
+    "allow-own-data-export",
+    "allow-own-data-forget"
   ]
 }

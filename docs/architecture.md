@@ -161,6 +161,12 @@ status. No other text goes in. The person reads it all first and saves it where 
 like; Hüter sends it nowhere. Writing it runs the same checks as the overview, so it
 makes the same calls.
 
+"Your data" copies or deletes what Hüter keeps about the person. The screen names a
+kind of data by an id from a fixed list in `modules/own_data.rs`, never a path, and only
+that list's files are touched: the data folder is never deleted as a whole. Quarantine,
+held files, the undo history, encrypted drives and backups, the router's files and the
+note that watching is off always stay. A copy goes into a new folder and is not redacted.
+
 ## Network calls
 
 Each one is added to this table with its reason before it ships.
