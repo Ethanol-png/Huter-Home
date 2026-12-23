@@ -27,14 +27,18 @@
   let removing = $state<string>();
   let doing = $state('');
   let said = $state<Said>();
+  /** The row that `doing` and `said` belong to, if not the whole drive. */
+  let at = $state<string>();
 
   const rows = $derived(inFolder(drive.entries, folder));
+  const here = $derived(rows.some((row) => row.path === at) ? at : undefined);
   const cipher = $derived(menus.ciphers.find((c) => c.id === drive.info.cipher)?.label);
   const type = $derived(menus.types.find((t) => t.id === drive.info.method)?.label);
 
   /** Runs one thing at a time, then shows what the drive holds now. */
-  async function run(what: string, job: () => Promise<Said | undefined>) {
+  async function run(what: string, job: () => Promise<Said | undefined>, about?: string) {
     if (doing) return;
+    at = about;
     doing = what;
     said = undefined;
     try {
@@ -66,11 +70,15 @@
     });
 
   const copyOut = (path: string) =>
-    run('Copying out…', async () => {
-      const count = await api.copyOut(path);
-      if (count === null) return undefined;
-      return { status: 'good', text: `${files(count)} copied out. The copy on this PC isn't encrypted.` };
-    });
+    run(
+      'Copying out…',
+      async () => {
+        const count = await api.copyOut(path);
+        if (count === null) return undefined;
+        return { status: 'good', text: `${files(count)} copied out. The copy on this PC isn't encrypted.` };
+      },
+      path,
+    );
 
   const remove = (path: string) =>
     run('Removing…', async () => {
@@ -106,6 +114,16 @@
     });
 </script>
 
+{#snippet outcome()}
+  {#if doing}<Note status="info">{doing}</Note>{/if}
+  {#if said}
+    <Note status={said.status}>
+      {said.text}
+      {#each said.more ?? [] as line (line)}<br />{line}{/each}
+    </Note>
+  {/if}
+{/snippet}
+
 <Card title={drive.info.name}>
   {#snippet aside()}
     <Button kind="primary" icon="drive-locked" disabled={doing !== ''} onclick={onlock}>Lock the drive</Button>
@@ -133,13 +151,7 @@
     <p class="hint">Special software can sometimes bring deleted files back, most of all from a USB stick or SSD.</p>
   {/if}
 
-  {#if doing}<Note status="info">{doing}</Note>{/if}
-  {#if said}
-    <Note status={said.status}>
-      {said.text}
-      {#each said.more ?? [] as line (line)}<br />{line}{/each}
-    </Note>
-  {/if}
+  {#if here === undefined}{@render outcome()}{/if}
 
   <Crumbs {folder} top="All files" onpick={(to) => (folder = to)} />
 
@@ -174,6 +186,7 @@
               {/if}
             {/if}
           </span>
+          {#if here === row.path}<div class="outcome">{@render outcome()}</div>{/if}
         </li>
       {/each}
     </ul>
@@ -239,6 +252,11 @@
     gap: var(--hu-space-2) var(--hu-space-4);
     min-height: 52px;
     border-bottom: 1px solid var(--hu-border);
+  }
+
+  .outcome {
+    grid-column: 1 / -1;
+    padding-bottom: var(--hu-space-3);
   }
 
   .name {

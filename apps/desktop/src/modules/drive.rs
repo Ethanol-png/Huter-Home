@@ -76,6 +76,11 @@ impl From<std::io::Error> for Problem {
     }
 }
 
+/// A file dialog that opens over the app, not in a corner of the screen.
+pub(super) fn dialog<R: Runtime>(window: &tauri::Window<R>) -> rfd::AsyncFileDialog {
+    rfd::AsyncFileDialog::new().set_parent(window)
+}
+
 /// The two menus: encryption types and ciphers.
 #[derive(Serialize)]
 pub struct Menus {
@@ -200,8 +205,8 @@ pub async fn drive_put_travel_app<R: Runtime>(app: AppHandle<R>, folder: String)
 /// Lets the person pick a folder on this PC. Returns it with the vault in it,
 /// if there is one.
 #[tauri::command]
-pub async fn drive_pick_folder() -> Answer<Option<Picked>> {
-    let picked = rfd::AsyncFileDialog::new().set_title("Pick a folder").pick_folder().await;
+pub async fn drive_pick_folder<R: Runtime>(window: tauri::Window<R>) -> Answer<Option<Picked>> {
+    let picked = dialog(&window).set_title("Pick a folder").pick_folder().await;
     Ok(picked.map(|folder| {
         let path = folder.path().to_path_buf();
         Picked { vault: Vault::inspect(&vault_in(&path)).ok(), path }
@@ -263,11 +268,14 @@ pub struct NewKey {
 /// Makes a post-quantum key file where the person says. Returns nothing if
 /// they close the dialog.
 #[tauri::command]
-pub async fn drive_make_key(passphrase: String) -> Answer<Option<NewKey>> {
+pub async fn drive_make_key<R: Runtime>(
+    window: tauri::Window<R>,
+    passphrase: String,
+) -> Answer<Option<NewKey>> {
     if !password::check(&passphrase, &[]).good_enough {
         return Err(VaultError::WeakPassword.into());
     }
-    let picked = rfd::AsyncFileDialog::new()
+    let picked = dialog(&window)
         .set_title("Save the key file, but not on the drive it opens")
         .set_file_name("huter-drive-key.txt")
         .save_file()
@@ -439,11 +447,12 @@ pub async fn drive_lock(drives: State<'_, Drives>) -> Answer<()> {
 #[tauri::command]
 pub async fn drive_add<R: Runtime>(
     app: AppHandle<R>,
+    window: tauri::Window<R>,
     folder: bool,
     delete_originals: bool,
     progress: Channel<u64>,
 ) -> Answer<Option<AddReport>> {
-    let dialog = rfd::AsyncFileDialog::new().set_title("Pick what to encrypt");
+    let dialog = dialog(&window).set_title("Pick what to encrypt");
     let picked = if folder {
         dialog.pick_folder().await.map(|folder| vec![folder])
     } else {
@@ -480,9 +489,10 @@ pub async fn drive_add<R: Runtime>(
 #[tauri::command]
 pub async fn drive_copy_out<R: Runtime>(
     app: AppHandle<R>,
+    window: tauri::Window<R>,
     path: VaultPath,
 ) -> Answer<Option<usize>> {
-    let picked = rfd::AsyncFileDialog::new().set_title("Pick where to put it").pick_folder().await;
+    let picked = dialog(&window).set_title("Pick where to put it").pick_folder().await;
     let Some(picked) = picked else { return Ok(None) };
     work(move || with_open(&app, |vault| Ok(Some(vault.copy_out(&path, picked.path())?.len()))))
         .await
@@ -519,8 +529,8 @@ pub async fn drive_new_recovery_code<R: Runtime>(app: AppHandle<R>) -> Answer<St
 
 /// Saves the recovery card as a text file where the person says.
 #[tauri::command]
-pub async fn drive_save_card(card: String) -> Answer<bool> {
-    let picked = rfd::AsyncFileDialog::new()
+pub async fn drive_save_card<R: Runtime>(window: tauri::Window<R>, card: String) -> Answer<bool> {
+    let picked = dialog(&window)
         .set_title("Save the recovery card, but not on the drive it opens")
         .set_file_name("huter-recovery-card.txt")
         .save_file()

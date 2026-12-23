@@ -18,6 +18,8 @@ class Store {
   open = $state.raw<OpenBackup>();
   doing = $state<Doing>();
   said = $state.raw<Said>();
+  /** Where on the screen `doing` and `said` belong, if not at the top. */
+  at = $state<string>();
 
   /** Runs one thing at a time, then reads what the backup holds now. */
   async run(
@@ -25,8 +27,10 @@ class Store {
     what: string,
     job: (report: (progress: Progress) => void) => Promise<Said | undefined>,
     stoppable = false,
+    at?: string,
   ) {
     if (this.doing) return;
+    this.at = at;
     this.doing = { what, stoppable, stopping: false };
     this.said = undefined;
     try {
