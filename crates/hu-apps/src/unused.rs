@@ -1,10 +1,10 @@
 //! Program folders that nothing Hüter can see still uses.
 //!
-//! This only lists them, and nothing here removes one. Windows keeps no full
-//! record of which program files are needed, so "nothing points here" is a
-//! reason to look, not proof. It leans towards saying nothing: a folder is left
-//! out if anything might use it, if it changed lately, or if any of it can't be
-//! read.
+//! This only lists them. Windows keeps no full record of which program files
+//! are needed, so "nothing points here" is a reason to look, not proof, and
+//! [`crate::orphaned`] asks for much more before one may be moved. It leans
+//! towards saying nothing: a folder is left out if anything might use it, if it
+//! changed lately, or if any of it can't be read.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -137,6 +137,7 @@ fn expand(text: &str, locations: &Locations) -> String {
 
 /// Adds what only Windows itself can list: shortcuts and scheduled tasks.
 pub fn add_shortcuts_and_tasks(found: &mut References, locations: &Locations) {
+    add_startup_scripts(found, locations);
     #[cfg(windows)]
     {
         for target in crate::windows::every_shortcut_target() {
@@ -154,6 +155,24 @@ pub fn add_shortcuts_and_tasks(found: &mut References, locations: &Locations) {
     {
         let _ = locations;
         found.could_not_check("shortcuts and scheduled tasks");
+    }
+}
+
+/// Scripts that run at sign-in name what they start.
+fn add_startup_scripts(found: &mut References, locations: &Locations) {
+    let menu = ["Microsoft", "Windows", "Start Menu", "Programs", "Startup"];
+    for base in [&locations.roaming_app_data, &locations.program_data].into_iter().flatten() {
+        let folder = menu.iter().fold(base.clone(), |path, part| path.join(part));
+        let Ok(entries) = fs::read_dir(folder) else { continue };
+        for path in entries.flatten().map(|entry| entry.path()) {
+            let kind = path.extension().unwrap_or_default().to_string_lossy().to_lowercase();
+            if ["bat", "cmd", "js", "ps1", "vbs", "wsf"].contains(&kind.as_str()) {
+                match fs::read(&path) {
+                    Ok(text) => found.add(&String::from_utf8_lossy(&text), locations),
+                    Err(_) => found.could_not_check("start-up scripts"),
+                }
+            }
+        }
     }
 }
 
@@ -196,7 +215,11 @@ pub fn references(probe: &dyn Probe, installed: &[App], locations: &Locations) -
         for classes in [r"SOFTWARE\Classes", r"SOFTWARE\Classes\WOW6432Node"] {
             ok &= each_key(probe, hive, &format!(r"{classes}\CLSID"), |key| {
                 for server in ["InprocServer32", "LocalServer32"] {
-                    add_key(&mut found, probe, hive, &format!(r"{key}\{server}"), "", locations);
+                    let server = format!(r"{key}\{server}");
+                    // The second names a .NET part that Windows loads by path.
+                    for name in ["", "CodeBase"] {
+                        add_key(&mut found, probe, hive, &server, name, locations);
+                    }
                 }
             });
         }
@@ -207,6 +230,23 @@ pub fn references(probe: &dyn Probe, installed: &[App], locations: &Locations) -
             });
         }
     }
+    for hive in [Hive::CurrentUser, Hive::LocalMachine] {
+        // Helpers that web browsers start.
+        for browser in [r"Google\Chrome", r"Microsoft\Edge", "Mozilla"] {
+            let hosts = format!(r"SOFTWARE\{browser}\NativeMessagingHosts");
+            ok &= each_key(probe, hive, &hosts, |key| {
+                add_key(&mut found, probe, hive, &key, "", locations);
+            });
+        }
+    }
+    // Apps from the Store.
+    let packages = r"SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+    ok &= each_key(probe, Hive::CurrentUser, packages, |key| {
+        add_key(&mut found, probe, Hive::CurrentUser, &key, "PackageRootFolder", locations);
+    });
+    // Libraries Windows loads into other programs.
+    let windows = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows";
+    add_key(&mut found, probe, Hive::LocalMachine, windows, "AppInit_DLLs", locations);
     // `PATH`, and variables that say where a tool is kept.
     for (hive, key) in [
         (Hive::LocalMachine, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),

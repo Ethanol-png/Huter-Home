@@ -3,4 +3,4 @@
 /**
  * The steps, in the order they run.
  */
-export type DeepStep = "restore-point" | "threats" | "fixes" | "startup" | "junk" | "browser-data" | "recycle-bin" | "windows" | "windows-files" | "updates" | "windows-updates" | "drivers" | "drives" | "health";
+export type DeepStep = "restore-point" | "threats" | "fixes" | "startup" | "junk" | "browser-data" | "recycle-bin" | "leftovers" | "windows" | "windows-files" | "updates" | "windows-updates" | "drivers" | "drives" | "health";

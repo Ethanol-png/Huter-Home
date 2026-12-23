@@ -24,6 +24,8 @@ pub enum StepId {
     Junk,
     BrowserData,
     RecycleBin,
+    /// Folders of libraries that removed apps left behind.
+    Leftovers,
     /// What Windows' own tools clear away, before anything new is installed.
     Windows,
     /// Windows' check of its own files, before anything new is installed: a
@@ -43,7 +45,7 @@ pub enum StepId {
 }
 
 impl StepId {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::RestorePoint,
         Self::Threats,
         Self::Fixes,
@@ -51,6 +53,7 @@ impl StepId {
         Self::Junk,
         Self::BrowserData,
         Self::RecycleBin,
+        Self::Leftovers,
         Self::Windows,
         Self::WindowsFiles,
         Self::Updates,

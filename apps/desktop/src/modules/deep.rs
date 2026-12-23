@@ -5,13 +5,16 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::SystemTime;
 
 use hu_app_updates::{WhichApp, Winget as _};
+use hu_apps::orphaned::{self, Ask, Orphan};
+use hu_apps::unused;
 use hu_cleaner::holding::IfTaken;
 use hu_cleaner::junk::Line;
-use hu_cleaner::{BatchId, rules};
+use hu_cleaner::left_behind::{self, LeftFolder};
+use hu_cleaner::{BatchId, Control, Locations, rules};
 use hu_core::{Catalog, Finding, Overview, PlainWords};
 use hu_deepclean::steps::{
-    AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Ran, Sort, Startups,
-    SystemUpdate, SystemUpdates, ThisBin, Threat, Threats,
+    AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Leftovers, Moved, Orphaned,
+    Pending, Ran, Sort, Startups, SystemUpdate, SystemUpdates, ThisBin, Threat, Threats,
 };
 use hu_deepclean::{
     Choice, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step, StepId, Switches,
@@ -320,6 +323,7 @@ fn engine(
     );
     let mut steps: Vec<Box<dyn Step>> = vec![
         Box::new(threats(scanned)),
+        Box::new(leftovers(catalog)),
         Box::new(repairs),
         Box::new(app_updates(catalog)),
         Box::new(system_updates(StepId::WindowsUpdates, offers, catalog)),
@@ -463,6 +467,76 @@ fn threats(scanned: &Scanned) -> Threats {
             let file = report.found.iter().find(|file| file.id == id).ok_or("Scan again first.")?;
             super::scan::quarantine_found(file)
         }),
+    )
+}
+
+/// The folders of libraries that nothing uses, as far as can be seen now.
+fn orphans(control: &Control<'_>) -> Result<Vec<Orphan>, String> {
+    let probe = hu_sysinfo::probe::this_pc();
+    let installed = hu_apps::installed::list(&*probe)
+        .map_err(|error| format!("Hüter can't read Windows' list of apps: {error}"))?;
+    let locations = Locations::of_this_pc();
+    let mut references = unused::references(&*probe, &installed, &locations);
+    unused::add_shortcuts_and_tasks(&mut references, &locations);
+    let now = SystemTime::now();
+    let search = unused::find(&installed, &references, &locations, &unused::maker, control, now);
+    let ask = Ask { maker: &unused::maker, signers: &orphaned::signers, in_use: &orphaned::in_use };
+    Ok(orphaned::find(&search, &locations, &ask))
+}
+
+/// Checks the chosen folders once more and moves those that still pass.
+fn hold_orphans(wanted: &[String], catalog: &Catalog) -> Result<Moved, String> {
+    let control = Control::unattended();
+    let now_orphaned = orphans(&control)?;
+    let Cleaner { guard, holding, .. } = Cleaner::of_this_pc()?;
+    let mut moved = Moved::default();
+    let mut folders = Vec::new();
+    for folder in wanted {
+        let looked = now_orphaned
+            .iter()
+            .find(|orphan| hu_cleaner::path_serde::readable(&orphan.folder) == *folder)
+            .ok_or_else(|| catalog.words(&"deep.leftover-changed".into()).means)
+            .and_then(|orphan| {
+                let looked = LeftFolder::look(&orphan.folder, &guard, &control)
+                    .map_err(|reason| reason.to_string())?;
+                // Whole or not at all: a half-moved folder helps nobody.
+                if looked.files() != orphan.files || looked.unreadable_folders > 0 {
+                    return Err(catalog.words(&"deep.leftover-changed".into()).means);
+                }
+                Ok(looked)
+            });
+        match looked {
+            Ok(looked) => folders.push(looked),
+            Err(reason) => moved.stayed.push((folder.clone(), reason)),
+        }
+    }
+    if folders.is_empty() {
+        return Ok(moved);
+    }
+    let folders: Vec<&LeftFolder> = folders.iter().collect();
+    let held = left_behind::hold(&folders, &[], &guard, &holding, &control, SystemTime::now())
+        .map_err(|error| format!("Hüter couldn't move them: {error}"))?;
+    moved.files = held.files;
+    moved.bytes = held.bytes;
+    moved.left_alone = held.skipped.len() as u64;
+    moved.batch = held.batch;
+    Ok(moved)
+}
+
+fn leftovers(catalog: &Arc<Catalog>) -> Leftovers {
+    let catalog = Arc::clone(catalog);
+    Leftovers::new(
+        Box::new(|| {
+            Ok(orphans(&Control::unattended())?
+                .into_iter()
+                .map(|orphan| Orphaned {
+                    folder: hu_cleaner::path_serde::readable(&orphan.folder),
+                    bytes: orphan.bytes,
+                    files: orphan.files,
+                })
+                .collect())
+        }),
+        Box::new(move |wanted| hold_orphans(wanted, &catalog)),
     )
 }
 

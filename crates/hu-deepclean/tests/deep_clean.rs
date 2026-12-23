@@ -14,8 +14,8 @@ use hu_cleaner::recycle_bin::RecycleBin;
 use hu_cleaner::{Guard, HoldingArea, Locations, rules};
 use hu_core::{ActionGroup, Area, Finding, Fix, Module, Risk, Status, UndoSupport};
 use hu_deepclean::steps::{
-    AppUpdates, Bin, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Ran, Sort,
-    Startups, SystemUpdate, SystemUpdates, Threat, Threats,
+    AppUpdates, Bin, Chore, Chores, Emptying, Health, Installed, Junk, Leftovers, Moved, Orphaned,
+    Pending, Ran, Sort, Startups, SystemUpdate, SystemUpdates, Threat, Threats,
 };
 use hu_deepclean::{
     Choice, Engine, History, Item, Progress, Review, State, Step, StepId, Switches,
@@ -650,4 +650,39 @@ fn a_flagged_file_is_never_ticked_and_only_a_ticked_one_is_moved() {
     assert_eq!(*moved.lock().unwrap(), [0]);
     assert_eq!(report.count, 1);
     assert_eq!(report.failed.len(), 1);
+}
+
+#[test]
+fn a_leftover_folder_is_never_ticked_and_only_a_ticked_one_is_checked_and_moved() {
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let moving = Arc::clone(&asked);
+    let orphan = |name: &str| Orphaned { folder: name.to_owned(), bytes: 100, files: 3 };
+    let step = Leftovers::new(
+        Box::new(move || Ok(vec![orphan("one"), orphan("two"), orphan("three")])),
+        Box::new(move |wanted| {
+            moving.lock().unwrap().extend(wanted.to_vec());
+            Ok(Moved {
+                files: 3,
+                bytes: 100,
+                stayed: vec![("two".to_owned(), "It changed.".to_owned())],
+                ..Moved::default()
+            })
+        }),
+    );
+    let mut engine = Engine::new(vec![Box::new(step)], None);
+    let switches = Switches::default();
+    let review = scan(&mut engine, &switches);
+    assert!(review.items.iter().all(|item| !item.ticked));
+    let words = hu_core::Catalog::load("en").unwrap();
+    assert!(review.items.iter().all(|item| words.contains(&item.text.id)));
+    assert!(words.contains("deep.leftover-changed"));
+
+    let mut choices = as_offered(&review);
+    for key in ["leftover/one", "leftover/two"] {
+        tick(&mut choices, key);
+    }
+    let report = engine.apply(&review, &choices, &switches, &|_| {});
+
+    assert_eq!(*asked.lock().unwrap(), ["one", "two"]);
+    assert_eq!((report.count, report.bytes, report.failed.len()), (3, 100, 1));
 }

@@ -7,13 +7,14 @@
 //!    registry keys that carry the name of this app and of no other. All of it
 //!    can be put back for seven days.
 //!
-//! [`unused`] lists program folders that nothing seems to use. It never removes
-//! one.
+//! [`unused`] lists program folders that nothing seems to use, and
+//! [`orphaned`] says which few of them are safe enough to move away.
 
 pub mod installed;
 pub mod keys;
 pub mod leftovers;
 pub mod names;
+pub mod orphaned;
 pub mod uninstall;
 pub mod unused;
 
