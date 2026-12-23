@@ -21,6 +21,8 @@
     "allow-network-test-speed",
     "allow-network-stop-speed",
     "allow-network-set-plan",
+    "allow-network-set-schedule",
+    "allow-network-flaws",
     "allow-network-forget-speeds",
     "allow-network-protection",
     "allow-network-countries",

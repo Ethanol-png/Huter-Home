@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde::{Deserialize, Serialize};
 
 pub use delay::{Delay, Grade};
-pub use results::{Agreed, Plan, ResultError, Results, Speed};
+pub use results::{Agreed, Every, Plan, ResultError, Results, Speed};
 pub use server::{Server, find_server};
 
 #[derive(Debug, thiserror::Error)]

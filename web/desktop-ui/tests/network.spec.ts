@@ -115,3 +115,21 @@ test('a country and a list of addresses can be blocked', async ({ page }) => {
   await block.click();
   await expect(page.getByRole('button', { name: 'Unblock Ads' })).toBeVisible();
 });
+
+test('a scheduled speed test is off until switched on', async ({ page }) => {
+  await open(page, 'Speed');
+  await expect(page.getByRole('combobox', { name: /Test by itself/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'I agree, test the speed' }).click();
+  const every = page.getByRole('combobox', { name: /Test by itself/ });
+  await expect(every).toHaveValue('');
+  await every.selectOption('day');
+  await expect(every).toHaveValue('day');
+});
+
+test('known flaws are only looked up when asked, and are not called certain', async ({ page }) => {
+  await page.goto('/#/network');
+  await expect(page.getByText('CVE-2000-0000')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Check for known flaws' }).click();
+  await expect(page.getByText(/CVE-2000-0000/)).toBeVisible();
+  await expect(page.getByText(/This doesn't mean\s+a device is open to them/)).toBeVisible();
+});

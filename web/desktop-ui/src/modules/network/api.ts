@@ -2,6 +2,8 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 import { inApp } from '../../lib/backend';
+import type { Every } from '../../lib/bindings/network/Every';
+import type { Notes } from '../../lib/bindings/network/Notes';
 import type { Advice } from '../../lib/bindings/network/Advice';
 import type { App } from '../../lib/bindings/network/App';
 import type { Device } from '../../lib/bindings/network/Device';
@@ -49,6 +51,8 @@ export interface Wifi {
 export interface Speeds {
   agreed: boolean;
   plan: Plan | null;
+  /** How often a test runs by itself, or null for never. */
+  every: Every | null;
   /** Oldest first. */
   speeds: Speed[];
   enough_for_today: boolean;
@@ -84,6 +88,8 @@ export interface NetworkApi {
   stopSpeed(): Promise<void>;
   setPlan(plan: Plan | null): Promise<Speeds>;
   forgetSpeeds(): Promise<Speeds>;
+  setSchedule(every: Every | null): Promise<Speeds>;
+  flaws(): Promise<Notes>;
   protection(): Promise<Protection>;
   countries(): Promise<string[]>;
   block(target: Target): Promise<Protection>;
@@ -112,6 +118,8 @@ const app: NetworkApi = {
   stopSpeed: () => invoke('network_stop_speed'),
   setPlan: (plan) => invoke('network_set_plan', { plan }),
   forgetSpeeds: () => invoke('network_forget_speeds'),
+  setSchedule: (every) => invoke('network_set_schedule', { every }),
+  flaws: () => invoke('network_flaws'),
   protection: () => invoke('network_protection'),
   countries: () => invoke('network_countries'),
   block: (target) => invoke('network_block', { target }),

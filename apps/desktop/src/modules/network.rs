@@ -18,16 +18,17 @@ use hu_ipc::Client;
 use hu_netscan::connections::App;
 use hu_netscan::devices::{Device, Known};
 use hu_netscan::doors::{DeviceDoor, PcDoor, Share};
+use hu_netscan::flaws;
 use hu_netscan::outages::{Log, Outage};
 use hu_netscan::wifi::{Advice, Nearby};
 use hu_netscan::{
     Country, Home, LookError, Mac, connections, country, dns, doors, internet, outages, wifi,
 };
-use hu_netspeed::{Plan, Progress, Results, Speed, Stop};
+use hu_netspeed::{Every, Plan, Progress, Results, Speed, Stop};
 use hu_watch::Level;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Runtime, State, ipc::Channel};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State, ipc::Channel};
 use time::OffsetDateTime;
 
 use crate::folders;
@@ -342,6 +343,7 @@ pub async fn network_outages() -> Answer<Vec<Outage>> {
 pub struct Speeds {
     agreed: bool,
     plan: Option<Plan>,
+    every: Option<Every>,
     /// Oldest first.
     speeds: Vec<Speed>,
     enough_for_today: bool,
@@ -352,6 +354,7 @@ impl Speeds {
         Self {
             agreed: results.agreed().is_some(),
             plan: results.plan(),
+            every: results.every(),
             speeds: results.speeds().to_vec(),
             enough_for_today: results.enough_for_today(OffsetDateTime::now_utc()),
         }
@@ -390,26 +393,52 @@ pub async fn network_test_speed(
             }
             results.agreed().ok_or_else(|| "This needs your yes first.".to_owned())
         })?;
-        let sentence = |error: hu_netspeed::SpeedError| {
-            let text = error.to_string();
-            let mut letters = text.chars();
-            let first = letters.next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
-            format!("{first}{}.", letters.as_str())
-        };
-        let server = hu_netspeed::find_server(&agreed).map_err(sentence)?;
-        let report = |now| {
+        run_speed_test(&agreed, &stop, &|now| {
             // Fails when the window is gone. The result is saved anyway.
             let _ = progress.send(now);
-        };
-        let measured = hu_netspeed::run(&server, &stop, &report).map_err(sentence)?;
-        with_results(|results| {
-            results.add(measured, OffsetDateTime::now_utc());
-            Ok(Speeds::of(results))
         })
     })
     .await;
     *lock(&running.0) = None;
     result
+}
+
+fn run_speed_test(
+    agreed: &hu_netspeed::Agreed,
+    stop: &Stop,
+    report: &(dyn Fn(Progress) + Sync),
+) -> Answer<Speeds> {
+    let sentence = |error: hu_netspeed::SpeedError| {
+        let text = error.to_string();
+        let mut letters = text.chars();
+        let first = letters.next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
+        format!("{first}{}.", letters.as_str())
+    };
+    let server = hu_netspeed::find_server(agreed).map_err(sentence)?;
+    let measured = hu_netspeed::run(&server, stop, report).map_err(sentence)?;
+    with_results(|results| {
+        results.add(measured, OffsetDateTime::now_utc());
+        Ok(Speeds::of(results))
+    })
+}
+
+/// Tests the speed if the person asked for it to happen by itself and the time
+/// has come. Returns whether it tried.
+fn scheduled_speed_test(running: &Running) -> bool {
+    let due = with_results(|results| Ok(results.due(OffsetDateTime::now_utc())));
+    let Ok(Some(agreed)) = due else { return false };
+    let stop = Stop::default();
+    {
+        let mut running = lock(&running.0);
+        if running.is_some() {
+            return false;
+        }
+        *running = Some(stop.clone());
+    }
+    // A test that fails is tried again later; the screen's own button says why.
+    let _ = run_speed_test(&agreed, &stop, &|_| {});
+    *lock(&running.0) = None;
+    true
 }
 
 #[tauri::command]
@@ -427,6 +456,52 @@ pub async fn network_set_plan(plan: Option<Plan>) -> Answer<Speeds> {
             results.set_plan(plan).map_err(|_| "That isn't a speed.".to_owned())?;
             Ok(Speeds::of(results))
         })
+    })
+    .await
+}
+
+/// Switches the tests that run by themselves on or off.
+#[tauri::command]
+pub async fn network_set_schedule(every: Option<Every>) -> Answer<Speeds> {
+    work(move || {
+        with_results(|results| {
+            results.set_every(every);
+            Ok(Speeds::of(results))
+        })
+    })
+    .await
+}
+
+/// Compares the devices with CISA's list of flaws that attackers have used. The
+/// list is downloaded at most once a day, and nothing about the devices is sent.
+#[tauri::command]
+pub async fn network_flaws() -> Answer<flaws::Notes> {
+    work(|| {
+        let path = own_file("known-flaws.json")?;
+        let fresh = std::fs::metadata(&path)
+            .and_then(|file| file.modified())
+            .is_ok_and(|at| at.elapsed().is_ok_and(|age| age < Duration::from_secs(86_400)));
+        let saved = fresh
+            .then(|| std::fs::read(&path).ok())
+            .flatten()
+            .and_then(|bytes| flaws::Catalog::read(&bytes).ok());
+        let catalog = match saved {
+            Some(catalog) => catalog,
+            None => {
+                let catalog = flaws::download().map_err(look_failed)?;
+                // Without the copy the next check downloads it again.
+                if let Ok(bytes) = serde_json::to_vec(&catalog) {
+                    if let Some(folder) = path.parent() {
+                        let _ = std::fs::create_dir_all(folder);
+                    }
+                    let _ = std::fs::write(&path, bytes);
+                }
+                catalog
+            }
+        };
+        let home = Home::look().map_err(look_failed)?;
+        let devices = with_devices(|known| known.devices(&home))?;
+        Ok(catalog.notes(&devices))
     })
     .await
 }
@@ -607,8 +682,15 @@ pub fn watch<R: Runtime>(app: &AppHandle<R>) {
     const STEP: Duration = Duration::from_secs(20);
     let app = app.clone();
     thread::spawn(move || {
+        // The last scheduled test, so that one that fails isn't retried at once.
+        let mut tested = None::<std::time::Instant>;
         for step in 0_u32.. {
             let _ = note_outage();
+            if tested.is_none_or(|at| at.elapsed() >= Duration::from_secs(3600))
+                && scheduled_speed_test(&app.state::<Running>())
+            {
+                tested = Some(std::time::Instant::now());
+            }
             for news in new_apps().unwrap_or_default() {
                 let _ = app.emit("network-news", news);
             }
