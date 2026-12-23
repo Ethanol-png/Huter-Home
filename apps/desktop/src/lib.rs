@@ -5,11 +5,14 @@
 //! in `capabilities/`.
 
 mod answer;
+pub mod autostart;
 pub mod checks;
 pub mod fixes;
 pub mod folders;
 pub mod jobs;
 pub mod modules;
+#[cfg(windows)]
+mod tray;
 
 use hu_apps::leftovers::Leftovers;
 use hu_cleaner::duplicates::Duplicates;
@@ -80,14 +83,54 @@ fn housekeeping() {
 /// Starts the app and returns when its window closes.
 pub fn run() -> tauri::Result<()> {
     std::thread::spawn(housekeeping);
-    configure(tauri::Builder::default())
+    configure(one_window_only(tauri::Builder::default()))
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let asked = modules::scan::asked_path(std::env::args_os());
             app.state::<modules::scan::Asked>().set(asked);
+            open_or_wait(app.handle());
             modules::watch::start(app.handle().clone());
             modules::network::watch(app.handle());
             Ok(())
         })
         .run(tauri::generate_context!())
+}
+
+/// A second start, such as from the right-click menu, goes to the window that is
+/// already there. This has to be the first plugin.
+#[cfg(windows)]
+fn one_window_only(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    use tauri::Emitter as _;
+
+    builder
+        .plugin(tauri_plugin_single_instance::init(|app, arguments, _| {
+            let asked = modules::scan::asked_path(arguments.into_iter().map(Into::into));
+            tray::open_window(app);
+            if asked.is_some() {
+                app.state::<modules::scan::Asked>().set(asked);
+                // The screen then asks what for.
+                let _ = app.emit("scan-asked", ());
+            }
+        }))
+        .on_window_event(tray::keep_running)
+}
+
+#[cfg(not(windows))]
+fn one_window_only(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    builder
+}
+
+/// Started by hand, the window opens. Started by Windows at sign-in, Hüter waits
+/// by the clock, and opens the window if it can't put its icon there.
+fn open_or_wait<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    #[cfg(windows)]
+    if autostart::is_switched_on(&*hu_settings::this_pc()) == Some(true) {
+        let shown = tray::show(app);
+        if shown.is_ok() && std::env::args_os().any(|argument| argument == autostart::QUIET) {
+            return;
+        }
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+    }
 }

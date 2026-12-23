@@ -92,6 +92,14 @@ are written to the undo history with the same finding, so ending it takes back b
 
 `tests/network` builds a home and a line of known speed inside one Linux machine.
 
+## Starting with Windows
+
+Off until the person switches it on, on the Activity screen. It is one value under the
+user's `Run` key, made by the change `hueter.start-with-windows`, so the undo history
+has it and the uninstaller removes it. While it is on, an icon sits by the clock and
+closing the window only hides it. Starting Hüter a second time, also from the
+right-click menu, goes to the copy that is already running.
+
 ## The scanner
 
 `hu-scan` walks folders, compares fingerprints, and sends the bytes of each file to

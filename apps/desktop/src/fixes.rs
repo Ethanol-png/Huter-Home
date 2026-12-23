@@ -11,7 +11,7 @@ use hu_fix::{Actions, Applied, Engine, Journal, Problem, Reach, Tell};
 use hu_ipc::Client;
 use serde_json::{Value, json};
 
-use crate::folders;
+use crate::{autostart, folders};
 
 /// A finding's text, the action that puts it right, and the action's one
 /// parameter, if it has one.
@@ -95,7 +95,9 @@ pub fn app_updates() -> Arc<Recent> {
 
 /// What the app does itself: the person's own settings and apps.
 fn own_actions() -> Actions {
-    hu_settings::actions(&hu_settings::this_pc())
+    let windows = hu_settings::this_pc();
+    hu_settings::actions(&windows)
+        .and(autostart::actions(&windows))
         .and(hu_hijack::actions(&hu_hijack::store::this_pc()))
         .with(UpdateApp(app_updates()))
         .only(Reach::User)

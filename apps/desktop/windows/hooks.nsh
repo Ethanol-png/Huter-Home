@@ -40,6 +40,8 @@
   ${If} $UpdateMode = 1
     !insertmacro HUETERD uninstall
   ${Else}
+    ; "Start Hüter with Windows", if the person switched it on.
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "HueterHome"
     !insertmacro HUETERD remove
   ${EndIf}
 !macroend

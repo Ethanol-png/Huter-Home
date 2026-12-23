@@ -15,6 +15,7 @@ const event = (at: string, level: EventView['level'], kind: string, title: strin
 
 let view: WatchView = {
   on: true,
+  start_with_windows: false,
   muted: 0,
   events: [
     event(
@@ -38,6 +39,7 @@ let view: WatchView = {
 export const sampleWatcher: WatchApi = {
   view: async () => view,
   switch: async (on) => (view = { ...view, on }),
+  startWithWindows: async (on) => (view = { ...view, start_with_windows: on }),
   mute: async (about) =>
     (view = {
       ...view,

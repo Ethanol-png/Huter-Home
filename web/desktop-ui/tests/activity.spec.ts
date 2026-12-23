@@ -25,3 +25,12 @@ test('quiet events have no buttons, and emptying the list takes a second click',
   await page.getByRole('button', { name: 'Empty it' }).click();
   await expect(page.getByText('Nothing has happened since Hüter started watching.')).toBeVisible();
 });
+
+test('starting with Windows is off until the person switches it on', async ({ page }) => {
+  await page.goto('/#/scan/activity');
+  await expect(page.getByText('Off. Hüter only runs')).toBeVisible();
+  await page.getByRole('button', { name: 'Start Hüter with Windows' }).click();
+  await expect(page.getByText('waits by the clock')).toBeVisible();
+  await page.getByRole('button', { name: "Don't start with Windows" }).click();
+  await expect(page.getByText('Off. Hüter only runs')).toBeVisible();
+});

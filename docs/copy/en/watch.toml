@@ -68,3 +68,11 @@ will_do = "Show it on the Network screen, under Devices."
 title = "A new device is on your network"
 means = "It gave no name, and Hüter hasn't seen it here before. If it isn't yours or a guest's, change the Wi-Fi password."
 will_do = "Show it on the Network screen, under Devices."
+
+["watch.autostart.done.on"]
+title = "Set Hüter to start with Windows"
+means = "It waits by the clock and watches. Undo switches this off again."
+
+["watch.autostart.done.off"]
+title = "Stopped Hüter from starting with Windows"
+means = "It only runs when you open it. Undo switches this on again."

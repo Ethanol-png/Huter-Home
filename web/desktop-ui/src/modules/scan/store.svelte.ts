@@ -71,7 +71,10 @@ class Scan {
         if ((await api.pick(place === 'folder')) === null) return;
         place = 'picked';
       }
-      if (job.label !== null) return;
+      if (job.label !== null) {
+        if (asked) this.message = 'Hüter is busy. Ask for this scan again when it has finished.';
+        return;
+      }
       this.scanning = true;
       this.progress = null;
       this.again();

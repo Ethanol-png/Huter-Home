@@ -1,6 +1,7 @@
 // What the Scan & remove screen asks the app to do. Files are named by their
 // number in the last report, never by path.
 import { Channel, invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 
 import { inApp } from '../backend';
 import type { DefenderAnswer } from '../bindings/scan/DefenderAnswer';
@@ -47,3 +48,10 @@ const app: ScanApi = {
 
 /** In a plain browser the screen works on made-up files. */
 export const scanner = async (): Promise<ScanApi> => (inApp ? app : (await import('./sample')).sampleScanner);
+
+/** Calls back when a second start of Hüter asked for a scan. Returns how to stop. */
+export function onScanAsked(callback: () => void): () => void {
+  if (!inApp) return () => {};
+  const stop = listen('scan-asked', callback);
+  return () => void stop.then((off) => off());
+}

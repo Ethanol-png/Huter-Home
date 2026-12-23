@@ -25,6 +25,7 @@ use time::OffsetDateTime;
 
 use crate::folders::{self, Scanning, threat_data};
 use crate::jobs::background;
+use crate::{autostart, fixes};
 
 /// How often to look. A look asks Windows a few questions and takes well under
 /// a second.
@@ -196,6 +197,8 @@ fn pop_up<R: Runtime>(app: &AppHandle<R>, events: &[Event]) {
 pub struct WatchView {
     /// False if the person switched watching off.
     pub on: bool,
+    /// Whether Windows starts Hüter at sign-in. `None` if that can't be read.
+    pub start_with_windows: Option<bool>,
     /// Newest first.
     pub events: Vec<EventView>,
     /// How many things the person said not to be told about.
@@ -245,6 +248,38 @@ pub async fn watch_switch(on: bool, watch: State<'_, Watch>) -> Result<WatchView
     .await
 }
 
+/// Starts Hüter with Windows, or stops doing that. Undo puts it back.
+#[tauri::command]
+pub async fn watch_start_with_windows<R: Runtime>(
+    on: bool,
+    app: AppHandle<R>,
+    watch: State<'_, Watch>,
+) -> Result<WatchView, String> {
+    let watch = watch.inner().clone();
+    background(move || {
+        fixes::apply(autostart::NAME, &serde_json::json!({ "on": on }), "", &|_| ())
+            .map_err(|problem| format!("Hüter can't change that: {problem}."))?;
+        set_icon(&app, on);
+        view(&watch)
+    })
+    .await
+}
+
+/// The icon by the clock goes with the switch.
+fn set_icon<R: Runtime>(app: &AppHandle<R>, on: bool) {
+    #[cfg(windows)]
+    if on {
+        // Without the icon, closing the window still closes Hüter.
+        if let Err(error) = crate::tray::show(app) {
+            eprintln!("Hüter can't show its icon: {error}");
+        }
+    } else {
+        crate::tray::remove(app);
+    }
+    #[cfg(not(windows))]
+    let _ = (app, on);
+}
+
 /// "Don't tell me about this again", or, without `about`, forget all of those.
 #[tauri::command]
 pub async fn watch_mute(
@@ -288,6 +323,7 @@ fn view(watch: &Watch) -> Result<WatchView, String> {
     let muted = watch.lock().as_ref().map_or(0, Watcher::muted);
     Ok(WatchView {
         on: !files.off.exists(),
+        start_with_windows: autostart::is_switched_on(&*hu_settings::this_pc()),
         muted,
         events: events
             .into_iter()
