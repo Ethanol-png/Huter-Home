@@ -18,4 +18,8 @@ batches: Array<BatchId>, changes: Array<string>,
 /**
  * What was ticked and didn't work.
  */
-failed: Array<DeepFailed>, };
+failed: Array<DeepFailed>, 
+/**
+ * Updates that a restart finishes.
+ */
+after_restart: Array<string>, };

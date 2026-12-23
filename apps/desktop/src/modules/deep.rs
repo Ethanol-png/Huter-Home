@@ -10,7 +10,8 @@ use hu_cleaner::junk::Line;
 use hu_cleaner::{BatchId, rules};
 use hu_core::{Catalog, Finding, Overview, PlainWords};
 use hu_deepclean::steps::{
-    AppUpdates, Chore, Chores, Emptying, Health, Junk, Pending, Startups, ThisBin,
+    AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Startups, SystemUpdate,
+    SystemUpdates, ThisBin,
 };
 use hu_deepclean::{
     Choice, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step, StepId, Switches,
@@ -19,6 +20,7 @@ use hu_ipc::Client;
 use hu_maintenance::RECENT_SECONDS;
 use hu_sysinfo::list_file::ListFile;
 use hu_sysinfo::startup::list_this_pc;
+use hu_windows_update::{Candidate, Hold, Outcome, WhichUpdate, left_to_windows};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::State;
@@ -84,8 +86,22 @@ pub struct DeepFound {
     #[serde(with = "time::serde::rfc3339::option")]
     #[cfg_attr(feature = "bindings", ts(type = "string | null"))]
     pub restore_point: Option<OffsetDateTime>,
-    /// Windows' own clean-up isn't offered until the PC has been restarted.
+    /// Windows' own clean-up and updates aren't offered until the PC has been
+    /// restarted.
     pub restart_pending: bool,
+    /// Windows updates aren't offered because Windows' settings say so.
+    pub updates_held: Option<UpdatesHeld>,
+    /// Updates that only Windows Update can install.
+    pub updates_left: Vec<String>,
+}
+
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "deep/"))]
+pub enum UpdatesHeld {
+    Paused,
+    Managed,
 }
 
 /// What a Deep Clean did. The last one is kept.
@@ -110,6 +126,9 @@ pub struct DeepReport {
     /// What was ticked and didn't work.
     #[serde(default)]
     pub failed: Vec<DeepFailed>,
+    /// Updates that a restart finishes.
+    #[serde(default)]
+    pub after_restart: Vec<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -239,6 +258,7 @@ fn engine(
     findings: Arc<Mutex<Vec<Finding>>>,
     catalog: &Arc<Catalog>,
     upkeep: &Upkeep,
+    offers: &Offers,
 ) -> Result<Engine, String> {
     let Cleaner { locations, guard, holding } = Cleaner::of_this_pc()?;
     let [junk, browser_data] =
@@ -265,6 +285,7 @@ fn engine(
     let mut steps: Vec<Box<dyn Step>> = vec![
         Box::new(repairs),
         Box::new(app_updates(catalog)),
+        Box::new(system_updates(offers, catalog)),
         Box::new(startups),
         Box::new(junk),
         Box::new(browser_data),
@@ -274,6 +295,87 @@ fn engine(
     steps.extend(upkeep_steps(upkeep, catalog));
     let history = folders::data().map(|data| History::new(data.join("deep-times.json")));
     Ok(Engine::new(steps, history))
+}
+
+/// What Windows Update offers, asked once per scan.
+#[derive(Clone, Default)]
+struct Offered {
+    updates: Vec<Candidate>,
+    held: Option<UpdatesHeld>,
+    left: Vec<String>,
+}
+
+type Offers = Arc<dyn Fn() -> Result<Offered, String> + Send + Sync>;
+
+/// Asks Windows Update, unless its settings or a pending restart say not to.
+/// The search can take minutes, and needs no administrator.
+fn offers(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> Offers {
+    let (upkeep, catalog) = (Arc::clone(upkeep), Arc::clone(catalog));
+    let seen = OnceLock::new();
+    Arc::new(move || {
+        seen.get_or_init(|| {
+            let windows = hu_windows_update::this_pc();
+            let explain = |problem| Trouble::new(&problem, &catalog).means;
+            if let Some(hold) = windows.hold().map_err(explain)? {
+                let held = match hold {
+                    Hold::Paused => UpdatesHeld::Paused,
+                    Hold::Managed => UpdatesHeld::Managed,
+                };
+                return Ok(Offered { held: Some(held), ..Offered::default() });
+            }
+            // Without the service the list is still worth showing.
+            if upkeep().is_ok_and(|state| state.restart_pending) {
+                return Ok(Offered::default());
+            }
+            let (updates, left): (Vec<_>, Vec<_>) = windows
+                .pending()
+                .map_err(explain)?
+                .into_iter()
+                .partition(|update| left_to_windows(update).is_none());
+            Ok(Offered { updates, held: None, left: left.into_iter().map(|u| u.title).collect() })
+        })
+        .clone()
+    })
+}
+
+/// The updates Windows offers, and how to install one.
+fn system_updates(offers: &Offers, catalog: &Arc<Catalog>) -> SystemUpdates {
+    let (offers, installing) = (Arc::clone(offers), Arc::clone(catalog));
+    SystemUpdates::new(
+        Box::new(move || Ok(offers()?.updates.iter().filter_map(system_update).collect())),
+        Box::new(move |update| {
+            fixes::apply(&update.fix.id, &update.fix.params, "updates.windows.waiting", &|_| ())
+                .map_err(|problem| Trouble::new(&problem, &installing).means)?;
+            // The service installed it. If it can't say how that ended, Windows
+            // still asks for the restart itself.
+            let asked = json!({
+                "id": update.fix.params["id"],
+                "revision": update.fix.params["revision"],
+            });
+            let outcome: Option<Outcome> =
+                Client.look("windows.update-outcome", asked).unwrap_or_default();
+            Ok(match outcome {
+                Some(Outcome::AfterRestart) => Installed::AfterRestart,
+                _ => Installed::Now,
+            })
+        }),
+    )
+}
+
+/// Ticked only if Windows would install it by itself.
+fn system_update(found: &Candidate) -> Option<SystemUpdate> {
+    let which =
+        WhichUpdate { id: found.id.clone(), revision: found.revision, title: found.title.clone() };
+    // One the action doesn't accept as an update isn't offered.
+    let mut fix = fixes::offer("windows.install-update", &json!(which))?;
+    fix.needs.restart = found.always_restarts;
+    Some(SystemUpdate {
+        id: found.id.clone(),
+        title: found.title.clone(),
+        bytes: found.bytes,
+        ticked: found.automatic && !found.optional,
+        fix,
+    })
 }
 
 /// The apps with a newer version, and how to install one.
@@ -327,7 +429,8 @@ pub async fn deep_find(
         *deep.scan() = None;
         let findings = Arc::default();
         let seen = upkeep(&catalog);
-        let mut engine = engine(checks, Arc::clone(&findings), &catalog, &seen)?;
+        let offered = offers(&seen, &catalog);
+        let mut engine = engine(checks, Arc::clone(&findings), &catalog, &seen, &offered)?;
         let saved = saved_file().and_then(|file| file.read().ok()?.pop());
         let review = engine.find(&deep.0.switches, saved.as_ref(), &|now| {
             send(&progress, now.clone());
@@ -342,6 +445,8 @@ pub async fn deep_find(
             saved_at: saved.map(|saved| saved.at),
             restore_point: seen().ok().and_then(|state| recent(state.restore_point)),
             restart_pending: seen().is_ok_and(|state| state.restart_pending),
+            updates_held: offered().ok().and_then(|found| found.held),
+            updates_left: offered().map(|found| found.left).unwrap_or_default(),
         };
         *deep.scan() = Some(Scan { engine, review, findings, catalog });
         Ok(found)
@@ -396,6 +501,11 @@ pub async fn deep_apply(
             batches: done.batches,
             changes: done.changes,
             failed: done.failed.iter().map(|f| DeepFailed::new(f, &scan.catalog)).collect(),
+            after_restart: done
+                .after_restart
+                .iter()
+                .map(|text| scan.catalog.words(text).title)
+                .collect(),
         };
         // The files and settings have their own lines in the undo history, so
         // not keeping the report loses no way back.

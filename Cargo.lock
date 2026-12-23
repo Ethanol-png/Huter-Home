@@ -4485,6 +4485,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-windows-update"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-fix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "windows-registry",
+]
+
+[[package]]
 name = "hueter-router"
 version = "0.1.0"
 dependencies = [
@@ -4513,6 +4528,7 @@ dependencies = [
  "hu-settings",
  "hu-sysinfo",
  "hu-watch",
+ "hu-windows-update",
  "tokio",
  "windows 0.62.2",
  "windows-service",
@@ -4552,6 +4568,7 @@ dependencies = [
  "hu-vault",
  "hu-watch",
  "hu-wifi",
+ "hu-windows-update",
  "hueterd",
  "keyring",
  "open",

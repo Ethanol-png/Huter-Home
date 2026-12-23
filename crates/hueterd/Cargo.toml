@@ -18,6 +18,7 @@ hu-hijack = { path = "../hu-hijack" }
 hu-maintenance = { path = "../hu-maintenance" }
 hu-sysinfo = { path = "../hu-sysinfo" }
 hu-watch = { path = "../hu-watch" }
+hu-windows-update = { path = "../hu-windows-update" }
 hu-settings.workspace = true
 
 [target.'cfg(windows)'.dependencies]

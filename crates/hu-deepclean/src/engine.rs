@@ -6,7 +6,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use hu_cleaner::BatchId;
-use hu_core::{ActionGroup, UndoSupport};
+use hu_core::{ActionGroup, TextRef, UndoSupport};
 use time::OffsetDateTime;
 
 use crate::estimate::{self, History, Phase, Timing};
@@ -30,6 +30,8 @@ pub struct Report {
     pub batches: Vec<BatchId>,
     pub changes: Vec<String>,
     pub failed: Vec<Failed>,
+    /// What was installed and needs a restart to finish.
+    pub after_restart: Vec<TextRef>,
     /// The person stopped before the end.
     pub stopped: bool,
 }
@@ -191,6 +193,7 @@ impl Engine {
             batches.extend(result.batch);
             done.changes.extend(result.changes);
             done.failed.extend(result.failed);
+            done.after_restart.extend(result.after_restart);
             Ok(())
         });
         Report {
@@ -201,6 +204,7 @@ impl Engine {
             batches,
             changes: done.changes,
             failed: done.failed,
+            after_restart: done.after_restart,
             stopped: switches.stopped(),
         }
     }

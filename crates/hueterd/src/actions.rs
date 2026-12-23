@@ -13,6 +13,7 @@ pub fn actions() -> Actions {
         .and(hu_hijack::actions(&hu_hijack::store::this_pc()))
         .and(hu_maintenance::actions(&hu_maintenance::this_pc()))
         .and(hu_watch::service::actions(&hu_sysinfo::probe::this_pc()))
+        .and(hu_windows_update::actions(&hu_windows_update::this_pc()))
         .only(Reach::Pc)
 }
 

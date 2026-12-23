@@ -22,7 +22,7 @@
 {:else}
   <Start
     title="Deep Clean"
-    text="One scan of your protection settings, junk, browser data, the recycle bin, app updates, slow start-up items and your PC's health. The scan changes nothing. You then see everything and tick what should happen."
+    text="One scan of your protection settings, junk, browser data, the recycle bin, app and Windows updates, slow start-up items and your PC's health. The scan changes nothing. You then see everything and tick what should happen."
     action="Start deep scan"
     onstart={deep.scan}
   />

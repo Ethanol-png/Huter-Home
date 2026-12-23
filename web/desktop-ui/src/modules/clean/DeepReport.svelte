@@ -33,6 +33,15 @@
       {/each}
     </ul>
 
+    {#if report.after_restart.length > 0}
+      <h3>Restart to finish</h3>
+      <ul aria-label="Restart to finish">
+        {#each report.after_restart as title, index (index)}
+          <li><strong>{title}</strong></li>
+        {/each}
+      </ul>
+    {/if}
+
     {#if report.failed.length > 0}
       <h3>Didn't work</h3>
       <ul aria-label="Didn't work">
@@ -67,7 +76,7 @@
         {:else}
           Each change can be switched back in the <a href={href('undo')}>undo history</a>.
         {/if}
-        App updates, Windows' own clean-up and an emptied recycle bin can't come back.
+        Updates, Windows' own clean-up and an emptied recycle bin can't come back.
       </p>
     {/if}
 
