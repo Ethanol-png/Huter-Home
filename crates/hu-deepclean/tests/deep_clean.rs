@@ -14,8 +14,8 @@ use hu_cleaner::recycle_bin::RecycleBin;
 use hu_cleaner::{Guard, HoldingArea, Locations, rules};
 use hu_core::{ActionGroup, Area, Finding, Fix, Module, Risk, Status, UndoSupport};
 use hu_deepclean::steps::{
-    AppUpdates, Bin, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Startups,
-    SystemUpdate, SystemUpdates,
+    AppUpdates, Bin, Chore, Chores, Emptying, Health, Installed, Junk, Leftovers, Moved, Orphaned,
+    Pending, Ran, Sort, Startups, SystemUpdate, SystemUpdates, Threat, Threats,
 };
 use hu_deepclean::{
     Choice, Engine, History, Item, Progress, Review, State, Step, StepId, Switches,
@@ -511,7 +511,11 @@ fn chores(id: StepId, tasks: &[(&str, bool)], ran: &Arc<Mutex<Vec<String>>>) -> 
                 return Err("Windows said no.".to_owned());
             }
             ran.lock().unwrap().push(chore.key.clone());
-            Ok(())
+            Ok(if chore.key == "upkeep/files" {
+                Ran { found: Some("deep.files-repaired".into()), restart: true }
+            } else {
+                Ran::default()
+            })
         }),
     ))
 }
@@ -522,6 +526,7 @@ fn windows_tasks_run_in_their_place_and_only_when_ticked() {
     let mut engine = Engine::new(
         vec![
             chores(StepId::Drives, &[("upkeep/drives", false)], &ran),
+            chores(StepId::WindowsFiles, &[("upkeep/files", true)], &ran),
             chores(StepId::Windows, &[("upkeep/downloads", true), ("upkeep/broken", true)], &ran),
             chores(StepId::RestorePoint, &[("upkeep/restore-point", true)], &ran),
         ],
@@ -537,12 +542,14 @@ fn windows_tasks_run_in_their_place_and_only_when_ticked() {
         furthest.lock().unwrap().push((row.done, row.total));
     });
 
-    assert_eq!(*ran.lock().unwrap(), ["upkeep/restore-point", "upkeep/downloads"]);
+    assert_eq!(*ran.lock().unwrap(), ["upkeep/restore-point", "upkeep/downloads", "upkeep/files"]);
     let steps: Vec<StepId> = report.rows.iter().map(|row| row.step).collect();
-    assert_eq!(steps, [StepId::RestorePoint, StepId::Windows]);
+    assert_eq!(steps, [StepId::RestorePoint, StepId::Windows, StepId::WindowsFiles]);
+    assert_eq!(report.notes, ["deep.files-repaired".into()]);
+    assert_eq!(report.after_restart, ["deep.task".into()]);
     assert_eq!(report.failed.len(), 1);
     assert!(report.changes.is_empty(), "nothing here can be undone");
-    assert_eq!(report.count, 2);
+    assert_eq!(report.count, 3);
 }
 
 #[test]
@@ -595,4 +602,87 @@ fn windows_updates_keep_their_own_ticks_and_a_needed_restart_is_told_apart() {
     assert_eq!(report.after_restart.len(), 1);
     assert_eq!(report.failed.len(), 1);
     assert_eq!(report.bytes, 0);
+}
+
+#[test]
+fn a_flagged_file_is_never_ticked_and_only_a_ticked_one_is_moved() {
+    let flagged = |id: u32, sort| Threat {
+        id,
+        path: format!("C:\\Users\\Sam\\file-{id}.exe"),
+        rule: "Some_Rule".to_owned(),
+        sort,
+    };
+    let moved = Arc::new(Mutex::new(Vec::new()));
+    let moving = Arc::clone(&moved);
+    let step = Threats::new(
+        Box::new(move |_, progress| {
+            progress(10);
+            Ok(vec![
+                flagged(0, Sort::Malware),
+                flagged(1, Sort::Unwanted),
+                flagged(2, Sort::ProbablyMistaken),
+                flagged(3, Sort::Test),
+            ])
+        }),
+        Box::new(move |id| {
+            if id == 1 {
+                return Err("It changed after the scan.".to_owned());
+            }
+            moving.lock().unwrap().push(id);
+            Ok(())
+        }),
+    );
+    let mut engine = Engine::new(vec![Box::new(step)], None);
+    let switches = Switches::default();
+    let review = scan(&mut engine, &switches);
+    assert_eq!(review.items.len(), 4);
+    assert!(review.items.iter().all(|item| !item.ticked));
+    assert_eq!(review.items[2].text.id, "deep.threat-mistaken");
+    let words = hu_core::Catalog::load("en").unwrap();
+    assert!(review.items.iter().all(|item| words.contains(&item.text.id)));
+
+    let mut choices = as_offered(&review);
+    for key in [&review.items[0].key, &review.items[1].key] {
+        tick(&mut choices, key);
+    }
+    let report = engine.apply(&review, &choices, &switches, &|_| {});
+
+    assert_eq!(*moved.lock().unwrap(), [0]);
+    assert_eq!(report.count, 1);
+    assert_eq!(report.failed.len(), 1);
+}
+
+#[test]
+fn a_leftover_folder_is_never_ticked_and_only_a_ticked_one_is_checked_and_moved() {
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let moving = Arc::clone(&asked);
+    let orphan = |name: &str| Orphaned { folder: name.to_owned(), bytes: 100, files: 3 };
+    let step = Leftovers::new(
+        Box::new(move || Ok(vec![orphan("one"), orphan("two"), orphan("three")])),
+        Box::new(move |wanted| {
+            moving.lock().unwrap().extend(wanted.to_vec());
+            Ok(Moved {
+                files: 3,
+                bytes: 100,
+                stayed: vec![("two".to_owned(), "It changed.".to_owned())],
+                ..Moved::default()
+            })
+        }),
+    );
+    let mut engine = Engine::new(vec![Box::new(step)], None);
+    let switches = Switches::default();
+    let review = scan(&mut engine, &switches);
+    assert!(review.items.iter().all(|item| !item.ticked));
+    let words = hu_core::Catalog::load("en").unwrap();
+    assert!(review.items.iter().all(|item| words.contains(&item.text.id)));
+    assert!(words.contains("deep.leftover-changed"));
+
+    let mut choices = as_offered(&review);
+    for key in ["leftover/one", "leftover/two"] {
+        tick(&mut choices, key);
+    }
+    let report = engine.apply(&review, &choices, &switches, &|_| {});
+
+    assert_eq!(*asked.lock().unwrap(), ["one", "two"]);
+    assert_eq!((report.count, report.bytes, report.failed.len()), (3, 100, 1));
 }

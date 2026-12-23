@@ -437,6 +437,37 @@ function deepItems(): DeepItemView[] {
     'A recent update may no longer be removable.',
     false,
   );
+  const fileCheck = upkeep(
+    'files',
+    'windows-files',
+    'windows.check-files',
+    "Check Windows' own files",
+    'Windows replaces damaged system files. It can take an hour.',
+    false,
+  );
+  const threat = deepItem(
+    'threat/C:\\Users\\Sam\\Downloads\\eicar.com.txt',
+    'threats',
+    'quarantine',
+    words(
+      'C:\\Users\\Sam\\Downloads\\eicar.com.txt',
+      'A harmless file made to test antivirus programs.',
+    ),
+    1,
+    0,
+  );
+  threat.fix = { ...threat.fix, id: 'scan.quarantine', risk: 'low', undo: 'full' };
+  threat.ticked = false;
+  const leftover = deepItem(
+    'leftover/C:\\Users\\Sam\\AppData\\Local\\OldToolkit',
+    'leftovers',
+    'cleanup',
+    words('C:\\Users\\Sam\\AppData\\Local\\OldToolkit', 'Program libraries that nothing seems to use.'),
+    12,
+    48_000_000,
+  );
+  leftover.fix = { ...leftover.fix, id: 'clean.leftover-folder', risk: 'medium', undo: 'limited' };
+  leftover.ticked = false;
   const needsYou = deepItem(
     'health/checkup.windows-update',
     'health',
@@ -446,17 +477,20 @@ function deepItems(): DeepItemView[] {
     0,
     { settings: 'checkup.windows-update' },
   );
-  return [restorePoint, firewall, startup, ...fromJunk, bin, components, player, security, preview, driver, needsYou];
+  return [threat, restorePoint, firewall, startup, ...fromJunk, bin, leftover, components, fileCheck, player, security, preview, driver, needsYou];
 }
 
 const ALL_STEPS: DeepStep[] = [
   'restore-point',
+  'threats',
   'fixes',
   'startup',
   'junk',
   'browser-data',
   'recycle-bin',
+  'leftovers',
   'windows',
+  'windows-files',
   'updates',
   'windows-updates',
   'drivers',
@@ -533,6 +567,7 @@ export const samplePc: PcApi = {
       restart_pending: false,
       updates_held: null,
       updates_left: ['a new version of Windows'],
+      not_checked: 3,
     };
   },
   deepFiles: async (key, from) => {
@@ -579,6 +614,9 @@ export const samplePc: PcApi = {
         .map((row) => row.step),
       failed: [],
       after_restart: chosen.filter((c) => c.item.fix.needs.restart).map((c) => c.item.words.title),
+      notes: rows.some((row) => row.step === 'windows-files' && row.count > 0)
+        ? ["Windows' own files are all as they should be"]
+        : [],
     };
     return deepLast;
   },

@@ -242,6 +242,9 @@ test('a deep scan ticks only what is harmless', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: 'Your firewall is off' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Make a restore point first' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Clear what Windows updates left behind' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: "Check Windows' own files" })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /eicar/ })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /OldToolkit/ })).not.toBeChecked();
   // There is no way back from an app update, so it waits for a tick.
   await expect(page.getByRole('checkbox', { name: 'Update VLC' })).not.toBeChecked();
   // Windows would install the first by itself, and not the optional one.
@@ -258,13 +261,18 @@ test('a deep clean fixes what was found and updates only the ticked apps', async
   await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('1 update');
   await page.getByRole('checkbox', { name: 'Update VLC' }).check();
   await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('2 updates');
+  await page.getByRole('checkbox', { name: "Check Windows' own files" }).check();
+  await page.getByRole('checkbox', { name: /eicar/ }).check();
+  await expect(page.getByRole('group', { name: 'Your choice' })).toContainText('1 file to quarantine');
   await page.getByRole('button', { name: 'Apply selected' }).click();
   const steps = page.getByRole('list', { name: 'Steps' });
   await expect(steps).toContainText('Restore point');
   await expect(steps).toContainText('1 fixed');
   await expect(steps).toContainText('Windows updates');
   await expect(steps).toContainText('1 updated');
+  await expect(steps).toContainText('1 file moved to quarantine');
   await expect(page.getByRole('list', { name: 'Restart to finish' })).toContainText('KB5000000');
+  await expect(page.getByRole('list', { name: 'Found along the way' })).toContainText('all as they should be');
   await page.getByRole('button', { name: 'Undo all' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'put back' })).toContainText('1 setting is as before.');
 });

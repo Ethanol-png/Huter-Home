@@ -21,6 +21,14 @@ means = "Windows downloads them again if it needs them."
 title = "Clearing the update downloads was cut off"
 means = "Some may still be there. Running it again finishes it."
 
+["maintenance.files.done"]
+title = "Checked Windows' own files"
+means = "Windows compared them with good copies and replaced what was damaged and could be replaced."
+
+["maintenance.files.cut-off"]
+title = "The check of Windows' files was cut off"
+means = "Some may have been replaced already. Running it again finishes it."
+
 ["maintenance.drives.done"]
 title = "Tidied the drives"
 means = "Windows did what suits each drive."
@@ -45,6 +53,34 @@ means = "Windows is waiting for a restart to finish an earlier change. Restart t
 title = "Clear stored update downloads"
 means = "Windows keeps downloaded updates for a while, to share them. It downloads them again if it needs them."
 
+["deep.check-files"]
+title = "Check Windows' own files"
+means = "Windows looks for damaged system files and replaces them with Microsoft's good copies, downloading them if it has to. Files that were changed on purpose are put back too. It can take an hour, and can't be undone."
+
+["deep.files-intact"]
+title = "Windows' own files are all as they should be"
+means = "Nothing needed replacing."
+
+["deep.files-repaired"]
+title = "Windows replaced damaged system files"
+means = "Restart the PC to finish."
+
+["deep.files-damaged"]
+title = "Some of Windows' files are still damaged"
+means = "Windows couldn't replace all the damaged files. Check the internet connection, restart and try again. The details are in C:\\Windows\\Logs\\CBS\\CBS.log."
+
+["deep.files-unknown"]
+title = "What the check found couldn't be read"
+means = "Windows ran its check, but Hüter can't tell what it found. The details are in C:\\Windows\\Logs\\CBS\\CBS.log."
+
 ["deep.optimize-drives"]
 title = "Tidy up the drives"
 means = "Windows does what suits each drive: a trim for a solid-state drive, defragmenting for a spinning one. It can take a while."
+
+["deep.leftover-folder"]
+title = "{folder}"
+means = "Program libraries that nothing seems to use: no installed app, running program, service, task, shortcut or setting points here, none of them is Microsoft's, and nothing in the folder has changed for 180 days. If an app misses them, bring them back from the undo history within 7 days."
+
+["deep.leftover-changed"]
+title = "It no longer passes the checks"
+means = "Something about this folder changed since the scan, so it stays where it is."

@@ -348,6 +348,33 @@ fn list(quarantine: &Quarantine) -> Result<Vec<QuarantineItem>, String> {
     Ok(items.into_iter().map(QuarantineItem::from).collect())
 }
 
+/// The scan behind a Deep Clean: the quick one, by Hüter's own rules. It is
+/// kept as the last scan, as one from the screen is.
+pub(super) fn quick_scan(
+    stop: &AtomicBool,
+    progress: &(dyn Fn(Progress) + Sync),
+) -> Result<Report, String> {
+    let files = Scanning::of_this_pc()?;
+    let mut scanner = Scanner::new(worker()?, shipped()?, allowed(&files)?);
+    scanner.skip.push(files.quarantine.clone());
+    let report = scanner
+        .scan(&quick(&known()), stop, progress)
+        .map_err(|error| format!("The scan didn't start: {error}."))?;
+    LastScan::of(&report)
+        .write(&files.last)
+        .map_err(|error| format!("Hüter can't save the result: {error}."))?;
+    Ok(report)
+}
+
+/// Moves a file that a scan found to quarantine.
+pub(super) fn quarantine_found(file: &hu_scan::Found) -> Result<(), String> {
+    let files = Scanning::of_this_pc()?;
+    quarantine(&files)?
+        .add(&file.path, &file.sha256, &file.detections)
+        .map_err(|error| explain(&error))?;
+    settle(&files, &[&file.path])
+}
+
 /// The last scan, for the overview.
 pub struct LastScanCheck;
 

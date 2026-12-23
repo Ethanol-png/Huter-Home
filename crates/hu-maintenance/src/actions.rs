@@ -4,7 +4,7 @@ use hu_core::{ActionGroup, Needs, Risk, TextRef, UndoSupport};
 use hu_fix::{About, Action, Approval, Problem, Reach, Tell};
 use time::OffsetDateTime;
 
-use crate::{Maintenance, RECENT_SECONDS};
+use crate::{FileCheck, Found, Maintenance, RECENT_SECONDS};
 
 /// A task that ran this recently isn't run again.
 const JUST_DONE_SECONDS: i64 = 60 * 60;
@@ -23,6 +23,13 @@ fn task(group: ActionGroup, risk: Risk, approval: Approval, done: &str) -> About
         approval,
         done: TextRef::new(done),
     }
+}
+
+/// Windows' tools for its own files can't work while a restart is pending.
+fn restart_first() -> Problem {
+    Problem::failed(
+        "Windows is waiting for a restart to finish an earlier change. Restart the PC, then try again",
+    )
 }
 
 /// When this run of the service last did a task. Windows doesn't say afterwards
@@ -125,9 +132,7 @@ impl Action for CleanComponents {
 
     fn apply_telling(&self, (): &(), _: &Option<i64>, tell: Tell<'_>) -> Result<(), Problem> {
         if self.windows.restart_pending()? {
-            return Err(Problem::failed(
-                "Windows is waiting for a restart to finish an earlier change. Restart the PC, then try again",
-            ));
+            return Err(restart_first());
         }
         self.last.note(self.windows.clean_components(tell))
     }
@@ -182,6 +187,60 @@ impl Action for ClearDownloads {
 
     fn interrupted(&self, (): &()) -> Option<TextRef> {
         Some(TextRef::new("maintenance.downloads.cut-off"))
+    }
+}
+
+/// Has Windows check its own files and replace the damaged ones.
+pub struct CheckFiles {
+    windows: Arc<dyn Maintenance>,
+    last: LastRun,
+    found: Found,
+}
+
+impl CheckFiles {
+    pub fn new(windows: Arc<dyn Maintenance>, found: Found) -> Self {
+        Self { windows, last: LastRun::default(), found }
+    }
+
+    fn keep(&self, result: Option<FileCheck>) {
+        *self.found.lock().unwrap_or_else(PoisonError::into_inner) = result;
+    }
+}
+
+impl Action for CheckFiles {
+    const NAME: &'static str = "windows.check-files";
+    const REACH: Reach = Reach::Pc;
+    type Params = ();
+    type State = Option<i64>;
+
+    fn about(&self, (): &()) -> Result<About, Problem> {
+        // Only ever puts back the files Windows was installed or updated with.
+        Ok(task(ActionGroup::Cleanup, Risk::Low, Approval::Never, "maintenance.files.done"))
+    }
+
+    fn read(&self, (): &()) -> Result<Option<i64>, Problem> {
+        Ok(self.last.read())
+    }
+
+    fn is_done(&self, (): &(), last: &Option<i64>) -> bool {
+        just_done(last)
+    }
+
+    fn apply(&self, (): &(), _: &Option<i64>) -> Result<(), Problem> {
+        if self.windows.restart_pending()? {
+            return Err(restart_first());
+        }
+        // A check that fails leaves no earlier result behind.
+        self.keep(None);
+        self.last.note(self.windows.check_files().map(|result| self.keep(Some(result))))
+    }
+
+    fn restore(&self, (): &(), _: &Option<i64>) -> Result<(), Problem> {
+        Err(Problem::TooLate)
+    }
+
+    fn interrupted(&self, (): &()) -> Option<TextRef> {
+        Some(TextRef::new("maintenance.files.cut-off"))
     }
 }
 

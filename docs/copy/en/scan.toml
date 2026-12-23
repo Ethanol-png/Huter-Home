@@ -83,3 +83,21 @@ means = "Policies for the whole PC and detours in the hosts file were taken out.
 ["scan.hijack.done.proxy"]
 title = "Switched off the proxy"
 means = "Your browsers connect directly again. Undo switches the proxy back on."
+
+# A Deep Clean's quick scan. Each file is offered, never ticked.
+
+["deep.threat"]
+title = "{file}"
+means = "Flagged as malware by the rule {rule}. Quarantine stops it from running, and you can bring it back from Scan & remove."
+
+["deep.threat-unwanted"]
+title = "{file}"
+means = "Flagged by the rule {rule} as a program few people want. Quarantine stops it from running, and you can bring it back from Scan & remove."
+
+["deep.threat-test"]
+title = "{file}"
+means = "A harmless file made to test antivirus programs, flagged by the rule {rule}. You can move it to quarantine and bring it back from Scan & remove."
+
+["deep.threat-mistaken"]
+title = "{file}"
+means = "The rule {rule} flagged many other files too, so this is probably a mistake. Move it only if you don't know the file."

@@ -38,5 +38,9 @@ windows-registry = "0.6"
 proptest = "1"
 tempfile = "3"
 
+# For the example that loads a library.
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.62", features = ["Win32_System_LibraryLoader"] }
+
 [lints]
 workspace = true

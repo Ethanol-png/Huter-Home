@@ -20,11 +20,21 @@ leaves behind. Moving that away is `hu-cleaner`'s job.
 
 Apps from the Microsoft Store aren't listed. Windows removes those completely.
 
+## Folders nothing uses
+
+`unused.rs` lists program folders that nothing seems to use. A Deep Clean may
+offer to move one only if `orphaned.rs` passes it too: it is in the person's own
+app data, holds libraries and nothing that can be started, no files a person may
+have made and no links, every library names a maker that isn't Microsoft, none
+is signed by Microsoft or loaded, and every place that could name the folder was
+checked. It is never ticked for the person.
+
 ## Test
 
 ```sh
 cargo test -p hu-apps
 ```
 
-`examples/test_app.rs` installs a pretend app for the current user, removes it,
+`examples/orphans.rs` checks on Windows that a loaded library and signatures are
+told apart, and lists what would be offered. `examples/test_app.rs` installs a pretend app for the current user, removes it,
 clears up and undoes it. CI runs it on Windows.

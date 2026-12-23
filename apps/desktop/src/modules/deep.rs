@@ -5,19 +5,23 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::SystemTime;
 
 use hu_app_updates::{WhichApp, Winget as _};
+use hu_apps::orphaned::{self, Ask, Orphan};
+use hu_apps::unused;
 use hu_cleaner::holding::IfTaken;
 use hu_cleaner::junk::Line;
-use hu_cleaner::{BatchId, rules};
+use hu_cleaner::left_behind::{self, LeftFolder};
+use hu_cleaner::{BatchId, Control, Locations, rules};
 use hu_core::{Catalog, Finding, Overview, PlainWords};
 use hu_deepclean::steps::{
-    AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Pending, Startups, SystemUpdate,
-    SystemUpdates, ThisBin,
+    AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Leftovers, Moved, Orphaned,
+    Pending, Ran, Sort, Startups, SystemUpdate, SystemUpdates, ThisBin, Threat, Threats,
 };
 use hu_deepclean::{
     Choice, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step, StepId, Switches,
 };
 use hu_ipc::Client;
-use hu_maintenance::RECENT_SECONDS;
+use hu_maintenance::{FileCheck, RECENT_SECONDS};
+use hu_scan::{Kind, Report as ScanReport};
 use hu_sysinfo::list_file::ListFile;
 use hu_sysinfo::startup::list_this_pc;
 use hu_windows_update::{Candidate, Hold, Outcome, WhichUpdate, left_to_windows};
@@ -93,6 +97,9 @@ pub struct DeepFound {
     pub updates_held: Option<UpdatesHeld>,
     /// Updates that only Windows Update can install.
     pub updates_left: Vec<String>,
+    /// Files the malware scan couldn't check.
+    #[cfg_attr(feature = "bindings", ts(type = "number"))]
+    pub not_checked: u64,
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -126,9 +133,12 @@ pub struct DeepReport {
     /// What was ticked and didn't work.
     #[serde(default)]
     pub failed: Vec<DeepFailed>,
-    /// Updates that a restart finishes.
+    /// Updates and repairs that a restart finishes.
     #[serde(default)]
     pub after_restart: Vec<String>,
+    /// What was found out along the way, such as that Windows' files are fine.
+    #[serde(default)]
+    pub notes: Vec<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -190,18 +200,37 @@ fn chore(key: &str, text: &str, action: &str, ticked: bool) -> Option<Chore> {
     Some(Chore { key: key.to_owned(), text: text.into(), fix, ticked })
 }
 
-/// Windows' own upkeep, in the three places it has in the order of things.
-fn upkeep_steps(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> [Box<dyn Step>; 3] {
+/// What the service's check of Windows' files found.
+fn files_found(catalog: &Catalog) -> Result<Ran, String> {
+    let found: Option<FileCheck> = Client
+        .look("windows.file-check", Value::Null)
+        .map_err(|problem| Trouble::new(&problem, catalog).means)?;
+    let say = |text: &str| Ran { found: Some(text.into()), restart: false };
+    let why = |text: &str| catalog.words(&text.into()).means;
+    match found {
+        Some(FileCheck::Intact) => Ok(say("deep.files-intact")),
+        Some(FileCheck::Repaired) => Ok(Ran { restart: true, ..say("deep.files-repaired") }),
+        Some(FileCheck::Damaged) => Err(why("deep.files-damaged")),
+        Some(FileCheck::Unknown) | None => Err(why("deep.files-unknown")),
+    }
+}
+
+/// Windows' own upkeep, in the four places it has in the order of things.
+fn upkeep_steps(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> [Box<dyn Step>; 4] {
     let step = |id, list: Box<dyn FnMut() -> Result<Vec<Chore>, String> + Send>| {
         let catalog = Arc::clone(catalog);
         let run = Box::new(move |chore: &Chore, tell: &dyn Fn(Option<f64>)| {
             fixes::apply(&chore.fix.id, &chore.fix.params, &chore.text.id, tell)
-                .map(|_| ())
-                .map_err(|problem| Trouble::new(&problem, &catalog).means)
+                .map_err(|problem| Trouble::new(&problem, &catalog).means)?;
+            match chore.fix.id.as_str() {
+                "windows.check-files" => files_found(&catalog),
+                _ => Ok(Ran::default()),
+            }
         });
         Box::new(Chores::new(id, list, run)) as Box<dyn Step>
     };
     let (restore, clearing) = (Arc::clone(upkeep), Arc::clone(upkeep));
+    let checking = Arc::clone(upkeep);
     [
         step(
             StepId::RestorePoint,
@@ -237,6 +266,15 @@ fn upkeep_steps(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> [Box<dyn Step>; 3] {
                 Ok(components.filter(|_| !waiting).into_iter().chain(downloads).collect())
             }),
         ),
+        step(
+            StepId::WindowsFiles,
+            Box::new(move || {
+                let waiting = checking()?.restart_pending;
+                // Not ticked: it can take an hour.
+                let check = chore("upkeep/files", "deep.check-files", "windows.check-files", false);
+                Ok(check.into_iter().filter(|_| !waiting).collect())
+            }),
+        ),
         // Not ticked: Windows does this by itself every week, and it can take long.
         step(
             StepId::Drives,
@@ -259,6 +297,7 @@ fn engine(
     catalog: &Arc<Catalog>,
     upkeep: &Upkeep,
     offers: &Offers,
+    scanned: &Scanned,
 ) -> Result<Engine, String> {
     let Cleaner { locations, guard, holding } = Cleaner::of_this_pc()?;
     let [junk, browser_data] =
@@ -283,6 +322,8 @@ fn engine(
         }),
     );
     let mut steps: Vec<Box<dyn Step>> = vec![
+        Box::new(threats(scanned)),
+        Box::new(leftovers(catalog)),
         Box::new(repairs),
         Box::new(app_updates(catalog)),
         Box::new(system_updates(StepId::WindowsUpdates, offers, catalog)),
@@ -391,6 +432,114 @@ fn system_update(found: &Candidate) -> Option<SystemUpdate> {
     })
 }
 
+/// What the last scan of a Deep Clean saw.
+type Scanned = Arc<Mutex<Option<ScanReport>>>;
+
+fn threat(file: &hu_scan::Found) -> Threat {
+    let sort = match file.kind() {
+        _ if file.probably_mistaken => Sort::ProbablyMistaken,
+        Kind::Malware => Sort::Malware,
+        Kind::Unwanted => Sort::Unwanted,
+        Kind::Test => Sort::Test,
+    };
+    // The most serious of the rules that flagged it.
+    let rule = file
+        .detections
+        .iter()
+        .max_by_key(|detection| detection.kind)
+        .map_or_else(String::new, |detection| detection.rule.clone());
+    Threat { id: file.id, path: hu_scan::report::path_text(&file.path), rule, sort }
+}
+
+/// The quick malware scan, and the way to quarantine for what it flags.
+fn threats(scanned: &Scanned) -> Threats {
+    let (seen, moving) = (Arc::clone(scanned), Arc::clone(scanned));
+    Threats::new(
+        Box::new(move |stop, progress| {
+            let report = super::scan::quick_scan(stop, &|now| progress(now.checked))?;
+            let found = report.found.iter().map(threat).collect();
+            *seen.lock().unwrap_or_else(PoisonError::into_inner) = Some(report);
+            Ok(found)
+        }),
+        Box::new(move |id| {
+            let scanned = moving.lock().unwrap_or_else(PoisonError::into_inner);
+            let report = scanned.as_ref().ok_or("Scan again first.")?;
+            let file = report.found.iter().find(|file| file.id == id).ok_or("Scan again first.")?;
+            super::scan::quarantine_found(file)
+        }),
+    )
+}
+
+/// The folders of libraries that nothing uses, as far as can be seen now.
+fn orphans(control: &Control<'_>) -> Result<Vec<Orphan>, String> {
+    let probe = hu_sysinfo::probe::this_pc();
+    let installed = hu_apps::installed::list(&*probe)
+        .map_err(|error| format!("Hüter can't read Windows' list of apps: {error}"))?;
+    let locations = Locations::of_this_pc();
+    let mut references = unused::references(&*probe, &installed, &locations);
+    unused::add_shortcuts_and_tasks(&mut references, &locations);
+    let now = SystemTime::now();
+    let search = unused::find(&installed, &references, &locations, &unused::maker, control, now);
+    let ask = Ask { maker: &unused::maker, signers: &orphaned::signers, in_use: &orphaned::in_use };
+    Ok(orphaned::find(&search, &locations, &ask))
+}
+
+/// Checks the chosen folders once more and moves those that still pass.
+fn hold_orphans(wanted: &[String], catalog: &Catalog) -> Result<Moved, String> {
+    let control = Control::unattended();
+    let now_orphaned = orphans(&control)?;
+    let Cleaner { guard, holding, .. } = Cleaner::of_this_pc()?;
+    let mut moved = Moved::default();
+    let mut folders = Vec::new();
+    for folder in wanted {
+        let looked = now_orphaned
+            .iter()
+            .find(|orphan| hu_cleaner::path_serde::readable(&orphan.folder) == *folder)
+            .ok_or_else(|| catalog.words(&"deep.leftover-changed".into()).means)
+            .and_then(|orphan| {
+                let looked = LeftFolder::look(&orphan.folder, &guard, &control)
+                    .map_err(|reason| reason.to_string())?;
+                // Whole or not at all: a half-moved folder helps nobody.
+                if looked.files() != orphan.files || looked.unreadable_folders > 0 {
+                    return Err(catalog.words(&"deep.leftover-changed".into()).means);
+                }
+                Ok(looked)
+            });
+        match looked {
+            Ok(looked) => folders.push(looked),
+            Err(reason) => moved.stayed.push((folder.clone(), reason)),
+        }
+    }
+    if folders.is_empty() {
+        return Ok(moved);
+    }
+    let folders: Vec<&LeftFolder> = folders.iter().collect();
+    let held = left_behind::hold(&folders, &[], &guard, &holding, &control, SystemTime::now())
+        .map_err(|error| format!("Hüter couldn't move them: {error}"))?;
+    moved.files = held.files;
+    moved.bytes = held.bytes;
+    moved.left_alone = held.skipped.len() as u64;
+    moved.batch = held.batch;
+    Ok(moved)
+}
+
+fn leftovers(catalog: &Arc<Catalog>) -> Leftovers {
+    let catalog = Arc::clone(catalog);
+    Leftovers::new(
+        Box::new(|| {
+            Ok(orphans(&Control::unattended())?
+                .into_iter()
+                .map(|orphan| Orphaned {
+                    folder: hu_cleaner::path_serde::readable(&orphan.folder),
+                    bytes: orphan.bytes,
+                    files: orphan.files,
+                })
+                .collect())
+        }),
+        Box::new(move |wanted| hold_orphans(wanted, &catalog)),
+    )
+}
+
 /// The apps with a newer version, and how to install one.
 fn app_updates(catalog: &Arc<Catalog>) -> AppUpdates {
     let (listing, installing) = (Arc::clone(catalog), Arc::clone(catalog));
@@ -443,7 +592,9 @@ pub async fn deep_find(
         let findings = Arc::default();
         let seen = upkeep(&catalog);
         let offered = offers(&seen, &catalog);
-        let mut engine = engine(checks, Arc::clone(&findings), &catalog, &seen, &offered)?;
+        let scanned = Scanned::default();
+        let mut engine =
+            engine(checks, Arc::clone(&findings), &catalog, &seen, &offered, &scanned)?;
         let saved = saved_file().and_then(|file| file.read().ok()?.pop());
         let review = engine.find(&deep.0.switches, saved.as_ref(), &|now| {
             send(&progress, now.clone());
@@ -460,6 +611,11 @@ pub async fn deep_find(
             restart_pending: seen().is_ok_and(|state| state.restart_pending),
             updates_held: offered().ok().and_then(|found| found.held),
             updates_left: offered().map(|found| found.left).unwrap_or_default(),
+            not_checked: scanned
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .as_ref()
+                .map_or(0, |report| report.not_checked_total),
         };
         *deep.scan() = Some(Scan { engine, review, findings, catalog });
         Ok(found)
@@ -519,6 +675,7 @@ pub async fn deep_apply(
                 .iter()
                 .map(|text| scan.catalog.words(text).title)
                 .collect(),
+            notes: done.notes.iter().map(|text| scan.catalog.words(text).title).collect(),
         };
         // The files and settings have their own lines in the undo history, so
         // not keeping the report loses no way back.

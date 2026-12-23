@@ -39,7 +39,7 @@ jobs:
           - { name: Windows Server, os: windows-latest }
           - { name: Windows 11 (ARM), os: windows-11-arm }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,11 +67,18 @@ jobs:
         run: ./target/release/examples/test_app --yes
       - name: Unused program folders
         run: ./target/release/examples/unused
+      # Copies only. Nothing on the machine is moved.
+      - name: Which leftover folders may be moved
+        timeout-minutes: 10
+        run: ./target/release/examples/orphans
       - name: A Deep Clean, and everything back again
         run: ./target/release/examples/deep_clean --yes
       - name: Windows' own upkeep
         timeout-minutes: 15
         run: ./target/release/examples/upkeep --yes --components
+      - name: Windows' check of its own files
+        timeout-minutes: 45
+        run: ./target/release/examples/upkeep --yes --files
       # Only lists them. Nothing is installed.
       - name: What Windows Update offers
         timeout-minutes: 10
