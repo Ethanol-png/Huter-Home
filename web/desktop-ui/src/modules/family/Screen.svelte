@@ -7,6 +7,7 @@
   import type { HomeDevice } from '../../lib/bindings/router/HomeDevice';
   import type { Router } from '../../lib/bindings/router/Router';
   import type { SiteCategory } from '../../lib/bindings/router/SiteCategory';
+  import { reveal } from '../../lib/reveal';
   import { href } from '../../lib/route.svelte';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
@@ -33,6 +34,9 @@
   let people = $state<Person[]>([]);
   let error = $state('');
   let busy = $state(false);
+  /** True once something was saved: how that went is then told beside the button. */
+  let saved = $state(false);
+  let saveError = $state('');
 
   const here = $derived(router?.at === 'here' ? router : null);
   const profiles = $derived(people.map(toProfile));
@@ -74,28 +78,35 @@
     person.devices = mine ? [...person.devices, mac] : person.devices.filter((d) => d !== mac);
   }
 
+  /** Returns what went wrong, or nothing. */
   async function work(job: (api: RouterApi) => Promise<Router>) {
-    if (!api) return;
+    if (!api) return '';
     busy = true;
-    error = '';
     try {
       router = await job(api);
       if (router.at === 'here') {
         people = router.family.map(fromProfile);
         devices = await api.devices();
       }
+      return '';
     } catch (thrown) {
-      error = problem(thrown).text;
+      return problem(thrown).text;
     } finally {
       busy = false;
     }
   }
 
-  const look = () => work((api) => api.overview());
+  async function look() {
+    error = '';
+    error = await work((api) => api.overview());
+  }
 
-  function save(event: SubmitEvent) {
+  async function save(event: SubmitEvent) {
     event.preventDefault();
-    void work((api) => api.familySave(profiles));
+    saved = false;
+    saveError = '';
+    saveError = await work((api) => api.familySave(profiles));
+    saved = !saveError;
   }
 
   onMount(() => {
@@ -105,6 +116,22 @@
     });
   });
 </script>
+
+{#snippet blocking()}
+  {#if router?.at === 'here' && router.family_status?.short_of_memory}
+    <Note status="attention">
+      Your router doesn't have enough memory for these lists, so nothing is blocked. Choose fewer kinds of sites.
+    </Note>
+  {:else if router?.at === 'here' && router.family_status?.waiting.length}
+    <Note status="info">
+      The router is still downloading its lists. Until then these devices can open everything.
+    </Note>
+  {:else if router?.at === 'here' && router.family_status?.active}
+    <Note status="good">Blocking is on.</Note>
+  {:else}
+    <Note status="attention">Hüter can't tell whether the blocking is working right now.</Note>
+  {/if}
+{/snippet}
 
 <div class="page">
   {#if error}<Note status="attention">{error}</Note>{/if}
@@ -120,21 +147,7 @@
     <Note status="attention">{router.why.text}</Note>
     <div><Button disabled={busy} onclick={look}>Try again</Button></div>
   {:else}
-    {#if chosen}
-      {#if router.family_status?.short_of_memory}
-        <Note status="attention">
-          Your router doesn't have enough memory for these lists, so nothing is blocked. Choose fewer kinds of sites.
-        </Note>
-      {:else if router.family_status?.waiting.length}
-        <Note status="info">
-          The router is still downloading its lists. Until then these devices can open everything.
-        </Note>
-      {:else if router.family_status?.active}
-        <Note status="good">Blocking is on.</Note>
-      {:else}
-        <Note status="attention">Hüter can't tell whether the blocking is working right now.</Note>
-      {/if}
-    {/if}
+    {#if chosen && !saved}{@render blocking()}{/if}
 
     <form onsubmit={save}>
       {#each people as person, index (index)}
@@ -168,6 +181,13 @@
           Save to the router
         </Button>
       </div>
+      {#if saveError}
+        <div {@attach reveal}><Note status="attention">{saveError}</Note></div>
+      {:else if saved && chosen}
+        <div {@attach reveal}>{@render blocking()}</div>
+      {:else if saved && !changed}
+        <div {@attach reveal}><Note status="good">Saved to the router.</Note></div>
+      {/if}
     </form>
 
     <p class="quiet">

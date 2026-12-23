@@ -30,6 +30,9 @@
     { value: 'file', label: 'One file', detail: 'You pick it next.' },
   ]);
 
+  /** While files are listed, the bar under them says how a click went. */
+  const listed = $derived(!scan.scanning && scan.report !== null && scan.open.length > 0);
+
   const detail = $derived.by(() => {
     if (!scan.progress) return null;
     const { checked, found, place } = scan.progress;
@@ -37,8 +40,10 @@
   });
 </script>
 
-{#if scan.error}<p role="alert">{scan.error}</p>{/if}
-<p role="status" class={{ empty: !scan.message }}>{scan.message ?? ''}</p>
+{#if !listed}
+  {#if scan.error}<p role="alert">{scan.error}</p>{/if}
+  <p role="status" class={{ empty: !scan.message }}>{scan.message ?? ''}</p>
+{/if}
 
 {#if scan.scanning || scan.report}
   <Tiles settled={!scan.scanning} />

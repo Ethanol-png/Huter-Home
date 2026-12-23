@@ -4,6 +4,7 @@
   import type { DeepItemView } from '../../lib/bindings/deep/DeepItemView';
   import { pc } from '../../lib/pc/api';
   import { browserNames, files, size, splitPath, why } from '../../lib/pc/words';
+  import { reveal } from '../../lib/reveal';
   import { DOWNLOADS } from './deep-words';
   import { deep } from './deep.svelte';
   import Tick from './Tick.svelte';
@@ -85,6 +86,7 @@
         {/if}
       </details>
     {/if}
+    {#if deep.error && deep.at === item.key}<p class="problem" role="alert" {@attach reveal}>{deep.error}</p>{/if}
   </div>
   {#if item.bytes > 0}
     <span class="size">{DOWNLOADS.includes(item.step) ? `up to ${size(item.bytes)}` : size(item.bytes)}</span>
@@ -127,6 +129,11 @@
     max-width: 68ch;
     color: var(--hu-text-2);
     font-size: var(--hu-size-14);
+  }
+
+  /* Scrolled into view, it must not end up behind the bar at the bottom. */
+  .problem {
+    scroll-margin-bottom: 120px;
   }
 
   .size {

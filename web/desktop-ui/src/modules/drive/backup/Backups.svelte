@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
 
   import type { Menus } from '../../../lib/encryption/menus';
+  import { reveal } from '../../../lib/reveal';
   import Card from '../Card.svelte';
   import CreateDrive from '../CreateDrive.svelte';
   import Note from '../Note.svelte';
@@ -35,6 +36,8 @@
   let overview = $state<BackupOverview>();
   let step = $state.raw<Step>({ at: 'pick' });
   let error = $state('');
+  /** What went wrong with the button under the list of places. */
+  let pickError = $state('');
   let lockedItself = $state(false);
 
   $effect(() => {
@@ -81,17 +84,18 @@
 
   function go(place: BackupPlace) {
     error = '';
+    pickError = '';
     lockedItself = false;
     step = place.backup ? { at: 'unlock', folder: place.folder, info: place.backup } : { at: 'create', place };
   }
 
   async function pickPlace() {
-    error = '';
+    pickError = '';
     try {
       const picked = await api?.pickPlace();
       if (picked) go(picked);
     } catch (thrown) {
-      error = problem(thrown).text;
+      pickError = problem(thrown).text;
     }
   }
 
@@ -205,6 +209,7 @@
     {:else}
       <p>Plug in a USB drive, or pick an external hard drive or another folder.</p>
     {/if}
+    {#if pickError}<div {@attach reveal}><Note status="attention">{pickError}</Note></div>{/if}
     <div><Button onclick={pickPlace}>Use another drive or folder</Button></div>
   </Card>
 {/if}

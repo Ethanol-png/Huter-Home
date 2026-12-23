@@ -6,6 +6,7 @@
   import type { WatchView } from '../../lib/bindings/watch/WatchView';
   import { pc } from '../../lib/pc/api';
   import { moment } from '../../lib/pc/words';
+  import { reveal } from '../../lib/reveal';
   import { href } from '../../lib/route.svelte';
   import { watcher, type WatchApi } from '../../lib/watch/api';
   import Confirm from '../clean/Confirm.svelte';
@@ -14,6 +15,8 @@
   let message = $state<string | null>(null);
   let error = $state<string | null>(null);
   let busy = $state(false);
+  /** Where the last click was, if not at the top: an event, or the end of the list. */
+  let at = $state<string>();
 
   /** Windows' settings page that deals with a kind of event. */
   const settings: Record<string, { check: string; label: string } | undefined> = {
@@ -32,7 +35,13 @@
   };
   const status = { urgent: 'urgent', notice: 'attention', record: 'info' } as const;
 
-  async function act(work: (api: WatchApi) => Promise<WatchView>, done: string | null = null) {
+  const keyOf = (event: EventView) => event.at + event.about;
+  const placed = $derived(
+    at === 'list' ? Boolean(view?.events.length) : (view?.events.some((event) => keyOf(event) === at) ?? false),
+  );
+
+  async function act(work: (api: WatchApi) => Promise<WatchView>, done: string | null = null, from?: string) {
+    at = from;
     busy = true;
     error = null;
     message = null;
@@ -46,8 +55,10 @@
     }
   }
 
-  async function open(check: string) {
+  async function open(check: string, from: string) {
+    at = from;
     error = null;
+    message = null;
     try {
       await (await pc()).openSettings(check);
     } catch (reason) {
@@ -56,13 +67,21 @@
   }
 
   const mute = (event: EventView) =>
-    act((api) => api.mute(event.about), "Hüter won't interrupt you about this again. It still shows up here.");
+    act(
+      (api) => api.mute(event.about),
+      "Hüter won't interrupt you about this again. It still shows up here.",
+      keyOf(event),
+    );
 
   onMount(() => void act((api) => api.view()));
 </script>
 
-{#if error}<p role="alert">{error}</p>{/if}
-<p role="status" class={{ empty: !message }}>{message ?? ''}</p>
+{#snippet outcome()}
+  {#if error}<p role="alert" {@attach reveal}>{error}</p>{/if}
+  {#if message}<p role="status" {@attach reveal}>{message}</p>{/if}
+{/snippet}
+
+{#if !placed}{@render outcome()}{/if}
 
 {#if view}
   <section>
@@ -105,7 +124,7 @@
   {/if}
 
   <ul class="events" aria-label="What happened">
-    {#each view.events as event (event.at + event.about)}
+    {#each view.events as event (keyOf(event))}
       {const go = $derived(inside[event.kind])}
       {const setting = $derived(settings[event.kind])}
       <li>
@@ -117,10 +136,11 @@
           {#if event.level !== 'record'}
             <div class="actions">
               {#if go}<a href={go.to}>{go.label}</a>{/if}
-              {#if setting}<Button onclick={() => open(setting.check)}>{setting.label}</Button>{/if}
+              {#if setting}<Button onclick={() => open(setting.check, keyOf(event))}>{setting.label}</Button>{/if}
               <Button kind="quiet" onclick={() => mute(event)} disabled={busy}>Don't tell me about this again</Button>
             </div>
           {/if}
+          {#if at === keyOf(event)}{@render outcome()}{/if}
         </div>
       </li>
     {:else}
@@ -134,17 +154,14 @@
       warning="This removes the list of what happened. It can't be undone."
       confirm="Empty it"
       keep="Keep it"
-      onconfirm={() => act((api) => api.forget())}
+      onconfirm={() => act((api) => api.forget(), null, 'list')}
       disabled={busy}
     />
+    {#if at === 'list'}{@render outcome()}{/if}
   {/if}
 {/if}
 
 <style>
-  .empty {
-    display: none;
-  }
-
   section {
     display: grid;
     justify-items: start;

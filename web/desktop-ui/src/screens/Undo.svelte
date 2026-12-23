@@ -9,6 +9,7 @@
   import { dashboard } from '../lib/dashboard.svelte';
   import { pc } from '../lib/pc/api';
   import { day, files, moment, size, splitPath, why } from '../lib/pc/words';
+  import { reveal } from '../lib/reveal';
   import Confirm from '../modules/clean/Confirm.svelte';
   import ScreenHeader from '../shell/ScreenHeader.svelte';
 
@@ -16,7 +17,8 @@
   let missing = $state.raw<Trouble | null>(null);
   /** A change that was changed again since. It can be undone all the same. */
   let changed = $state<string | null>(null);
-  let message = $state<string | null>(null);
+  /** What a button did, and where its change was in the list, as it may be gone now. */
+  let said = $state.raw<{ id: string; at: number; text: string } | null>(null);
   let error = $state<string | null>(null);
   /** What went wrong with one change, shown beside its buttons. */
   let failed = $state.raw<{ id: string; reason: string } | null>(null);
@@ -30,7 +32,7 @@
     busy = true;
     error = null;
     failed = null;
-    message = null;
+    said = null;
     try {
       await work();
     } catch (reason) {
@@ -50,8 +52,13 @@
 
   onMount(() => act(load));
 
+  const placeOf = (id: string) => (changes ?? []).findIndex((change) => change.id === id);
+  /** Where to say it if the change left the list. */
+  const gone = $derived(said && placeOf(said.id) < 0 ? Math.min(said.at, changes?.length ?? 0) : -1);
+
   const undo = (change: Change, anyway = false) =>
     act(async () => {
+      const at = placeOf(change.id);
       changed = null;
       try {
         show_history(await (await pc()).changeUndo(change.id, anyway));
@@ -60,29 +67,33 @@
         if (problem.id === 'fix.problem.changed-since') changed = change.id;
         throw `${problem.title}. ${problem.means}`;
       }
-      message = 'The setting is back to what it was.';
+      said = { id: change.id, at, text: 'The setting is back to what it was.' };
       void dashboard.refresh();
     }, change.id);
 
   const restore = (batch: string, keepBoth = false) =>
     act(async () => {
+      const at = placeOf(batch);
       const back = await (await pc()).heldRestore(batch, keepBoth);
-      message = `${files(back.files)} put back.`;
+      let text = `${files(back.files)} put back.`;
       if (back.left_alone > 0) {
         const first = back.examples[0];
-        message += ` ${files(back.left_alone)} stayed here.`;
-        if (first) message += ` ${splitPath(first.path).name}: ${why(first.reason)}`;
+        text += ` ${files(back.left_alone)} stayed here.`;
+        if (first) text += ` ${splitPath(first.path).name}: ${why(first.reason)}`;
       }
       taken = back.examples.some(({ reason }) => reason.why === 'name-taken')
         ? [...taken, batch]
         : taken.filter((other) => other !== batch);
       await load();
+      said = { id: batch, at, text };
     }, batch);
 
   const remove = (batch: string) =>
     act(async () => {
-      message = `${size(await (await pc()).heldDelete(batch))} of space is free now.`;
+      const at = placeOf(batch);
+      const freed = await (await pc()).heldDelete(batch);
       await load();
+      said = { id: batch, at, text: `${size(freed)} of space is free now.` };
     }, batch);
 
   const show = (batch: string) =>
@@ -91,14 +102,18 @@
     }, batch);
 </script>
 
+{#snippet outcome()}
+  <p role="status" {@attach reveal}>{said?.text}</p>
+{/snippet}
+
 <ScreenHeader title="Undo history" intro="Every change Hüter makes is listed here, with a way back." />
 
 <div class="page">
   {#if error}<p role="alert">{error}</p>{/if}
   {#if missing}<p role="alert">Some changes can't be listed. {missing.title}. {missing.means}</p>{/if}
-  <p role="status" class={{ empty: !message }}>{message ?? ''}</p>
 
-  {#each changes ?? [] as change (change.id)}
+  {#each changes ?? [] as change, index (change.id)}
+    {#if gone === index}{@render outcome()}{/if}
     <article>
       <h2>{change.words.title}</h2>
       <p>{change.words.means}</p>
@@ -137,11 +152,13 @@
       {:else}
         <p class="when">{change.undone ? 'Undone.' : "This can't be undone."}</p>
       {/if}
-      {#if failed?.id === change.id}<p role="alert">{failed.reason}</p>{/if}
+      {#if failed?.id === change.id}<p role="alert" {@attach reveal}>{failed.reason}</p>{/if}
+      {#if said?.id === change.id}{@render outcome()}{/if}
     </article>
   {:else}
     {#if changes}<p>Hüter hasn't changed anything on this PC.</p>{/if}
   {/each}
+  {#if gone === (changes?.length ?? 0)}{@render outcome()}{/if}
 </div>
 
 <style>
@@ -149,10 +166,6 @@
     display: grid;
     gap: var(--hu-space-4);
     max-width: 760px;
-  }
-
-  .empty {
-    display: none;
   }
 
   article {

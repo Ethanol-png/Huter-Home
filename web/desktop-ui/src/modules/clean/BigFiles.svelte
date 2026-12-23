@@ -16,7 +16,7 @@
   };
 </script>
 
-{#if bigFiles.error}<p role="alert">{bigFiles.error}</p>{/if}
+{#if bigFiles.error && !bigFiles.found}<p role="alert">{bigFiles.error}</p>{/if}
 
 {#if bigFiles.busy}
   <Working />
@@ -49,7 +49,13 @@
       <li>No files were found here.</li>
     {/each}
   </ul>
-  <ActionBar count={bigFiles.ticks.size} bytes={bigFiles.bytes} onmove={bigFiles.remove} onagain={again} />
+  <ActionBar
+    count={bigFiles.ticks.size}
+    bytes={bigFiles.bytes}
+    error={bigFiles.error}
+    onmove={bigFiles.remove}
+    onagain={again}
+  />
 {:else}
   <Start
     title="Find the biggest files"

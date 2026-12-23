@@ -7,9 +7,12 @@
   import type { JsonValue } from '../../lib/bindings/serde_json/JsonValue';
   import { dashboard } from '../../lib/dashboard.svelte';
   import { fixes, trouble } from '../../lib/fixes/api';
+  import { reveal } from '../../lib/reveal';
 
   let view = $state.raw<DefenderView | null>(null);
   let problem = $state.raw<Trouble | null>(null);
+  /** What went wrong with one button: the protection or rule, shown with it. */
+  let failed = $state.raw<{ at: string; problem: Trouble } | null>(null);
   let busy = $state(false);
 
   async function load() {
@@ -20,14 +23,15 @@
     }
   }
 
-  async function turnOn(action: string, params: JsonValue) {
+  async function turnOn(at: string, action: string, params: JsonValue) {
     busy = true;
     problem = null;
+    failed = null;
     try {
       await (await fixes()).make(action, params, '');
       void dashboard.refresh();
     } catch (reason) {
-      problem = trouble(reason);
+      failed = { at, problem: trouble(reason) };
     } finally {
       await load();
       busy = false;
@@ -36,6 +40,12 @@
 
   onMount(load);
 </script>
+
+{#snippet wentWrong(at: string)}
+  {#if failed?.at === at}
+    <p class="wrong" role="alert" {@attach reveal}>{failed.problem.title}. {failed.problem.means}</p>
+  {/if}
+{/snippet}
 
 <section aria-labelledby="defender-title">
   <h2 id="defender-title">Microsoft Defender</h2>
@@ -53,10 +63,11 @@
             <span>{item.words.means}</span>
           </div>
           {#if !item.on}
-            <Button onclick={() => turnOn('defender.turn-on', { protection: item.protection })} disabled={busy}>
+            <Button onclick={() => turnOn(item.protection, 'defender.turn-on', { protection: item.protection })} disabled={busy}>
               Turn on <span class="hu-hidden">{item.words.title}</span>
             </Button>
           {/if}
+          {@render wentWrong(item.protection)}
         </li>
       {/each}
     </ul>
@@ -71,10 +82,11 @@
               <span>{item.words.means}</span>
             </div>
             {#if !item.on}
-              <Button onclick={() => turnOn('defender.rule', { rule: item.rule })} disabled={busy}>
+              <Button onclick={() => turnOn(item.rule, 'defender.rule', { rule: item.rule })} disabled={busy}>
                 Turn on <span class="hu-hidden">{item.words.title}</span>
               </Button>
             {/if}
+            {@render wentWrong(item.rule)}
           </li>
         {/each}
       </ul>
@@ -124,6 +136,11 @@
   li div {
     display: grid;
     flex: 1 1 220px;
+  }
+
+  .wrong {
+    flex-basis: 100%;
+    color: var(--hu-danger-text);
   }
 
   li div span {

@@ -8,9 +8,12 @@
   import Leftovers from './Leftovers.svelte';
   import Unused from './Unused.svelte';
   import Working from './Working.svelte';
+
+  /** An error that belongs to a button further down is said there. */
+  const atTop = $derived(!apps.at && !(apps.found && apps.found.items.length > 0));
 </script>
 
-{#if apps.error}<p role="alert">{apps.error}</p>{/if}
+{#if apps.error && atTop}<p role="alert">{apps.error}</p>{/if}
 
 {#if apps.busy}
   <Working />

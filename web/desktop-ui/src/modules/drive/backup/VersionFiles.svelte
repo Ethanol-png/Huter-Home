@@ -2,6 +2,7 @@
 <script lang="ts">
   import { Button, Icon } from '@huter/design-system';
 
+  import { reveal } from '../../../lib/reveal';
   import Card from '../Card.svelte';
   import Crumbs from '../Crumbs.svelte';
   import Note from '../Note.svelte';
@@ -22,13 +23,16 @@
   let folder = $state('');
   let rows = $state.raw<FileRow[]>();
   let error = $state('');
+  /** The folder that couldn't be opened. */
+  let unopened = $state('');
   const busy = $derived(backups.doing !== undefined);
   /** Under which row to say what happened; under the buttons if its row isn't showing. */
   const here = $derived.by(() => {
     const at = backups.at;
-    if (at === undefined) return undefined;
-    return rows?.some((row) => row.path === at) ? at : '';
+    if (typeof at !== 'object' || !('file' in at)) return undefined;
+    return rows?.some((row) => row.path === at.file) ? at.file : '';
   });
+  const errorHere = $derived(error && rows?.some((row) => row.path === unopened) ? unopened : undefined);
 
   async function go(to: string) {
     error = '';
@@ -36,6 +40,7 @@
       rows = await api.files(version.made, to || null);
       folder = to;
     } catch (thrown) {
+      unopened = to;
       error = problem(thrown).text;
     }
   }
@@ -55,21 +60,25 @@
         return done ? afterRestore(done) : undefined;
       },
       true,
-      path ?? '',
+      { file: path ?? '' },
     );
 
   const check = () =>
-    backups.run(api, 'Reading every file', async (report) => afterCheck(await api.check(version.made, report)), true, '');
+    backups.run(api, 'Reading every file', async (report) => afterCheck(await api.check(version.made, report)), true, {
+      file: '',
+    });
 </script>
 
 {#snippet outcome()}
   {#if busy}
-    <Working {api} />
+    <div {@attach reveal}><Working {api} /></div>
   {:else if backups.said}
-    <Note status={backups.said.status}>
-      {backups.said.text}
-      {#each backups.said.more ?? [] as line (line)}<br />{line}{/each}
-    </Note>
+    <div {@attach reveal}>
+      <Note status={backups.said.status}>
+        {backups.said.text}
+        {#each backups.said.more ?? [] as line (line)}<br />{line}{/each}
+      </Note>
+    </div>
   {/if}
 {/snippet}
 
@@ -81,7 +90,7 @@
     <Button disabled={busy} onclick={check}>Check this version</Button>
   </div>
   {#if here === ''}{@render outcome()}{/if}
-  {#if error}<Note status="attention">{error}</Note>{/if}
+  {#if error && errorHere === undefined}<Note status="attention">{error}</Note>{/if}
   <Crumbs {folder} top="All folders" onpick={go} />
   {#if rows}
     <ul>
@@ -98,6 +107,9 @@
           <span class="size">{row.folder ? `${files(row.files)}, ` : ''}{size(row.size)}</span>
           <Button kind="quiet" disabled={busy} aria-label="Restore {row.name}" onclick={() => restore(row.path)}>Restore</Button>
           {#if here === row.path}<div class="outcome">{@render outcome()}</div>{/if}
+          {#if errorHere === row.path}
+            <div class="outcome" {@attach reveal}><Note status="attention">{error}</Note></div>
+          {/if}
         </li>
       {:else}
         <li class="size">This folder was empty.</li>

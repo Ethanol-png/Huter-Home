@@ -67,6 +67,8 @@ interface Ticks {
 class Junk extends Search<JunkFound> {
   ticks = new SvelteMap<string, Ticks>();
   lines = new SvelteMap<string, JunkLine[]>();
+  /** Where the error belongs: a group's key, or `bin`. Without one, it is about looking or moving. */
+  at = $state<string>();
 
   /** What the ticks add up to. */
   chosen = $derived.by(() => {
@@ -87,6 +89,7 @@ class Junk extends Search<JunkFound> {
   }
 
   find = async () => {
+    this.at = undefined;
     await this.look('Looking for junk', (api, report) => api.junkFind(report));
     for (const group of this.found?.groups ?? []) {
       const ticked = group.pre_ticked && group.blocked === null;
@@ -94,8 +97,9 @@ class Junk extends Search<JunkFound> {
     }
   };
 
-  clean = () =>
-    this.move('Moving the files out of the way', (api, report) =>
+  clean = () => {
+    this.at = undefined;
+    return this.move('Moving the files out of the way', (api, report) =>
       api.junkClean(
         [...this.ticks].map(([group, { ticked, differing }]) => ({
           group,
@@ -105,6 +109,7 @@ class Junk extends Search<JunkFound> {
         report,
       ),
     );
+  };
 
   private ticksOf(group: JunkGroupView): Ticks {
     return this.ticks.get(group.key) ?? { ticked: false, differing: new SvelteMap() };
@@ -135,6 +140,8 @@ class Junk extends Search<JunkFound> {
   /** Loads the next files of a group. */
   async more(group: JunkGroupView) {
     const shown = this.lines.get(group.key) ?? [];
+    this.error = null;
+    this.at = group.key;
     try {
       const next = await (await pc()).junkFiles(group.key, shown.length);
       this.lines.set(group.key, [...shown, ...next]);
@@ -145,6 +152,7 @@ class Junk extends Search<JunkFound> {
 
   emptyRecycleBin = async () => {
     this.error = null;
+    this.at = 'bin';
     try {
       await (await pc()).recycleBinEmpty();
       if (this.found) this.found = { ...this.found, recycle_bin: { items: 0, bytes: 0 } };

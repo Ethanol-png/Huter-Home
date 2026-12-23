@@ -30,6 +30,11 @@ class Deep {
   last = $state.raw<DeepReport | null>(null);
   undone = $state.raw<DeepUndone | null>(null);
   error = $state<string | null>(null);
+  /**
+   * Where the error belongs: `bar` or `undo` for those buttons, or an item's key. Without one, it is
+   * told at the top.
+   */
+  at = $state<string>();
   /** True once the ticks were saved, until they change. */
   saved = $state(false);
   paused = $state(false);
@@ -134,7 +139,7 @@ class Deep {
     await this.ask(async (api) => {
       await api.deepSave(this.choices());
       this.saved = true;
-    });
+    }, 'bar');
   };
 
   /** Drops the saved ticks and looks again. */
@@ -147,7 +152,7 @@ class Deep {
     await this.ask(async (api) => {
       this.undone = await job.run('Putting everything back', () => api.deepUndoAll());
       this.last = await api.deepReport();
-    });
+    }, 'undo');
     void dashboard.refresh();
   };
 
@@ -159,6 +164,7 @@ class Deep {
 
   home = () => {
     this.error = null;
+    this.at = undefined;
     this.found = null;
     this.stage = 'start';
   };
@@ -195,7 +201,7 @@ class Deep {
       const { differing } = this.ticksOf(item);
       for (const line of next) if (differing.has(line.id)) differing.set(line.id, line.bytes);
       this.lines.set(item.key, [...shown, ...next]);
-    });
+    }, item.key);
   }
 
   private ticksOf(item: DeepItemView): Ticks {
@@ -211,6 +217,7 @@ class Deep {
     this.progress = null;
     this.undone = null;
     this.error = null;
+    this.at = undefined;
     this.saved = false;
     this.paused = false;
   }
@@ -219,8 +226,9 @@ class Deep {
     this.progress = progress;
   };
 
-  private async ask(work: (api: PcApi) => Promise<void>) {
+  private async ask(work: (api: PcApi) => Promise<void>, at?: string) {
     this.error = null;
+    this.at = at;
     try {
       await work(await pc());
     } catch (reason) {

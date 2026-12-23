@@ -3,6 +3,7 @@
   import { Button } from '@huter/design-system';
 
   import type { Here } from '../../lib/bindings/router/Here';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
   import Note from '../drive/Note.svelte';
@@ -25,42 +26,57 @@
   let everything = $state(false);
   let qr = $state('');
   let added = $state('');
-  let error = $state('');
+  /** What went wrong, and at which button: a device's address, or one of the names below. */
+  let failed = $state.raw<{ at: string; text: string }>();
   let password = $state('');
   let installing = $state(false);
 
   async function setUp(event: SubmitEvent) {
     event.preventDefault();
     installing = true;
-    await act(async () => {
+    failed = undefined;
+    const text = await act(async () => {
       const router = await api.vpnSetup(password);
       password = '';
       return router;
     });
+    if (text) failed = { at: 'install', text };
     installing = false;
   }
 
   async function add(event: SubmitEvent) {
     event.preventDefault();
-    error = '';
-    await act(async () => {
+    failed = undefined;
+    const text = await act(async () => {
       const result = await api.vpnAdd(name, host, everything);
       qr = result.qr_svg;
       added = name;
       name = '';
       return result.router;
     });
+    if (text) failed = { at: 'add', text };
+  }
+
+  async function remove(address: string) {
+    failed = undefined;
+    const text = await act(() => api.vpnRemove(address));
+    if (text) failed = { at: address, text };
   }
 
   async function done(save: boolean) {
+    failed = undefined;
     try {
       await api.vpnSave(save);
       if (!save) qr = '';
     } catch (thrown) {
-      error = problem(thrown).text;
+      failed = { at: 'code', text: problem(thrown).text };
     }
   }
 </script>
+
+{#snippet wentWrong(at: string)}
+  {#if failed?.at === at}<div class="wrong" {@attach reveal}><Note status="attention">{failed.text}</Note></div>{/if}
+{/snippet}
 
 {#if here.vpn.can === 'no-wireguard'}
   <Card title="Set up the home VPN">
@@ -83,6 +99,7 @@
         hint="This PC's own login may not install software."
       />
       <div><Button type="submit" kind="primary" disabled={busy || !password}>Install WireGuard</Button></div>
+      {@render wentWrong('install')}
     </form>
   </Card>
 {:else}
@@ -92,20 +109,25 @@
       there is another router in front of it. Devices away from home can't reach it unless that changes.
     </Note>
   {/if}
-  {#if error}<Note status="attention">{error}</Note>{/if}
 
   {#if qr}
-    <Card title="Scan this with {added}">
-      <img src="data:image/svg+xml,{encodeURIComponent(qr)}" alt="QR code with the VPN settings for {added}" />
-      <p>
-        In the WireGuard app on the other device, add a tunnel and scan the code. The code holds that device's private key,
-        so don't show it to anyone. Hüter doesn't keep it.
-      </p>
-      <div class="buttons">
-        <Button onclick={() => done(true)}>Save it as a file instead</Button>
-        <Button kind="primary" onclick={() => done(false)}>I've added it</Button>
+    <!-- The code is asked for further down the screen, so it is brought into view. -->
+    {#key qr}
+      <div {@attach reveal}>
+        <Card title="Scan this with {added}">
+          <img src="data:image/svg+xml,{encodeURIComponent(qr)}" alt="QR code with the VPN settings for {added}" />
+          <p>
+            In the WireGuard app on the other device, add a tunnel and scan the code. The code holds that device's private
+            key, so don't show it to anyone. Hüter doesn't keep it.
+          </p>
+          <div class="buttons">
+            <Button onclick={() => done(true)}>Save it as a file instead</Button>
+            <Button kind="primary" onclick={() => done(false)}>I've added it</Button>
+          </div>
+          {@render wentWrong('code')}
+        </Card>
       </div>
-    </Card>
+    {/key}
   {/if}
 
   <Card title="Devices that can connect from outside">
@@ -118,8 +140,9 @@
             warning="{device.name} can't connect any more. Its settings stop working."
             confirm="Remove {device.name}"
             disabled={busy}
-            onconfirm={() => act(() => api.vpnRemove(device.address))}
+            onconfirm={() => remove(device.address)}
           />
+          {@render wentWrong(device.address)}
         </li>
       {:else}
         <li>No device yet.</li>
@@ -137,6 +160,7 @@
       />
       <Check label="Send all of its traffic through home, not only traffic for home" bind:checked={everything} />
       <div><Button type="submit" kind="primary" disabled={busy || !name.trim()}>Add it and show the code</Button></div>
+      {@render wentWrong('add')}
     </form>
   </Card>
 {/if}
@@ -151,6 +175,10 @@
   .quiet {
     color: var(--hu-text-2);
     font-size: var(--hu-size-14);
+  }
+
+  .wrong {
+    flex-basis: 100%;
   }
 
   img {

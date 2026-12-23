@@ -17,6 +17,7 @@ use zeroize::Zeroizing;
 
 use super::{Router, Routers, lock, overview};
 use crate::answer::{Answer, Problem, work};
+use crate::modules::drive::dialog;
 
 macro_rules! firmware_problems {
     ($($error:ty),*) => {$(
@@ -259,10 +260,13 @@ pub async fn router_first_find<R: Runtime>(
 
 /// Saves the checked first image where the person says.
 #[tauri::command]
-pub async fn router_first_save<R: Runtime>(app: AppHandle<R>) -> Answer<bool> {
+pub async fn router_first_save<R: Runtime>(
+    app: AppHandle<R>,
+    window: tauri::Window<R>,
+) -> Answer<bool> {
     let file = lock(&app.state::<Routers>().first).as_ref().map(|i| i.file.name.clone());
     let Some(name) = file else { return Ok(false) };
-    let picked = rfd::AsyncFileDialog::new()
+    let picked = dialog(&window)
         .set_title("Save the checked file for your router")
         .set_file_name(name)
         .save_file()

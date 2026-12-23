@@ -133,6 +133,7 @@
 {/each}
 
 <div class="bar" role="group" aria-label="Your choice">
+  {#if deep.error && deep.at === 'bar'}<p class="problem" role="alert">{deep.error}</p>{/if}
   <p>
     <strong>{summary}</strong>
     <span>
@@ -206,6 +207,10 @@
 
   .bar p {
     flex: 1 1 220px;
+  }
+
+  .bar .problem {
+    flex-basis: 100%;
   }
 
   .bar strong {
