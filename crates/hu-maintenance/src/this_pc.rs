@@ -42,12 +42,14 @@ mod windows_pc {
     use std::os::windows::process::CommandExt as _;
     use std::path::PathBuf;
     use std::process::{Command, Stdio};
+    use std::time::Duration;
 
     use hu_fix::{Problem, Tell};
+    use time::OffsetDateTime;
     use windows_registry::LOCAL_MACHINE;
     use wmi::{Variant, WMIConnection, WMIError};
 
-    use crate::{Maintenance, read};
+    use crate::{Maintenance, RECENT_SECONDS, read};
 
     pub(super) struct ThisPc;
 
@@ -105,6 +107,25 @@ mod windows_pc {
         }
     }
 
+    impl ThisPc {
+        /// Windows can answer yes and list the point a little later, or keep
+        /// none at all, as with no room set aside for restore points. So it
+        /// only counts once it is listed.
+        fn wait_to_be_listed(&self) -> Result<(), Problem> {
+            for _ in 0..12 {
+                let newest = self.newest_restore_point()?;
+                let now = OffsetDateTime::now_utc().unix_timestamp();
+                if newest.is_some_and(|made| now - made < RECENT_SECONDS) {
+                    return Ok(());
+                }
+                std::thread::sleep(Duration::from_secs(5));
+            }
+            Err(Problem::failed(
+                "Windows said it made a restore point, but none is listed. Check that System Protection is on for the Windows drive",
+            ))
+        }
+    }
+
     impl Maintenance for ThisPc {
         fn newest_restore_point(&self) -> Result<Option<i64>, Problem> {
             let points: Vec<HashMap<String, Variant>> = connect()?
@@ -152,7 +173,7 @@ mod windows_pc {
                 _ => return Err(Problem::failed("Windows didn't say whether it worked")),
             };
             match code {
-                0 => Ok(()),
+                0 => self.wait_to_be_listed(),
                 SERVICE_DISABLED => Err(Problem::failed(
                     "System Protection is off for the Windows drive. You can turn it on in Windows under \"Create a restore point\"",
                 )),

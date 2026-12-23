@@ -28,9 +28,9 @@ fn main() {
     }
 
     if state.can_restore {
-        // Only System Protection being off may stop it.
+        // Only System Protection may stop it: off, or keeping no points.
         if let Err(problem) = timed("Restore point", || windows.make_restore_point()) {
-            assert!(problem.to_string().contains("System Protection is off"), "{problem}");
+            assert!(problem.to_string().contains("System Protection"), "{problem}");
         } else {
             let newest = look.look(&()).unwrap().restore_point;
             assert!(newest.is_some(), "it said yes, and there is no restore point");
