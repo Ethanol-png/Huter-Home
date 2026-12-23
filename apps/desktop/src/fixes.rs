@@ -50,7 +50,8 @@ const FIXES: &[Row] = &[
 /// Findings that tell the person what to do, because Hüter can't or shouldn't.
 /// A test makes sure that every finding with advice is here or in [`FIXES`].
 pub const NEEDS_YOU: &[&str] = &[
-    "checkup.antivirus.other-old", // Another maker's antivirus.
+    "checkup.activity-history.not-set", // Windows doesn't say what was chosen.
+    "checkup.antivirus.other-old",      // Another maker's antivirus.
     "checkup.antivirus.unknown",
     "checkup.app-permissions.count",
     "checkup.drive-encryption.off", // The recovery key has to be saved first.

@@ -85,6 +85,9 @@ importers:
       '@types/node':
         specifier: 22.19.1
         version: 22.19.1
+      smol-toml:
+        specifier: 1.4.2
+        version: 1.4.2
       svelte:
         specifier: 5.63.0
         version: 5.63.0
