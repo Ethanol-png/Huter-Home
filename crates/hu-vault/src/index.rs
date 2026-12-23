@@ -83,12 +83,11 @@ impl Index {
             file.write_all(&sealed)?;
             file.sync_all()?;
         }
-        match std::fs::rename(&current, folder.join(BACKUP)) {
+        match files::rename(&current, &folder.join(BACKUP)) {
             Err(err) if err.kind() != io::ErrorKind::NotFound => return Err(err.into()),
             _ => {}
         }
-        std::fs::rename(&side, &current)?;
-        files::sync_parent(&current);
+        files::rename(&side, &current)?;
         Ok(())
     }
 }

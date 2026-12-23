@@ -51,12 +51,11 @@ pub fn put(own: &Path, stick: &Path) -> Result<PathBuf> {
     let copy = || -> io::Result<()> {
         fs::copy(own, &side)?;
         File::options().write(true).open(&side)?.sync_all()?;
-        fs::rename(&side, &target)
+        files::rename(&side, &target)
     };
     copy().inspect_err(|_| {
         let _ = files::remove(&side);
     })?;
-    files::sync_parent(&target);
     match compare(own, stick)? {
         TravelApp::Same => {
             hide(&stick.join(VAULT_FOLDER));

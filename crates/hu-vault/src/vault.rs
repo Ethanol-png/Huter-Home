@@ -992,8 +992,7 @@ impl Vault {
         let (size, hash) = write().inspect_err(|_| {
             let _ = files::remove(&part);
         })?;
-        fs::rename(&part, &target)?;
-        files::sync_parent(&target);
+        files::rename(&part, &target)?;
 
         if let Some(old) = old {
             self.index.removed.insert(old.to_string());
@@ -1058,7 +1057,10 @@ impl Vault {
         if now.len() != before.len() || now.modified().ok() != before.modified().ok() {
             return Err("it changed in the meantime, so the original was kept".into());
         }
-        fs::remove_file(local).map_err(|err| err.to_string())
+        fs::remove_file(local).map_err(|err| err.to_string())?;
+        // Gone for good before its room on the stick is used again.
+        files::sync_parent(local);
+        Ok(())
     }
 
     /// Finishes what an unplugged stick interrupted: deletes files that were
