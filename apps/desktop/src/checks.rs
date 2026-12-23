@@ -6,6 +6,7 @@ use hu_checkup::Browsers;
 use hu_cleaner::Locations;
 use hu_core::{Check, Finding, run_checks};
 use hu_hijack::HijackCheck;
+use hu_netscan::checks::{NewDevicesCheck, OpenDoorsCheck};
 use hu_sysinfo::battery::BatteryCheck;
 use hu_sysinfo::devices::DevicesCheck;
 use hu_sysinfo::drives::{DriveHealthCheck, FreeSpaceCheck};
@@ -48,6 +49,8 @@ impl Checks {
         checks.push(Box::new(UpdatesCheck(fixes::app_updates())));
         checks.push(Box::new(WifiCheck::default()));
         checks.extend(folders::speed_history().map(|h| Box::new(SpeedCheck(h)) as Box<dyn Check>));
+        checks.push(Box::new(OpenDoorsCheck));
+        checks.extend(folders::devices().map(|d| Box::new(NewDevicesCheck(d)) as Box<dyn Check>));
         // The overview covers Windows only so far, and says Unknown elsewhere.
         let record = cfg!(windows).then(backup::record_file).flatten();
         checks.push(Box::new(LastBackupCheck { record }));

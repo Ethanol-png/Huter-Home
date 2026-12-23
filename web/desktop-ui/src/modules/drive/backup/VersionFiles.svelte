@@ -6,6 +6,7 @@
   import Crumbs from '../Crumbs.svelte';
   import Note from '../Note.svelte';
   import { problem, size } from '../api';
+  import Working from './Working.svelte';
   import type { BackupApi, FileRow, Version } from './api';
   import { backups } from './store.svelte';
   import { afterCheck, afterRestore, files, when } from './words';
@@ -22,6 +23,12 @@
   let rows = $state.raw<FileRow[]>();
   let error = $state('');
   const busy = $derived(backups.doing !== undefined);
+  /** Under which row to say what happened; under the buttons if its row isn't showing. */
+  const here = $derived.by(() => {
+    const at = backups.at;
+    if (at === undefined) return undefined;
+    return rows?.some((row) => row.path === at) ? at : '';
+  });
 
   async function go(to: string) {
     error = '';
@@ -48,11 +55,23 @@
         return done ? afterRestore(done) : undefined;
       },
       true,
+      path ?? '',
     );
 
   const check = () =>
-    backups.run(api, 'Reading every file', async (report) => afterCheck(await api.check(version.made, report)), true);
+    backups.run(api, 'Reading every file', async (report) => afterCheck(await api.check(version.made, report)), true, '');
 </script>
+
+{#snippet outcome()}
+  {#if busy}
+    <Working {api} />
+  {:else if backups.said}
+    <Note status={backups.said.status}>
+      {backups.said.text}
+      {#each backups.said.more ?? [] as line (line)}<br />{line}{/each}
+    </Note>
+  {/if}
+{/snippet}
 
 <Card title="Files from {when(version.made)}">
   {#snippet aside()}<Button kind="quiet" onclick={onclose}>Close</Button>{/snippet}
@@ -61,6 +80,7 @@
     <Button kind="primary" disabled={busy} onclick={() => restore(null)}>Restore everything</Button>
     <Button disabled={busy} onclick={check}>Check this version</Button>
   </div>
+  {#if here === ''}{@render outcome()}{/if}
   {#if error}<Note status="attention">{error}</Note>{/if}
   <Crumbs {folder} top="All folders" onpick={go} />
   {#if rows}
@@ -77,6 +97,7 @@
           </span>
           <span class="size">{row.folder ? `${files(row.files)}, ` : ''}{size(row.size)}</span>
           <Button kind="quiet" disabled={busy} aria-label="Restore {row.name}" onclick={() => restore(row.path)}>Restore</Button>
+          {#if here === row.path}<div class="outcome">{@render outcome()}</div>{/if}
         </li>
       {:else}
         <li class="size">This folder was empty.</li>
@@ -109,6 +130,12 @@
     gap: var(--hu-space-2) var(--hu-space-4);
     min-height: 52px;
     border-bottom: 1px solid var(--hu-border);
+  }
+
+  .outcome {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    padding-bottom: var(--hu-space-3);
   }
 
   .name {

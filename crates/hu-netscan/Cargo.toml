@@ -1,0 +1,50 @@
+[package]
+name = "hu-netscan"
+description = "Looks at the home network and this PC's connections: devices, open doors, DNS and Wi-Fi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[features]
+# Generates the TypeScript types the app uses.
+bindings = ["dep:ts-rs"]
+
+[dependencies]
+hu-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+flate2 = "1.1.11"
+netdev = { version = "0.48.1", default-features = false, features = ["gateway"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "rustls"] }
+roxmltree = "0.21.3"
+simple-dns = "0.13.1"
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_NetManagement",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_NetworkManagement_WiFi",
+  "Win32_Networking_NetworkListManager",
+  "Win32_Networking_WinSock",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Ole",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

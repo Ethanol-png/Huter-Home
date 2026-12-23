@@ -32,7 +32,7 @@ use crate::{
     folders::IDENTIFIER,
 };
 
-use super::drive::{LOCK_AFTER, NewDrive, Unlock, lock, now};
+use super::drive::{LOCK_AFTER, NewDrive, Unlock, dialog, lock, now};
 
 /// Where this PC keeps its note about backups: folders, place and last date.
 pub fn record_file() -> Option<PathBuf> {
@@ -244,9 +244,11 @@ pub async fn backup_overview<R: Runtime>(app: AppHandle<R>) -> Answer<Overview> 
 
 /// Adds a folder that the person picks to the ones that are backed up.
 #[tauri::command]
-pub async fn backup_add_folder<R: Runtime>(app: AppHandle<R>) -> Answer<Option<Vec<PathBuf>>> {
-    let picked =
-        rfd::AsyncFileDialog::new().set_title("Pick a folder to back up").pick_folder().await;
+pub async fn backup_add_folder<R: Runtime>(
+    app: AppHandle<R>,
+    window: tauri::Window<R>,
+) -> Answer<Option<Vec<PathBuf>>> {
+    let picked = dialog(&window).set_title("Pick a folder to back up").pick_folder().await;
     let Some(picked) = picked else { return Ok(None) };
     let backups = app.state::<Backups>();
     let record = backups.change_record(|record| {
@@ -276,11 +278,9 @@ pub async fn backup_remove_folder<R: Runtime>(
 
 /// Lets the person pick a drive or folder for a backup, or one that has one.
 #[tauri::command]
-pub async fn backup_pick_place() -> Answer<Option<Place>> {
-    let picked = rfd::AsyncFileDialog::new()
-        .set_title("Pick a drive or folder for the backup")
-        .pick_folder()
-        .await;
+pub async fn backup_pick_place<R: Runtime>(window: tauri::Window<R>) -> Answer<Option<Place>> {
+    let picked =
+        dialog(&window).set_title("Pick a drive or folder for the backup").pick_folder().await;
     Ok(picked.map(|folder| Place::of(folder.path(), None)))
 }
 
@@ -399,14 +399,13 @@ pub async fn backup_files<R: Runtime>(
 #[tauri::command]
 pub async fn backup_restore<R: Runtime>(
     app: AppHandle<R>,
+    window: tauri::Window<R>,
     made: u64,
     path: Option<VaultPath>,
     progress: Channel<Progress>,
 ) -> Answer<Option<RestoreReport>> {
-    let picked = rfd::AsyncFileDialog::new()
-        .set_title("Pick where to put the restored files")
-        .pick_folder()
-        .await;
+    let picked =
+        dialog(&window).set_title("Pick where to put the restored files").pick_folder().await;
     let Some(picked) = picked else { return Ok(None) };
     work(move || {
         with_open(&app, |open, backups| {

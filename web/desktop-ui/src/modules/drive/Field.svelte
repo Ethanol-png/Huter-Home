@@ -78,6 +78,11 @@
     outline: none;
   }
 
+  /* Windows' own eye would be a second way to do what "Show" does. */
+  input::-ms-reveal {
+    display: none;
+  }
+
   button {
     padding: 0 var(--hu-space-4);
     border: 0;

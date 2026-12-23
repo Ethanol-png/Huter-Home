@@ -42,9 +42,14 @@ pub fn walk(source: &Path, except: &[PathBuf]) -> Result<Found> {
 }
 
 fn collect(source: &Path, except: &[PathBuf], found: &mut Found) -> Result<()> {
-    let kind = fs::symlink_metadata(source)?.file_type();
+    let meta = fs::symlink_metadata(source)?;
+    let kind = meta.file_type();
     if kind.is_symlink() {
-        found.skipped.push((source.to_path_buf(), "it is a link, not a file".into()));
+        // Windows puts links such as `My Music` in Documents, for programs
+        // from long ago. There is nothing in them, and nobody made them.
+        if !is_windows_own(&meta) {
+            found.skipped.push((source.to_path_buf(), "it is a link, not a file".into()));
+        }
     } else if kind.is_file() {
         found.all.push((source.to_path_buf(), false));
     } else if kind.is_dir() {
@@ -67,6 +72,21 @@ fn collect(source: &Path, except: &[PathBuf], found: &mut Found) -> Result<()> {
         found.skipped.push((source.to_path_buf(), "it isn't an ordinary file".into()));
     }
     Ok(())
+}
+
+/// Whether Windows marked it both hidden and part of the system.
+fn is_windows_own(meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt as _;
+        const HIDDEN_AND_SYSTEM: u32 = 0x2 | 0x4;
+        meta.file_attributes() & HIDDEN_AND_SYSTEM == HIDDEN_AND_SYSTEM
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = meta;
+        false
+    }
 }
 
 /// What's in a folder, sorted; nothing if it isn't a folder.
@@ -111,4 +131,35 @@ pub fn only_in_cloud(meta: &fs::Metadata) -> bool {
 #[cfg(not(windows))]
 pub fn only_in_cloud(_: &fs::Metadata) -> bool {
     false
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use std::process::Command;
+
+    use super::*;
+
+    #[test]
+    fn windows_own_hidden_links_are_passed_over_and_other_links_are_named() {
+        let dir = tempfile::tempdir().unwrap();
+        let documents = dir.path().join("Documents");
+        let music = dir.path().join("Music");
+        fs::create_dir_all(&documents).unwrap();
+        fs::create_dir(&music).unwrap();
+        fs::write(music.join("song.mp3"), b"la").unwrap();
+        let run = |line: &[&std::ffi::OsStr]| {
+            assert!(Command::new("cmd").arg("/c").args(line).status().unwrap().success());
+        };
+        // Junctions, which need no rights: one as Windows makes them, one not.
+        let (theirs, mine) = (documents.join("My Music"), documents.join("Shortcut"));
+        for link in [&theirs, &mine] {
+            run(&["mklink".as_ref(), "/J".as_ref(), link.as_ref(), music.as_ref()]);
+        }
+        run(&["attrib".as_ref(), "+h".as_ref(), "+s".as_ref(), theirs.as_ref(), "/L".as_ref()]);
+
+        let found = walk(&documents, &[]).unwrap();
+        assert_eq!(found.all, [(documents.clone(), true)]);
+        let skipped: Vec<_> = found.skipped.iter().map(|(path, _)| path.clone()).collect();
+        assert_eq!(skipped, [mine]);
+    }
 }

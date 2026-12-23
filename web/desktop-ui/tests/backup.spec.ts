@@ -53,7 +53,8 @@ test('a version can be looked into and restored from', async ({ page }) => {
   await expect(page.getByText('Budget.xlsx')).toBeVisible();
   await noProblems(page);
   await page.getByRole('button', { name: 'Restore Budget.xlsx' }).click();
-  await expect(page.getByText('1 file restored to')).toBeVisible();
+  // Said where the person is looking, not at the top of a long screen.
+  await expect(page.getByText('1 file restored to')).toBeInViewport();
   await page.getByRole('button', { name: 'All folders' }).click();
   await page.getByRole('button', { name: 'Restore everything' }).click();
   await expect(page.getByText('9,722 files restored to')).toBeVisible();
