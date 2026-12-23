@@ -58,9 +58,29 @@ pub fn put(own: &Path, stick: &Path) -> Result<PathBuf> {
     })?;
     files::sync_parent(&target);
     match compare(own, stick)? {
-        TravelApp::Same => Ok(target),
+        TravelApp::Same => {
+            hide(&stick.join(VAULT_FOLDER));
+            Ok(target)
+        }
         _ => Err(VaultError::DamagedFile(APP_NAME.to_owned())),
     }
+}
+
+/// Tidiness, not security: with the app beside it, the drive's own folder
+/// needn't show in Explorer. Anyone who asks for hidden items sees it.
+fn hide(folder: &Path) {
+    #[cfg(windows)]
+    {
+        use std::{os::windows::process::CommandExt as _, process::Command};
+        const NO_WINDOW: u32 = 0x0800_0000;
+        if let Some(windows) = std::env::var_os("SystemRoot") {
+            let attrib = Path::new(&windows).join("System32").join("attrib.exe");
+            // If it doesn't work, the folder shows, and nothing else changes.
+            let _ = Command::new(attrib).arg("+h").arg(folder).creation_flags(NO_WINDOW).status();
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = folder;
 }
 
 fn same_content(a: File, b: File) -> io::Result<bool> {
@@ -109,6 +129,12 @@ mod tests {
         assert_eq!(compare(&own, stick.path()).unwrap(), TravelApp::None);
         let there = put(&own, stick.path()).unwrap();
         assert_eq!(compare(&own, stick.path()).unwrap(), TravelApp::Same);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt as _;
+            const HIDDEN: u32 = 0x2;
+            assert_ne!(fs::metadata(&folder).unwrap().file_attributes() & HIDDEN, 0);
+        }
 
         let mut swapped = vec![7; 200_000];
         swapped[199_999] = 8;

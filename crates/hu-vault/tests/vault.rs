@@ -564,6 +564,67 @@ fn originals_are_only_deleted_after_a_matching_read_back() {
 }
 
 #[test]
+fn moving_in_takes_what_lies_beside_the_drive_and_nothing_else() {
+    let stick = Stick::new();
+    let (mut vault, _) = stick.with_password();
+    add(&mut vault, "letter.txt", b"the one inside");
+    add(&mut vault, "same.txt", b"moved before");
+    let root = stick.dir.path();
+    fs::create_dir_all(root.join("Photos/empty")).unwrap();
+    fs::write(root.join("Photos/cat.jpg"), b"meow").unwrap();
+    fs::write(root.join("letter.txt"), b"a newer one").unwrap();
+    // As a move that stopped before it could delete the original leaves it.
+    fs::write(root.join("same.txt"), b"moved before").unwrap();
+    for kept in ["System Volume Information", "Huter Backup"] {
+        fs::create_dir(root.join(kept)).unwrap();
+        fs::write(root.join(kept).join("theirs"), b"x").unwrap();
+    }
+    fs::write(root.join("Open Huter Drive.exe"), b"app").unwrap();
+
+    let report = vault.move_in(&mut |_| true).unwrap();
+    assert!(report.skipped.is_empty(), "{:?}", report.skipped);
+    assert_eq!((report.added, report.originals_deleted), (2, 3));
+    let mut left: Vec<String> = fs::read_dir(root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    left.sort();
+    assert_eq!(
+        left,
+        ["Huter Backup", "Huter Drive", "Open Huter Drive.exe", "System Volume Information"]
+    );
+    assert_eq!(
+        names(&vault),
+        ["Photos", "Photos/cat.jpg", "Photos/empty", "letter (2).txt", "letter.txt", "same.txt"]
+    );
+    assert_eq!(read(&vault, "letter.txt").unwrap(), b"the one inside");
+    assert_eq!(read(&vault, "letter (2).txt").unwrap(), b"a newer one");
+    drop(vault);
+    assert_eq!(read(&stick.unlock().unwrap(), "Photos/cat.jpg").unwrap(), b"meow");
+}
+
+#[test]
+fn a_drive_pulled_while_files_go_in_says_so_and_keeps_the_originals() {
+    let stick = Stick::new();
+    let (mut vault, _) = stick.with_password();
+    let pc = tempfile::tempdir().unwrap();
+    for n in 0..3 {
+        fs::write(pc.path().join(format!("{n}.bin")), vec![n; 300_000]).unwrap();
+    }
+    let gone = stick.dir.path().join("gone");
+    let mut pulled = false;
+    let result = vault.add_from_pc(pc.path(), None, true, &mut |_| {
+        // Windows doesn't let go of a folder with an open file in it.
+        pulled = pulled || fs::rename(stick.folder(), &gone).is_ok();
+        true
+    });
+    if pulled {
+        assert!(matches!(result, Err(VaultError::Unplugged)), "{result:?}");
+        assert_eq!(fs::read_dir(pc.path()).unwrap().count(), 3);
+    }
+}
+
+#[test]
 fn a_name_that_is_taken_keeps_both_the_file_and_the_original() {
     let stick = Stick::new();
     let (mut vault, _) = stick.with_password();

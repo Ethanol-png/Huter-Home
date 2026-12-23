@@ -1,6 +1,9 @@
 //! The drives plugged into this PC, for the "choose a USB stick" list.
 
-use std::path::PathBuf;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use serde::Serialize;
 use sysinfo::Disks;
@@ -48,6 +51,17 @@ pub fn plugged_in() -> Vec<PluggedIn> {
             }
         })
         .collect()
+}
+
+/// The USB stick a vault is on: the folder above it, if that is the top of a
+/// removable drive and the vault has the folder a stick gets.
+pub fn stick_of(vault: &Path) -> Option<PathBuf> {
+    let top = vault.parent().filter(|_| vault.file_name() == Some(VAULT_FOLDER.as_ref()))?;
+    let real = fs::canonicalize(top).ok()?;
+    plugged_in()
+        .iter()
+        .any(|drive| fs::canonicalize(&drive.path).is_ok_and(|path| path == real))
+        .then(|| top.to_path_buf())
 }
 
 /// FAT32 can't hold files of 4 GiB or more, which surprises people.

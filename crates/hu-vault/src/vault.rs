@@ -24,7 +24,7 @@ use crate::{
     DriveId, Method, Result, VaultError, VaultPath, files,
     header::{Header, MAX_HEADER, NewLock, Opener, Slot},
     index::{FileEntry, FileId, Index},
-    local,
+    local, loose,
     trust::{TrustRecord, TrustStore},
 };
 
@@ -322,6 +322,7 @@ impl Vault {
                 let _ = fs::remove_dir_all(folder);
             }
         })?;
+        files::sync_parent(folder);
         if let Some(setup) = new.method.setup() {
             vault.trust(setup, trust);
         }
@@ -522,21 +523,57 @@ impl Vault {
         progress: &mut dyn FnMut(u64) -> bool,
     ) -> Result<AddReport> {
         self.writable()?;
-        let mut report = AddReport::default();
         let found = local::walk(source, &[fs::canonicalize(&self.folder)?])?;
-        report.skipped = found.skipped;
         // A folder keeps its own name in the vault. A whole disk has none.
         let base = source.file_name().and(source.parent()).unwrap_or(source);
+        let how = How { base, into, delete_originals, keep_both: false };
+        self.add_found(found, &how, progress).map_err(|err| self.unless_unplugged(err))
+    }
 
+    /// Moves what lies beside the vault on its stick into it: everything that
+    /// [`loose::beside`] names. Each original is deleted only once its
+    /// encrypted copy was read back from the stick and matched, so pulling
+    /// the stick out half way loses nothing. A name that is taken gets a
+    /// number.
+    pub fn move_in(&mut self, progress: &mut dyn FnMut(u64) -> bool) -> Result<AddReport> {
+        self.writable()?;
+        let stick = self.folder.parent().ok_or(VaultError::NotAVault)?.to_path_buf();
+        let except = [fs::canonicalize(&self.folder)?];
+        let mut found = local::Found::default();
+        for top in loose::beside(&stick)? {
+            let more = local::walk(&top, &except)?;
+            found.all.extend(more.all);
+            found.skipped.extend(more.skipped);
+        }
+        let folders: Vec<PathBuf> =
+            found.all.iter().filter(|(_, folder)| *folder).map(|(path, _)| path.clone()).collect();
+        let how = How { base: &stick, into: None, delete_originals: true, keep_both: true };
+        let report =
+            self.add_found(found, &how, progress).map_err(|err| self.unless_unplugged(err))?;
+        // Their names would still be there to read. Children come before their
+        // parents, and a folder that still holds something stays.
+        for folder in folders.iter().rev() {
+            let _ = fs::remove_dir(folder);
+        }
+        Ok(report)
+    }
+
+    fn add_found(
+        &mut self,
+        found: local::Found,
+        how: &How<'_>,
+        progress: &mut dyn FnMut(u64) -> bool,
+    ) -> Result<AddReport> {
+        let mut report = AddReport { skipped: found.skipped, ..AddReport::default() };
         let mut waiting = Vec::new();
         for (local, is_folder) in found.all {
             let path = local
-                .strip_prefix(base)
+                .strip_prefix(how.base)
                 .ok()
                 .and_then(local::to_vault)
-                .and_then(|p| into.map_or(Ok(p.clone()), |folder| p.inside(folder)).ok());
-            let Some(path) = path else {
-                if local != base {
+                .and_then(|p| how.into.map_or(Ok(p.clone()), |folder| p.inside(folder)).ok());
+            let Some(mut path) = path else {
+                if local != how.base {
                     report.skipped.push((local, "its name can't be stored".into()));
                 }
                 continue;
@@ -548,24 +585,28 @@ impl Vault {
                 }
                 continue;
             }
-            let before = fs::metadata(&local)?;
+            if how.keep_both {
+                // A move that was interrupted may have left the copy behind.
+                if let Some(original) = self.already_holds(&path, &local) {
+                    waiting.push(original);
+                    continue;
+                }
+                path = self.numbered_if_taken(path);
+            }
             let so_far = report.bytes;
             let mut go_on = true;
-            let added = File::open(&local).map_err(VaultError::from).and_then(|file| {
-                self.add_unsaved(
-                    &path,
-                    BufReader::new(file),
-                    before.modified().ok().and_then(seconds),
-                    false,
-                    &mut |n| go_on = progress(so_far + n),
-                )
-            });
+            let mut added = self.add_file(&local, &path, &mut |n| go_on = progress(so_far + n));
+            // Deleting what is safely encrypted makes room on a full stick.
+            if added.as_ref().is_err_and(|err| err.code() == "drive-full") && !waiting.is_empty() {
+                self.delete_checked(&mut waiting, &mut report)?;
+                added = self.add_file(&local, &path, &mut |n| go_on = progress(so_far + n));
+            }
             match added {
-                Ok((size, hash)) => {
+                Ok((size, original)) => {
                     report.added += 1;
                     report.bytes += size;
-                    if delete_originals {
-                        waiting.push((local, path, before, hash));
+                    if how.delete_originals {
+                        waiting.push(original);
                     }
                 }
                 // Something is wrong with the drive, not with this one file.
@@ -573,24 +614,90 @@ impl Vault {
                     self.save_index()?;
                     return Err(err);
                 }
+                Err(err) if !self.is_there() => return Err(err),
                 Err(err) => report.skipped.push((local, err.to_string())),
             }
             if report.added % SAVE_EVERY == 0 {
-                self.save_index()?;
+                self.delete_checked(&mut waiting, &mut report)?;
             }
             if !go_on {
                 break;
             }
         }
-        self.save_index()?;
+        self.delete_checked(&mut waiting, &mut report)?;
+        Ok(report)
+    }
 
-        for (local, path, before, hash) in waiting {
-            match self.delete_original(&local, &path, &before, &hash) {
+    /// Encrypts one file of this PC or stick. Returns its size and what is
+    /// needed to delete it safely.
+    fn add_file(
+        &mut self,
+        local: &Path,
+        path: &VaultPath,
+        progress: &mut dyn FnMut(u64),
+    ) -> Result<(u64, Original)> {
+        let before = fs::metadata(local)?;
+        let file = BufReader::new(File::open(local)?);
+        let modified = before.modified().ok().and_then(seconds);
+        let (size, hash) = self.add_unsaved(path, file, modified, false, progress)?;
+        Ok((size, Original { local: local.to_path_buf(), path: path.clone(), before, hash }))
+    }
+
+    /// Saves the file list, and only then deletes the originals whose
+    /// encrypted copy reads back right.
+    fn delete_checked(
+        &mut self,
+        waiting: &mut Vec<Original>,
+        report: &mut AddReport,
+    ) -> Result<()> {
+        self.save_index()?;
+        for original in waiting.drain(..) {
+            match self.delete_original(&original) {
                 Ok(()) => report.originals_deleted += 1,
-                Err(why) => report.skipped.push((local, why)),
+                Err(why) => report.skipped.push((original.local, why)),
             }
         }
-        Ok(report)
+        Ok(())
+    }
+
+    /// The original, if the vault already has exactly this file under `path`.
+    fn already_holds(&self, path: &VaultPath, local: &Path) -> Option<Original> {
+        let before = fs::metadata(local).ok()?;
+        if self.index.files.get(path)?.size != before.len() {
+            return None;
+        }
+        let hash = hash_of(File::open(local).ok()?).ok()?;
+        (hash_of(self.open(path).ok()?).ok()? == hash).then(|| Original {
+            local: local.to_path_buf(),
+            path: path.clone(),
+            before,
+            hash,
+        })
+    }
+
+    /// `path`, or if something is there, the same name with a number.
+    fn numbered_if_taken(&self, path: VaultPath) -> VaultPath {
+        if self.free_for(&path, false).is_ok() {
+            return path;
+        }
+        let text = path.as_str();
+        let name = text.rfind('/').map_or(0, |at| at + 1);
+        let dot = text[name..].rfind('.').filter(|at| *at > 0).map_or(text.len(), |at| name + at);
+        let (stem, end) = text.split_at(dot);
+        (2..1000u32)
+            .filter_map(|n| VaultPath::new(&format!("{stem} ({n}){end}")).ok())
+            .find(|numbered| self.free_for(numbered, false).is_ok())
+            .unwrap_or(path)
+    }
+
+    /// Whether the vault is still where it was.
+    fn is_there(&self) -> bool {
+        self.folder.join(HEADER).exists()
+    }
+
+    /// Says that the drive is gone, when that is why something failed.
+    fn unless_unplugged(&self, err: VaultError) -> VaultError {
+        if self.is_there() { err } else { VaultError::Unplugged }
     }
 
     /// Opens a file for reading. A read error can come at any point, even at
@@ -850,7 +957,9 @@ impl Vault {
         let target = self.object_path(id);
         if let Some(dir) = target.parent() {
             // Only this one. If the folders above are gone, the drive is too.
-            create_dir(dir)?;
+            if create_dir(dir)? {
+                files::sync_parent(dir);
+            }
         }
         let part = target.with_extension(PART);
         let mut write = || -> Result<(u64, [u8; 32])> {
@@ -937,24 +1046,12 @@ impl Vault {
         Ok(target)
     }
 
-    fn delete_original(
-        &self,
-        local: &Path,
-        path: &VaultPath,
-        before: &fs::Metadata,
-        hash: &[u8; 32],
-    ) -> std::result::Result<(), String> {
-        let mut copy = self.open(path).map_err(|err| err.to_string())?;
-        let mut read_back = Sha256::new();
-        let mut buf = zeroize::Zeroizing::new(vec![0; stream::CHUNK]);
-        loop {
-            match copy.read(&mut buf) {
-                Ok(0) => break,
-                Ok(n) => read_back.update(&buf[..n]),
-                Err(err) => return Err(format!("the encrypted copy can't be read: {err}")),
-            }
-        }
-        if read_back.finalize()[..] != hash[..] {
+    fn delete_original(&self, original: &Original) -> std::result::Result<(), String> {
+        let Original { local, path, before, hash } = original;
+        let copy = self.open(path).map_err(|err| err.to_string())?;
+        let read_back =
+            hash_of(copy).map_err(|err| format!("the encrypted copy can't be read: {err}"))?;
+        if read_back != *hash {
             return Err("the encrypted copy doesn't match, so the original was kept".into());
         }
         let now = fs::metadata(local).map_err(|err| err.to_string())?;
@@ -1045,6 +1142,24 @@ impl Read for FileReader {
     }
 }
 
+/// Where added files go.
+struct How<'a> {
+    /// The part of each file's path that isn't kept.
+    base: &'a Path,
+    into: Option<&'a VaultPath>,
+    delete_originals: bool,
+    /// Give a taken name a number, where otherwise the file is left out.
+    keep_both: bool,
+}
+
+/// A file that was encrypted and may now be deleted, once that is checked.
+struct Original {
+    local: PathBuf,
+    path: VaultPath,
+    before: fs::Metadata,
+    hash: [u8; 32],
+}
+
 /// The authenticator half, checked but not yet accepted.
 enum Second {
     Code { record: TrustRecord, step: u64 },
@@ -1122,11 +1237,24 @@ fn file_context(id: FileId) -> Vec<u8> {
     format!("huter-drive/v1/file/{id}").into_bytes()
 }
 
-/// Makes a folder unless it's there already.
-fn create_dir(dir: &Path) -> io::Result<()> {
+/// Makes a folder unless it's there already. Says whether it made it.
+fn create_dir(dir: &Path) -> io::Result<bool> {
     match fs::create_dir(dir) {
-        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => Ok(()),
-        other => other,
+        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => Ok(false),
+        other => other.map(|()| true),
+    }
+}
+
+fn hash_of(mut source: impl Read) -> io::Result<[u8; 32]> {
+    let mut hash = Sha256::new();
+    let mut buf = zeroize::Zeroizing::new(vec![0; stream::CHUNK]);
+    loop {
+        match source.read(&mut buf) {
+            Ok(0) => return Ok(hash.finalize().into()),
+            Ok(n) => hash.update(&buf[..n]),
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => {}
+            Err(err) => return Err(err),
+        }
     }
 }
 

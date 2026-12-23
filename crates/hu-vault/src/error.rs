@@ -47,6 +47,9 @@ pub enum VaultError {
     /// No copy of the file list can be read.
     #[error("the drive's file list is damaged")]
     DamagedIndex,
+    /// The stick was pulled out while it was being written to.
+    #[error("the drive was unplugged")]
+    Unplugged,
     /// A file in the vault was changed, damaged or is missing.
     #[error("{0} is damaged")]
     DamagedFile(String),
@@ -104,6 +107,7 @@ impl VaultError {
             Self::NewerVersion => "newer-version",
             Self::DamagedHeader => "damaged-header",
             Self::DamagedIndex => "damaged-index",
+            Self::Unplugged => "unplugged",
             Self::DamagedFile(_) => "damaged-file",
             Self::InUse => "in-use",
             Self::ReadOnly => "read-only",
