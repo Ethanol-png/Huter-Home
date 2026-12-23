@@ -34,6 +34,8 @@
   const cipher = $derived(menus.ciphers.find((c) => c.id === backup.info.cipher)?.label);
   const type = $derived(menus.types.find((t) => t.id === backup.info.method)?.label);
   const lookingAt = $derived(backup.versions.find((v) => v.made === looking));
+  /** What was started in the list of files is reported there, where it can be seen. */
+  const inFiles = $derived(backups.at !== undefined && lookingAt !== undefined);
 
   const run = () => backups.run(api, 'Backing up', async (report) => afterRun(await api.run(report)), true);
 
@@ -75,12 +77,12 @@
     </Note>
   {/if}
   {#if busy}
-    <Working {api} />
+    {#if !inFiles}<Working {api} />{/if}
     <p class="hint">Leave the drive plugged in. You can use other parts of Hüter meanwhile.</p>
   {:else if !backup.read_only}
     <div><Button kind="primary" icon="backup" disabled={!folders.length} onclick={run}>Back up now</Button></div>
   {/if}
-  {#if said}
+  {#if said && !inFiles}
     <Note status={said.status}>
       {said.text}
       {#each said.more ?? [] as line (line)}<br />{line}{/each}

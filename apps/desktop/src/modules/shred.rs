@@ -17,7 +17,7 @@ use hu_shred::{Kind, Preview, Progress, Report, ShredError};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime, State, ipc::Channel};
 
-use super::drive::lock;
+use super::drive::{dialog, lock};
 use crate::answer::{Answer, Problem, work};
 
 /// More files than this are only counted on the screen.
@@ -87,8 +87,12 @@ pub struct Offer {
 /// Lets the person pick files or a folder, and lists what would be shredded.
 /// Changes nothing yet.
 #[tauri::command]
-pub async fn shred_pick<R: Runtime>(app: AppHandle<R>, folder: bool) -> Answer<Option<Offer>> {
-    let dialog = rfd::AsyncFileDialog::new().set_title("Pick what to shred");
+pub async fn shred_pick<R: Runtime>(
+    app: AppHandle<R>,
+    window: tauri::Window<R>,
+    folder: bool,
+) -> Answer<Option<Offer>> {
+    let dialog = dialog(&window).set_title("Pick what to shred");
     let picked = if folder {
         dialog.pick_folder().await.map(|folder| vec![folder])
     } else {
