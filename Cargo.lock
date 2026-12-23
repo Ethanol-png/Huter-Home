@@ -4175,6 +4175,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-hijack"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "hu-sysinfo",
+ "tempfile",
+]
+
+[[package]]
 name = "hu-ipc"
 version = "0.1.0"
 dependencies = [
@@ -4439,6 +4448,7 @@ dependencies = [
  "hu-defender",
  "hu-dns",
  "hu-fix",
+ "hu-hijack",
  "hu-ipc",
  "hu-quarantine",
  "hu-router",

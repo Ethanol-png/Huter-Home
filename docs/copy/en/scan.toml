@@ -41,3 +41,21 @@ title = "Hüter can't tell when the last scan was"
 label = "Last scan"
 short = "Unknown"
 means = "The saved result of the last scan can't be read, so Hüter doesn't know what it found. A new scan replaces it."
+
+["scan.browser-hijack.none"]
+title = "Nothing has taken over your browsers"
+label = "Browser settings"
+short = "Normal"
+means = "No setting forces an extension, a home page, a search engine or a detour on your browsers, and well-known sites lead where they should."
+
+["scan.browser-hijack.found"]
+title = "Something else controls part of your web browsing"
+label = "Browser settings"
+short = "{count} to look at"
+means = "Settings on this PC decide what your browser does, or where it goes. A work or school computer can have these for good reasons. If this is your own PC and you didn't set them, an unwanted program may have. The details show each one."
+
+["scan.browser-hijack.unknown"]
+title = "Hüter can't tell whether something took over your browsers"
+label = "Browser settings"
+short = "Unknown"
+means = "Some browser settings can't be read, so Hüter can't say that they are normal."
