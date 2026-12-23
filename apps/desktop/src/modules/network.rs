@@ -8,7 +8,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use hu_core::{Catalog, UndoRecord};
+use hu_core::{Catalog, TextRef, UndoRecord};
 use hu_dns::Provider;
 use hu_firewall::{
     Block, Kind, LockDown, Network, OwnRule, Profiles, RemoveRule, SetKind, Target, TravelMode,
@@ -24,6 +24,7 @@ use hu_netscan::{
     Country, Home, LookError, Mac, connections, country, dns, doors, internet, outages, wifi,
 };
 use hu_netspeed::{Plan, Progress, Results, Speed, Stop};
+use hu_watch::Level;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Runtime, State, ipc::Channel};
@@ -617,12 +618,22 @@ pub fn watch<R: Runtime>(app: &AppHandle<R>) {
             {
                 for device in new {
                     let name = device.own_name.or(device.name).or(device.model).or(device.maker);
+                    let about = format!("device:{}", device.mac);
+                    super::watch::report(&app, about, Level::Notice, new_device(name.as_deref()));
                     let _ = app.emit("network-news", News::Device { name });
                 }
             }
             thread::sleep(STEP);
         }
     });
+}
+
+/// What the timeline and the pop-up say about a device nobody has seen before.
+fn new_device(name: Option<&str>) -> TextRef {
+    match name {
+        Some(name) => TextRef::new("watch.device.new").with("device", name),
+        None => TextRef::new("watch.device.unnamed"),
+    }
 }
 
 fn note_outage() -> Answer<()> {
@@ -644,4 +655,19 @@ fn new_apps() -> Answer<Vec<News>> {
         .filter(|(_, path)| new.contains(path))
         .map(|(name, path)| News::App { name, path })
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_device_is_put_into_words() {
+        let catalog = Catalog::load("en").unwrap();
+        let named = catalog.words(&new_device(Some("Kitchen speaker")));
+        assert_eq!(named.title, "New on your network: Kitchen speaker");
+        let unnamed = catalog.words(&new_device(None));
+        assert_eq!(unnamed.title, "A new device is on your network");
+        assert!(unnamed.means.contains("Wi-Fi password"));
+    }
 }
