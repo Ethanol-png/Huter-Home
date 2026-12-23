@@ -20,17 +20,22 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
-sudo dmsetup create "$name" --table "0 $sectors linear $loop 0"
 device=/dev/mapper/$name
 mine="uid=$(id -u),gid=$(id -g)"
 
 for format in vfat exfat; do
-  sudo umount "$work/stick" 2>/dev/null || true
+  # A new device for each format: a pulled one remembers the writes that failed,
+  # and the next program to flush it would be told about them.
+  if sudo dmsetup info "$name" >/dev/null 2>&1; then
+    sudo umount "$work/stick"
+    sudo dmsetup remove --retry "$name"
+  fi
+  sudo dmsetup create "$name" --table "0 $sectors linear $loop 0"
   if [ "$format" = vfat ]; then
     sudo mkfs.vfat -F 32 -s 1 -n STICK "$device" >/dev/null
     options="$mine,utf8"
   else
-    sudo mkfs.exfat -L STICK "$device" >/dev/null
+    sudo mkfs.exfat -L STICK "$device"
     options="$mine"
   fi
   if ! sudo mount -t "$format" -o "$options" "$device" "$work/stick"; then
