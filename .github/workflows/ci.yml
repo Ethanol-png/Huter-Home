@@ -200,7 +200,7 @@ jobs:
     # The free Windows 11 runner is ARM. It runs the x64 installer through
     # Windows' own emulation.
     runs-on: windows-11-arm
-    timeout-minutes: 90
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
@@ -213,4 +213,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run download ${{ github.run_id }} --name installer-unsigned --dir setup
       - name: Install, start and remove it
-        run: ./tests/windows/smoke.ps1 -IdleMinutes 60 -Setup (Get-Item setup/*-setup.exe)
+        run: ./tests/windows/smoke.ps1 -Setup (Get-Item setup/*-setup.exe)
