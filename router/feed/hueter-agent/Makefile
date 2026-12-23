@@ -55,6 +55,7 @@ define Package/hueter-agent/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 /etc/init.d/hueter stop
+/etc/init.d/hueter-family stop
 uci -q delete firewall.hueteragent && uci commit firewall
 rm -f /etc/uci-defaults/99-hueter-return
 exit 0
