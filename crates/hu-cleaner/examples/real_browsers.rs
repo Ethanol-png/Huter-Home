@@ -5,10 +5,11 @@
 //! such as a CI runner: `cargo run -p hu-cleaner --example real_browsers -- --yes`
 
 use std::collections::{BTreeSet, HashMap};
+use std::fs::File;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitStatus};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -22,6 +23,10 @@ const BROWSERS: &[(&str, &str, Option<&str>)] = &[
     ("edge", r"Microsoft\Edge\Application\msedge.exe", Some(r"Microsoft\Edge\User Data")),
     ("firefox", r"Mozilla Firefox\firefox.exe", None),
 ];
+
+/// How long a page that has already failed to arrive is still watched for, only
+/// to say whether it was late or never asked for.
+const LATE: Duration = Duration::from_secs(30);
 
 /// What the browser sent when it last opened each address.
 type Seen = Arc<Mutex<HashMap<String, bool>>>;
@@ -51,9 +56,26 @@ fn main() -> Result<(), Failure> {
         };
         let user_data = user_data.map(|below| local.join(below));
         let visit = |page: &str| -> Result<bool, Failure> {
-            open(&exe, user_data.as_deref(), &format!("http://127.0.0.1:{port}/{name}/{page}"))?;
-            let seen = seen.lock().map_err(|_| "the website stopped")?;
-            Ok(*seen.get(&format!("/{name}/{page}")).ok_or(format!("{name} didn't open {page}"))?)
+            let path = format!("/{name}/{page}");
+            let sent = || -> Result<Option<bool>, Failure> {
+                Ok(seen.lock().map_err(|_| "the website stopped")?.get(&path).copied())
+            };
+            let address = format!("http://127.0.0.1:{port}{path}");
+            let run = open(&exe, user_data.as_deref(), &address)?;
+            println!("  {name} {page}: ran {:.1} s, {}", run.ran.as_secs_f32(), run.status);
+            if let Some(signed_in) = sent()? {
+                return Ok(signed_in);
+            }
+            run.explain(&exe);
+            let since = Instant::now();
+            while sent()?.is_none() && since.elapsed() < LATE {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            match sent()? {
+                Some(_) => println!("  the page came {:.1} s later", since.elapsed().as_secs_f32()),
+                None => println!("  the page never came"),
+            }
+            Err(format!("{name} didn't open {page}").into())
         };
         visit("sign-in")?;
         expect(visit("before")?, &format!("{name} keeps a sign-in by itself"))?;
@@ -111,9 +133,38 @@ fn clean(
     Ok(cleaned)
 }
 
+/// What one visit did, for when the page doesn't arrive.
+struct Run {
+    ran: Duration,
+    status: ExitStatus,
+    /// The browser's processes that were there before it was started.
+    before: String,
+    /// Where what it printed went.
+    said: PathBuf,
+}
+
+impl Run {
+    fn explain(&self, exe: &Path) {
+        println!("  running before it started:\n{}", self.before);
+        println!("  running now:\n{}", running(exe));
+        let said = std::fs::read(&self.said).unwrap_or_default();
+        println!("  it printed:\n{}", String::from_utf8_lossy(&said));
+    }
+}
+
+/// The processes with this program's name, as Windows lists them.
+fn running(exe: &Path) -> String {
+    let name = exe.file_name().unwrap_or_default().to_string_lossy();
+    match Command::new("tasklist").args(["/FI", &format!("IMAGENAME eq {name}")]).output() {
+        Ok(listed) => String::from_utf8_lossy(&listed.stdout).into_owned(),
+        Err(error) => format!("unknown: {error}"),
+    }
+}
+
 /// Opens one page without a window and waits until the browser has closed.
-fn open(exe: &Path, user_data: Option<&Path>, address: &str) -> Result<(), Failure> {
+fn open(exe: &Path, user_data: Option<&Path>, address: &str) -> Result<Run, Failure> {
     let picture: PathBuf = std::env::temp_dir().join("hueter-real-browsers.png");
+    let said = std::env::temp_dir().join("hueter-real-browsers.log");
     let mut command = Command::new(exe);
     match user_data {
         Some(folder) => {
@@ -121,21 +172,32 @@ fn open(exe: &Path, user_data: Option<&Path>, address: &str) -> Result<(), Failu
             command.arg(format!("--user-data-dir={}", folder.display()));
         }
         None => {
-            command.args(["--headless", "--screenshot"]).arg(&picture);
+            // On Windows `firefox.exe` first starts a launcher. This keeps it
+            // there until the browser itself has closed.
+            command.args(["--wait-for-browser", "--headless", "--screenshot"]).arg(&picture);
         }
     }
-    let mut browser = command.arg(address).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
-    let end = Instant::now() + Duration::from_secs(60);
-    while browser.try_wait()?.is_none() {
+    let before = running(exe);
+    // A file, not a pipe: helpers that outlive the browser can't hold it up.
+    let output = File::create(&said)?;
+    command.arg(address).stdout(output.try_clone()?).stderr(output);
+    let started = Instant::now();
+    let mut browser = command.spawn()?;
+    let end = started + Duration::from_secs(60);
+    let status = loop {
+        if let Some(status) = browser.try_wait()? {
+            break status;
+        }
         if Instant::now() > end {
             browser.kill()?;
             return Err(format!("{} didn't close", exe.display()).into());
         }
         std::thread::sleep(Duration::from_millis(100));
-    }
+    };
+    let ran = started.elapsed();
     // Helper processes of the browser may take a moment longer.
     std::thread::sleep(Duration::from_secs(3));
-    Ok(())
+    Ok(Run { ran, status, before, said })
 }
 
 fn answer(mut visit: TcpStream, seen: &Seen) -> Result<(), Failure> {
