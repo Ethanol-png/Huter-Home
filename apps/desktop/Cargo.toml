@@ -56,10 +56,13 @@ hu-core.workspace = true
 hu-deepclean = { path = "../../crates/hu-deepclean" }
 hu-defender.workspace = true
 hu-dns.workspace = true
+hu-firewall = { path = "../../crates/hu-firewall" }
 hu-fix.workspace = true
 hu-hijack = { path = "../../crates/hu-hijack" }
 hu-ipc.workspace = true
 hu-maintenance = { path = "../../crates/hu-maintenance" }
+hu-netscan = { path = "../../crates/hu-netscan" }
+hu-netspeed = { path = "../../crates/hu-netspeed" }
 hu-photo = { path = "../../crates/hu-photo" }
 hu-quarantine = { path = "../../crates/hu-quarantine" }
 hu-router = { path = "../../crates/hu-router" }

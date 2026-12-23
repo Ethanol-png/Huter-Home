@@ -8,6 +8,9 @@ crates/hueterd          the service that makes changes to the whole PC
 crates/hu-ipc           the line between the app and that service
 crates/hu-fix           makes changes that can be taken back, and the undo history
 crates/hu-update        checks signed releases and rule bundles
+crates/hu-netscan       looks at the home network and this PC's connections
+crates/hu-netspeed      the network speed test
+crates/hu-firewall      rules in Windows' own firewall, and travel mode
 crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
 crates/hu-backup        encrypted backups, kept in an encrypted drive
@@ -74,6 +77,18 @@ with its own copy when the stick is plugged in.
 `web/desktop-ui/src/lib/encryption/EncryptionPicker.svelte` has the two menus. Use
 it for anything else that encrypts.
 
+## The network screen
+
+Looking around needs no administrator rights, so the app does it itself. While it is
+open, it also notes outages, new devices and apps that use the network for the first
+time ([ADR 5](adr/0005-new-app-prompts.md)). Its lists stay in the app's own folder.
+
+Changes go to the service: `hu-firewall` for rules, kinds of networks, lock-down and
+travel mode, and `hu-dns` for the DNS part of travel mode. Both parts of travel mode
+are written to the undo history with the same finding, so ending it takes back both.
+
+`tests/network` builds a home and a line of known speed inside one Linux machine.
+
 ## The scanner
 
 `hu-scan` walks folders, compares fingerprints, and sends the bytes of each file to
@@ -129,6 +144,15 @@ Each one is added to this table with its reason before it ships.
 
 | Where to | What is sent | Why | When |
 | --- | --- | --- | --- |
+| Every address of the home network, and the multicast addresses for mDNS and SSDP | A short "who is there" | The device list | When "Devices" is opened, and every five minutes while the app is open |
+| Devices at home that describe themselves over UPnP | A request for that description | Names and kinds of devices | Together with the device list |
+| 18 well-known ports of each device at home | An attempt to connect, and nothing else | Open doors | "Check the devices" |
+| This PC's own DNS servers | `example.com`, `malware.testcategory.com`, `isitblocked.org`, `whoami.akamai.net` and one made-up name | Whether DNS works, filters and invents answers | When "Wi-Fi and DNS" is opened |
+| `9.9.9.10` (Quad9, without a filter) | One of the two blocked test names | To tell "blocked" from "no longer exists" | Together with the DNS check |
+| This PC's own DNS server | The addresses an app is connected to | Their names | When the places of an app are opened |
+| `www.cloudflare.com` | Nothing but the request | The home's public address | "Yes, ask both" |
+| `internetdb.shodan.io` | The home's public address | Open doors a public scanner has seen | "Yes, ask both" |
+| `locate.measurementlab.net`, and the test server it names | The test data. M-Lab publishes the result with the public address | The speed test | "Test the speed", after agreeing to that once |
 | `api.pwnedpasswords.com` | The first 5 of the 40 characters of the password's SHA-1 hash | To see whether a password is in a known leak | When the person clicks "Check for leaks" |
 | Microsoft's app list, by way of Windows' package manager (winget) | A request for the list. The comparison with the installed apps happens on the PC | To find newer versions of apps | When the checkup runs, a Deep Clean scans or the App updates screen opens, at most every 30 minutes |
 | The app maker's download server, by way of winget | A download request | To install an update | When the person clicks "Update", or ticks an app in a Deep Clean and applies |
