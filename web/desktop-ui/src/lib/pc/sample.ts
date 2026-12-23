@@ -386,6 +386,23 @@ function deepItems(): DeepItemView[] {
   );
   player.fix = { ...player.fix, id: 'app.update', risk: 'low', undo: 'none' };
   player.ticked = false;
+  const windowsUpdate = (id: string, title: string, bytes: number, ticked: boolean): DeepItemView => {
+    const item = deepItem(
+      `windows-update/${id}`,
+      'windows-updates',
+      'updates',
+      words(title, "From Windows Update. Hüter can't undo it."),
+      1,
+      bytes,
+    );
+    item.fix = { ...item.fix, id: 'windows.install-update', risk: 'medium', undo: 'none' };
+    item.fix.needs = { ...item.fix.needs, admin: true };
+    item.ticked = ticked;
+    return item;
+  };
+  const security = windowsUpdate('sample-security', '2026-12 Security Update (KB5000000)', 734_000_000, true);
+  security.fix.needs = { ...security.fix.needs, restart: true };
+  const preview = windowsUpdate('sample-preview', 'Preview of the next fixes (KB5000001)', 210_000_000, false);
   const upkeep = (
     key: string,
     step: DeepStep,
@@ -424,7 +441,7 @@ function deepItems(): DeepItemView[] {
     0,
     { settings: 'checkup.windows-update' },
   );
-  return [restorePoint, firewall, startup, ...fromJunk, bin, components, player, needsYou];
+  return [restorePoint, firewall, startup, ...fromJunk, bin, components, player, security, preview, needsYou];
 }
 
 const ALL_STEPS: DeepStep[] = [
@@ -436,6 +453,7 @@ const ALL_STEPS: DeepStep[] = [
   'recycle-bin',
   'windows',
   'updates',
+  'windows-updates',
   'drives',
   'health',
 ];
@@ -507,6 +525,8 @@ export const samplePc: PcApi = {
       saved_at: deepSaved ? new Date().toISOString() : null,
       restore_point: null,
       restart_pending: false,
+      updates_held: null,
+      updates_left: ['a new version of Windows'],
     };
   },
   deepFiles: async (key, from) => {
@@ -524,7 +544,9 @@ export const samplePc: PcApi = {
       const item = items.find((i) => i.key === choice.key);
       if (!item || item.blocked || item.fix.group === 'needs-you') return [];
       const count = choice.ticked ? item.count - choice.differing.length : choice.differing.length;
-      return count > 0 ? [{ item, count, bytes: (item.bytes / item.count) * count }] : [];
+      // What an update downloads is not space that gets freed.
+      const freed = item.step === 'windows-updates' ? 0 : (item.bytes / item.count) * count;
+      return count > 0 ? [{ item, count, bytes: freed }] : [];
     });
     const sum = (step: DeepStep) => ({
       count: chosen.filter((c) => c.item.step === step).reduce((all, c) => all + c.count, 0),
@@ -549,6 +571,7 @@ export const samplePc: PcApi = {
         .filter((row) => (row.step === 'fixes' || row.step === 'startup') && row.count > 0)
         .map((row) => row.step),
       failed: [],
+      after_restart: chosen.filter((c) => c.item.fix.needs.restart).map((c) => c.item.words.title),
     };
     return deepLast;
   },

@@ -5,6 +5,9 @@ import { files, number, size } from '../../lib/pc/words';
 /** The steps that are Windows' own tools. */
 export const UPKEEP: readonly DeepStep[] = ['restore-point', 'windows', 'drives'];
 
+/** The steps that install newer versions. */
+export const UPDATES: readonly DeepStep[] = ['updates', 'windows-updates'];
+
 export const stepNames: Record<DeepStep, string> = {
   'restore-point': 'Restore point',
   fixes: 'Protection and settings',
@@ -14,6 +17,7 @@ export const stepNames: Record<DeepStep, string> = {
   'recycle-bin': 'Recycle bin',
   windows: 'Windows clean-up',
   updates: 'App updates',
+  'windows-updates': 'Windows updates',
   drives: 'Drive optimisation',
   health: 'Health checks',
 };
@@ -29,7 +33,7 @@ export function outcome(row: DeepRow, scanning: boolean): string {
   }
   if (row.count === 0) return scanning ? 'Nothing found' : 'Nothing done';
   if (row.step === 'fixes') return scanning ? `${number(row.count)} to fix` : `${number(row.count)} fixed`;
-  if (row.step === 'updates') {
+  if (row.step === 'updates' || row.step === 'windows-updates') {
     const updates = row.count === 1 ? 'update' : 'updates';
     return scanning ? `${number(row.count)} ${updates} waiting` : `${number(row.count)} updated`;
   }

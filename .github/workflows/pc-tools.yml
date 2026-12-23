@@ -14,6 +14,7 @@ on:
       - crates/hu-deepclean/**
       - crates/hu-maintenance/**
       - crates/hu-sysinfo/**
+      - crates/hu-windows-update/**
       - .github/workflows/pc-tools.yml
   workflow_dispatch:
 
@@ -45,7 +46,7 @@ jobs:
           persist-credentials: false
       - run: rustup show active-toolchain || rustup toolchain install
       - name: Build
-        run: cargo build --release --locked --examples -p hu-apps -p hu-checkup -p hu-cleaner -p hu-deepclean -p hu-maintenance -p hu-sysinfo
+        run: cargo build --release --locked --examples -p hu-apps -p hu-checkup -p hu-cleaner -p hu-deepclean -p hu-maintenance -p hu-sysinfo -p hu-windows-update
       - name: What the checks say
         run: ./target/release/examples/this_pc
       - name: Drives and startup items
@@ -71,6 +72,10 @@ jobs:
       - name: Windows' own upkeep
         timeout-minutes: 15
         run: ./target/release/examples/upkeep --yes --components
+      # Only lists them. Nothing is installed.
+      - name: What Windows Update offers
+        timeout-minutes: 10
+        run: ./target/release/examples/pending
       # Shared runners are noisy, so this only shows how far apart two runs are.
       - name: Speed test, twice
         run: ./target/release/examples/speed

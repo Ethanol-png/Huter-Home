@@ -85,7 +85,9 @@
       </details>
     {/if}
   </div>
-  {#if item.bytes > 0}<span class="size">{size(item.bytes)}</span>{/if}
+  {#if item.bytes > 0}
+    <span class="size">{item.step === 'windows-updates' ? `up to ${size(item.bytes)}` : size(item.bytes)}</span>
+  {/if}
 </li>
 
 <style>

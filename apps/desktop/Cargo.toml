@@ -63,6 +63,7 @@ hu-ipc.workspace = true
 hu-maintenance = { path = "../../crates/hu-maintenance" }
 hu-netscan = { path = "../../crates/hu-netscan" }
 hu-netspeed = { path = "../../crates/hu-netspeed" }
+hu-windows-update = { path = "../../crates/hu-windows-update" }
 hu-photo = { path = "../../crates/hu-photo" }
 hu-quarantine = { path = "../../crates/hu-quarantine" }
 hu-router = { path = "../../crates/hu-router" }
