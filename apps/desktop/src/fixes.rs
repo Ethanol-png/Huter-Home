@@ -201,6 +201,30 @@ mod tests {
     #[test]
     #[ignore = "changes a setting of this PC, and needs the installed service"]
     fn a_change_made_by_the_installed_service_can_be_undone() {
+        use hu_settings::{Data, Hive, Place, Windows, this_pc};
+
+        /// Puts the values back when the test ends, also if it fails.
+        struct PutBack(Arc<dyn Windows>, [(Place, Option<Data>); 2]);
+
+        impl Drop for PutBack {
+            fn drop(&mut self) {
+                for (place, data) in &self.1 {
+                    self.0.set_value(*place, data.as_ref()).unwrap();
+                }
+            }
+        }
+
+        let value = |key| Place { hive: Hive::LocalMachine, key, name: "AllowTelemetry" };
+        let policy = value(r"SOFTWARE\Policies\Microsoft\Windows\DataCollection");
+        let chosen = value(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection");
+        let pc = this_pc();
+        let before = [policy, chosen].map(|place| (place, pc.value(place).unwrap()));
+        let _put_back = PutBack(pc.clone(), before);
+        // GitHub's machines have this policy, so Hüter would leave the setting
+        // to it. And there has to be something to change.
+        pc.set_value(policy, None).unwrap();
+        pc.set_value(chosen, Some(&Data::Number(3))).unwrap();
+
         // As on a new PC: the app has never written a change of its own.
         let _ = std::fs::remove_dir_all(folders::data().unwrap().join("undo"));
         let change = || {
