@@ -48,6 +48,15 @@ for (const theme of ['night', 'paper']) {
     });
   }
 
+  test(`the offer to scan a drop has no accessibility problems in ${theme}`, async ({ page: tab }) => {
+    await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
+    await tab.goto('/');
+    await expect(tab.getByRole('heading', { level: 1 })).toBeVisible();
+    await tab.evaluate(() => window.dispatchEvent(new CustomEvent('hu-sample-drop-over', { detail: true })));
+    await expect(tab.getByText('Drop to scan')).toBeVisible();
+    await expectNoProblems(tab);
+  });
+
   test(`the report of a Deep Clean has no accessibility problems in ${theme}`, async ({ page: tab }) => {
     await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
     await tab.goto('/#/clean');

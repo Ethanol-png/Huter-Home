@@ -109,6 +109,10 @@ name. If a file makes it crash or hang, that file is reported as not checked and
 worker takes over. On Windows the installer also gives the worker's program no network, with
 one Windows Firewall rule that the uninstaller removes.
 
+Files and folders dropped on the window are scanned too. The app takes their paths from the
+system's drop event, keeps the full ones that exist (100 at most) and tells the screen only
+how many there are.
+
 Files the person picks go to `hu-quarantine`, which stores them encrypted and can put
 them back. Both run as the signed-in user.
 

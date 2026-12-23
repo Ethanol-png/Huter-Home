@@ -86,3 +86,35 @@ test('what the right-click menu asked for is scanned at once, and only once', as
   await page.reload();
   await expect(page.getByRole('button', { name: 'Start the scan' })).toBeVisible();
 });
+
+test('files held over the window are offered a scan, and a drop starts it', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const over = (detail: boolean) =>
+    page.evaluate((value) => window.dispatchEvent(new CustomEvent('hu-sample-drop-over', { detail: value })), detail);
+  await over(true);
+  await expect(page.getByText('Drop to scan')).toBeVisible();
+  await over(false);
+  await expect(page.getByText('Drop to scan')).toHaveCount(0);
+
+  await page.evaluate(() => {
+    sessionStorage.setItem('hu-sample-asked', 'dropped');
+    sessionStorage.setItem('hu-sample-skipped', '2');
+    window.dispatchEvent(new CustomEvent('hu-sample-scan-asked'));
+  });
+  await expect(page.getByRole('heading', { name: '3 files to look at' })).toBeVisible();
+  await expect(page.getByText('2 items were left out of this scan.')).toBeVisible();
+  await expect(page).toHaveURL(/#\/scan$/);
+});
+
+test('a drop with nothing that can be scanned says so', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.evaluate(() => {
+    sessionStorage.setItem('hu-sample-asked', '');
+    sessionStorage.setItem('hu-sample-skipped', '1');
+    window.dispatchEvent(new CustomEvent('hu-sample-scan-asked'));
+  });
+  await expect(page.getByText('Nothing was scanned. 1 item was left out')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start the scan' })).toBeVisible();
+});

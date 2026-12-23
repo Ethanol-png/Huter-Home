@@ -25,21 +25,53 @@ use super::clean::Shown;
 use crate::folders::{Scanning, threat_data};
 use crate::jobs::{Jobs, background, send};
 
-/// What the person picked in Windows' own dialog. The screen never names a path.
+/// What the person picked, in Windows' own dialog or by dropping it on the
+/// window. The screen never names a path.
 #[derive(Default)]
-pub struct Picked(Mutex<Option<PathBuf>>);
+pub struct Picked(Mutex<Vec<PathBuf>>);
 
-/// The file or folder that Windows' right-click menu asked for, until the screen
-/// takes it.
+impl Picked {
+    fn set(&self, paths: Vec<PathBuf>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = paths;
+    }
+}
+
+/// How many dropped files and folders one scan takes.
+const MOST_DROPPED: usize = 100;
+
+/// What Windows' right-click menu or a drop on the window asked to scan, until
+/// the screen takes it.
 #[derive(Default)]
-pub struct Asked(Mutex<Option<PathBuf>>);
+pub struct Asked(Mutex<Option<Request>>);
+
+#[derive(Default)]
+struct Request {
+    paths: Vec<PathBuf>,
+    /// How many of those asked for were left out.
+    skipped: usize,
+}
 
 impl Asked {
+    /// From the right-click menu or the command line.
     pub fn set(&self, path: Option<PathBuf>) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = path;
+        let request = path.map(|path| Request { paths: vec![path], skipped: 0 });
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = request;
     }
 
-    fn take(&self) -> Option<PathBuf> {
+    /// What was dropped on the window. Only absolute paths that exist are kept,
+    /// and no more than [`MOST_DROPPED`]. Anything that can drag onto the window
+    /// can do this, so all it can lead to is a scan, which only reads.
+    pub fn set_dropped(&self, dropped: &[PathBuf]) {
+        if dropped.is_empty() {
+            return;
+        }
+        let usable = dropped.iter().filter(|path| path.is_absolute() && path.exists());
+        let paths: Vec<PathBuf> = usable.take(MOST_DROPPED).cloned().collect();
+        let skipped = dropped.len() - paths.len();
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(Request { paths, skipped });
+    }
+
+    fn take(&self) -> Option<Request> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
     }
 }
@@ -57,14 +89,26 @@ pub fn asked_path(arguments: impl IntoIterator<Item = OsString>) -> Option<PathB
     (path.is_absolute() && path.exists()).then_some(path)
 }
 
-/// The name of what the right-click menu asked to scan, once. `scan_start` with
-/// `picked` then scans it.
+/// What the right-click menu or a drop asked to scan.
+#[derive(Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "scan/"))]
+pub struct AskedFor {
+    /// How many files and folders there are to scan. 0 if none could be used.
+    pub count: usize,
+    /// How many were left out: gone, not a full path, or too many at once.
+    pub skipped: usize,
+}
+
+/// What was asked to be scanned, once. `scan_start` with `picked` then scans it.
 #[tauri::command]
-pub fn scan_asked(asked: State<'_, Asked>, picked: State<'_, Picked>) -> Option<String> {
-    let path = asked.take()?;
-    let name = path.display().to_string();
-    *picked.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(path);
-    Some(name)
+pub fn scan_asked(asked: State<'_, Asked>, picked: State<'_, Picked>) -> Option<AskedFor> {
+    let Request { paths, skipped } = asked.take()?;
+    let count = paths.len();
+    if count > 0 {
+        picked.set(paths);
+    }
+    Some(AskedFor { count, skipped })
 }
 
 const QUICK: &str = "quick";
@@ -184,7 +228,7 @@ pub async fn scan_pick(folder: bool, picked: State<'_, Picked>) -> Result<Option
     Ok(choice.map(|choice| {
         let path = choice.path().to_path_buf();
         let name = path.display().to_string();
-        *picked.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(path);
+        picked.set(vec![path]);
         name
     }))
 }
@@ -406,10 +450,11 @@ fn drives() -> Vec<String> {
     volumes.iter().map(|volume| format!("{}:", volume.letter)).collect()
 }
 
-fn roots(place: &str, picked: Option<PathBuf>) -> Result<Vec<PathBuf>, String> {
+fn roots(place: &str, picked: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
     match place {
         QUICK => Ok(quick(&known())),
-        PICKED => picked.map(|path| vec![path]).ok_or_else(|| "Pick something first.".to_owned()),
+        PICKED if picked.is_empty() => Err("Pick something first.".to_owned()),
+        PICKED => Ok(picked),
         drive if drives().iter().any(|d| d == drive) => Ok(vec![format!("{drive}\\").into()]),
         drive => Err(format!("There is no drive {drive} any more.")),
     }
@@ -512,5 +557,34 @@ mod tests {
         assert_eq!(ask(&[program, scan]), None);
         assert_eq!(ask(&[program, here.as_os_str()]), None);
         assert_eq!(ask(&[program, scan, "not/a/full/path".as_ref()]), None);
+    }
+
+    #[test]
+    fn only_full_paths_that_exist_are_taken_from_a_drop() {
+        let here = std::env::current_exe().expect("the test's own path");
+        let asked = Asked::default();
+        asked.set_dropped(&[
+            here.clone(),
+            "Cargo.toml".into(),
+            here.with_file_name("no such file"),
+        ]);
+        let request = asked.take().expect("something was dropped");
+        assert_eq!((request.paths, request.skipped), (vec![here.clone()], 2));
+        assert!(asked.take().is_none(), "it is handed over once");
+
+        asked.set_dropped(&vec![here.clone(); MOST_DROPPED + 3]);
+        let request = asked.take().expect("something was dropped");
+        assert_eq!((request.paths.len(), request.skipped), (MOST_DROPPED, 3));
+
+        // A drag of something that isn't a file, such as text, asks for nothing.
+        asked.set_dropped(&[]);
+        assert!(asked.take().is_none());
+    }
+
+    #[test]
+    fn a_picked_scan_takes_everything_that_was_picked() {
+        let two = vec![PathBuf::from("/a"), PathBuf::from("/b")];
+        assert_eq!(roots(PICKED, two.clone()), Ok(two));
+        assert!(roots(PICKED, Vec::new()).is_err());
     }
 }

@@ -39,6 +39,7 @@
 
 {#if scan.error}<p role="alert">{scan.error}</p>{/if}
 <p role="status" class={{ empty: !scan.message }}>{scan.message ?? ''}</p>
+<p role="status" class={{ empty: !scan.notice }}>{scan.notice ?? ''}</p>
 
 {#if scan.scanning || scan.report}
   <Tiles settled={!scan.scanning} />
