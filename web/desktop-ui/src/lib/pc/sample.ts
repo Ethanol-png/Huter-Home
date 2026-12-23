@@ -437,6 +437,14 @@ function deepItems(): DeepItemView[] {
     'A recent update may no longer be removable.',
     false,
   );
+  const fileCheck = upkeep(
+    'files',
+    'windows-files',
+    'windows.check-files',
+    "Check Windows' own files",
+    'Windows replaces damaged system files. It can take an hour.',
+    false,
+  );
   const needsYou = deepItem(
     'health/checkup.windows-update',
     'health',
@@ -446,7 +454,7 @@ function deepItems(): DeepItemView[] {
     0,
     { settings: 'checkup.windows-update' },
   );
-  return [restorePoint, firewall, startup, ...fromJunk, bin, components, player, security, preview, driver, needsYou];
+  return [restorePoint, firewall, startup, ...fromJunk, bin, components, fileCheck, player, security, preview, driver, needsYou];
 }
 
 const ALL_STEPS: DeepStep[] = [
@@ -457,6 +465,7 @@ const ALL_STEPS: DeepStep[] = [
   'browser-data',
   'recycle-bin',
   'windows',
+  'windows-files',
   'updates',
   'windows-updates',
   'drivers',
@@ -579,6 +588,9 @@ export const samplePc: PcApi = {
         .map((row) => row.step),
       failed: [],
       after_restart: chosen.filter((c) => c.item.fix.needs.restart).map((c) => c.item.words.title),
+      notes: rows.some((row) => row.step === 'windows-files' && row.count > 0)
+        ? ["Windows' own files are all as they should be"]
+        : [],
     };
     return deepLast;
   },

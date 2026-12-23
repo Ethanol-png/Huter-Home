@@ -33,6 +33,15 @@
       {/each}
     </ul>
 
+    {#if report.notes.length > 0}
+      <h3>Found along the way</h3>
+      <ul aria-label="Found along the way">
+        {#each report.notes as note, index (index)}
+          <li><strong>{note}</strong></li>
+        {/each}
+      </ul>
+    {/if}
+
     {#if report.after_restart.length > 0}
       <h3>Restart to finish</h3>
       <ul aria-label="Restart to finish">

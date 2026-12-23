@@ -5,13 +5,15 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use hu_fix::{Problem, Tell};
 use time::OffsetDateTime;
 
-use crate::Maintenance;
+use crate::{FileCheck, Maintenance};
 
 #[derive(Debug, Default)]
 pub struct Pc {
     pub newest_restore_point: Option<i64>,
     pub protection_off: bool,
     pub restart_pending: bool,
+    /// What the next check of Windows' files finds. Nothing damaged if unset.
+    pub file_check: Option<FileCheck>,
     /// The tasks that ran, in order.
     pub ran: Vec<&'static str>,
 }
@@ -54,6 +56,11 @@ impl Maintenance for Fake {
 
     fn clear_downloads(&self) -> Result<(), Problem> {
         self.note("downloads")
+    }
+
+    fn check_files(&self) -> Result<FileCheck, Problem> {
+        self.note("files")?;
+        Ok(self.pc().file_check.unwrap_or(FileCheck::Intact))
     }
 
     fn optimize_drives(&self) -> Result<(), Problem> {

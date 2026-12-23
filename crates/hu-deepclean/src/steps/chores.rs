@@ -17,10 +17,19 @@ pub struct Chore {
     pub ticked: bool,
 }
 
+/// What there is to say about a task that ran.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Ran {
+    /// Which words say what it found.
+    pub found: Option<TextRef>,
+    /// A restart of the PC finishes it.
+    pub restart: bool,
+}
+
 type List = Box<dyn FnMut() -> Result<Vec<Chore>, String> + Send>;
 /// Does one task and passes on how far it is, from 0 to 1. The error is for the
 /// person.
-type Run = Box<dyn FnMut(&Chore, &dyn Fn(Option<f64>)) -> Result<(), String> + Send>;
+type Run = Box<dyn FnMut(&Chore, &dyn Fn(Option<f64>)) -> Result<Ran, String> + Send>;
 
 pub struct Chores {
     id: StepId,
@@ -76,7 +85,13 @@ impl Step for Chores {
                 }
             };
             match (self.run)(chore, &tell) {
-                Ok(()) => done.count += 1,
+                Ok(ran) => {
+                    done.count += 1;
+                    done.notes.extend(ran.found);
+                    if ran.restart {
+                        done.after_restart.push(chore.text.clone());
+                    }
+                }
                 Err(reason) => done.failed.push(Failed { text: chore.text.clone(), reason }),
             }
         }

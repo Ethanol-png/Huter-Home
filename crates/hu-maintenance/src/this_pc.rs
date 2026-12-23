@@ -30,6 +30,9 @@ impl Maintenance for NotWindows {
     fn clear_downloads(&self) -> Result<(), hu_fix::Problem> {
         Err(hu_fix::Problem::Unsupported)
     }
+    fn check_files(&self) -> Result<crate::FileCheck, hu_fix::Problem> {
+        Err(hu_fix::Problem::Unsupported)
+    }
     fn optimize_drives(&self) -> Result<(), hu_fix::Problem> {
         Err(hu_fix::Problem::Unsupported)
     }
@@ -49,7 +52,7 @@ mod windows_pc {
     use windows_registry::LOCAL_MACHINE;
     use wmi::{Variant, WMIConnection, WMIError};
 
-    use crate::{Maintenance, RECENT_SECONDS, read};
+    use crate::{FileCheck, Maintenance, RECENT_SECONDS, read};
 
     pub(super) struct ThisPc;
 
@@ -69,11 +72,15 @@ mod windows_pc {
         WMIConnection::with_namespace_path(r"ROOT\DEFAULT").map_err(problem)
     }
 
+    fn windows_folder() -> Result<PathBuf, Problem> {
+        std::env::var_os("SystemRoot").map(PathBuf::from).ok_or(Problem::Unsupported)
+    }
+
     /// Runs one of Windows' own programs, by its full path so that no other of
-    /// that name can take its place. `tell` hears the output as it comes.
-    fn run(program: &str, arguments: &[&str], tell: Tell<'_>) -> Result<(), Problem> {
-        let windows = std::env::var_os("SystemRoot").ok_or(Problem::Unsupported)?;
-        let mut child = Command::new(PathBuf::from(windows).join(program))
+    /// that name can take its place, and gives back what it printed. `tell`
+    /// hears how far it is.
+    fn output(program: &str, arguments: &[&str], tell: Tell<'_>) -> Result<String, Problem> {
+        let mut child = Command::new(windows_folder()?.join(program))
             .args(arguments)
             .creation_flags(NO_WINDOW)
             .stdin(Stdio::null())
@@ -95,7 +102,7 @@ mod windows_pc {
         }
         let status = child.wait().map_err(Problem::failed)?;
         match status.code() {
-            Some(0 | RESTART_NEEDED) => Ok(()),
+            Some(0 | RESTART_NEEDED) => Ok(text),
             code => {
                 let reason = text.lines().rev().find(|line| !line.trim().is_empty());
                 Err(Problem::failed(format!(
@@ -105,6 +112,51 @@ mod windows_pc {
                 )))
             }
         }
+    }
+
+    fn run(program: &str, arguments: &[&str], tell: Tell<'_>) -> Result<(), Problem> {
+        output(program, arguments, tell).map(drop)
+    }
+
+    fn powershell(command: &str) -> Result<String, Problem> {
+        output(
+            r"System32\WindowsPowerShell\v1.0\powershell.exe",
+            &["-NoProfile", "-NonInteractive", "-Command", command],
+            &|_| (),
+        )
+    }
+
+    /// Has DISM look at, or repair, the store Windows repairs itself from.
+    /// PowerShell names what it found in the same words in every language.
+    fn image(switch: &str) -> Result<read::Store, Problem> {
+        let command = format!(
+            "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; \
+             try {{ (Repair-WindowsImage -Online {switch}).ImageHealthState.ToString() }} \
+             catch {{ $_.Exception.Message; exit 1 }}"
+        );
+        read::store(&powershell(&command)?)
+            .ok_or_else(|| Problem::failed("Windows didn't say how its stored files are"))
+    }
+
+    /// Runs System File Checker, and reads what it did from Windows' log: what
+    /// it prints is in the PC's language.
+    fn system_files() -> Result<FileCheck, Problem> {
+        let windows = windows_folder()?;
+        let mark = read::Mark::new(windows.join(r"Logs\CBS\CBS.log")).map_err(Problem::failed)?;
+        let status = Command::new(windows.join(r"System32\sfc.exe"))
+            .arg("/scannow")
+            .creation_flags(NO_WINDOW)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map_err(Problem::failed)?;
+        // The log is written by another of Windows' programs.
+        std::thread::sleep(Duration::from_secs(2));
+        let log = mark.since().map_err(Problem::failed)?;
+        let found = log.map_or(FileCheck::Unknown, |log| read::system_files(&log));
+        // A run that didn't finish says nothing of the files it didn't reach.
+        Ok(if status.success() || found == FileCheck::Damaged { found } else { FileCheck::Unknown })
     }
 
     impl ThisPc {
@@ -204,13 +256,22 @@ mod windows_pc {
         }
 
         fn clear_downloads(&self) -> Result<(), Problem> {
-            let command =
-                "$ErrorActionPreference = 'Stop'; Delete-DeliveryOptimizationCache -Force";
-            run(
-                r"System32\WindowsPowerShell\v1.0\powershell.exe",
-                &["-NoProfile", "-NonInteractive", "-Command", command],
-                &|_| (),
-            )
+            powershell("$ErrorActionPreference = 'Stop'; Delete-DeliveryOptimizationCache -Force")
+                .map(drop)
+        }
+
+        fn check_files(&self) -> Result<FileCheck, Problem> {
+            let store = match image("-ScanHealth")? {
+                read::Store::Healthy => FileCheck::Intact,
+                // Only repairs what the scan found damaged. Without a good copy
+                // to be had, it stays damaged.
+                read::Store::Repairable => match image("-RestoreHealth") {
+                    Ok(read::Store::Healthy) => FileCheck::Repaired,
+                    _ => FileCheck::Damaged,
+                },
+                read::Store::NonRepairable => FileCheck::Damaged,
+            };
+            Ok(read::combined(store, system_files()?))
         }
 
         fn optimize_drives(&self) -> Result<(), Problem> {

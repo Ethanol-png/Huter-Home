@@ -3,7 +3,7 @@ import type { DeepStep } from '../../lib/bindings/deep/DeepStep';
 import { files, number, size } from '../../lib/pc/words';
 
 /** The steps that are Windows' own tools. */
-export const UPKEEP: readonly DeepStep[] = ['restore-point', 'windows', 'drives'];
+export const UPKEEP: readonly DeepStep[] = ['restore-point', 'windows', 'windows-files', 'drives'];
 
 /** The steps that install newer versions. */
 export const UPDATES: readonly DeepStep[] = ['updates', 'windows-updates', 'drivers'];
@@ -19,6 +19,7 @@ export const stepNames: Record<DeepStep, string> = {
   'browser-data': 'Browser data',
   'recycle-bin': 'Recycle bin',
   windows: 'Windows clean-up',
+  'windows-files': 'Windows file check',
   updates: 'App updates',
   'windows-updates': 'Windows updates',
   drivers: 'Driver updates',

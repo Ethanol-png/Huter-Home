@@ -20,6 +20,10 @@ batches: Array<BatchId>, changes: Array<string>,
  */
 failed: Array<DeepFailed>, 
 /**
- * Updates that a restart finishes.
+ * Updates and repairs that a restart finishes.
  */
-after_restart: Array<string>, };
+after_restart: Array<string>, 
+/**
+ * What was found out along the way, such as that Windows' files are fine.
+ */
+notes: Array<string>, };

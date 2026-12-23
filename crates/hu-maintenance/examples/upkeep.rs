@@ -1,13 +1,14 @@
 //! Windows' upkeep on this PC, without the service. Without `--yes` it only
 //! looks. With it, it makes a restore point, clears the stored update downloads
 //! and optimises the drives, and with `--components` also runs the component
-//! clean-up. Needs administrator rights, and is meant for a test machine.
+//! clean-up and with `--files` the check of Windows' own files. Needs
+//! administrator rights, and is meant for a test machine.
 #![allow(clippy::print_stdout, clippy::unwrap_used)]
 
 use std::time::Instant;
 
 use hu_fix::{Look as _, Problem};
-use hu_maintenance::{Upkeep, this_pc};
+use hu_maintenance::{FileCheck, Upkeep, this_pc};
 
 fn timed(what: &str, task: impl FnOnce() -> Result<(), Problem>) -> Result<(), Problem> {
     let start = Instant::now();
@@ -36,6 +37,15 @@ fn main() {
             assert!(newest.is_some(), "it said yes, and there is no restore point");
         }
     }
+    if asked("--files") {
+        let start = Instant::now();
+        let found = windows.check_files().unwrap();
+        println!("Windows' files: {found:?} after {:.1} s", start.elapsed().as_secs_f64());
+        // A fresh Windows that can't be read means the log isn't read right.
+        assert_ne!(found, FileCheck::Unknown);
+        return;
+    }
+
     timed("Update downloads", || windows.clear_downloads()).unwrap();
     timed("Drives", || windows.optimize_drives()).unwrap();
     if asked("--components") {
