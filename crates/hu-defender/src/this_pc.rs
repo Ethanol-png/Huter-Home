@@ -101,6 +101,10 @@ mod windows {
         fn update_definitions(&self) -> Result<(), Problem> {
             call("MSFT_MpSignature", "Update", vec![])
         }
+
+        fn offline_scan(&self) -> Result<(), Problem> {
+            call("MSFT_MpWDOScan", "Start", vec![])
+        }
     }
 
     fn connect() -> Result<WMIConnection, Problem> {
@@ -132,16 +136,22 @@ mod windows {
     /// Calls a method that belongs to a class, not to one of its objects.
     fn call(class: &str, method: &str, parameters: Vec<(&str, Variant)>) -> Result<(), Problem> {
         let wmi = connect()?;
-        let signature = wmi
-            .get_object(class)
-            .and_then(|class| class.get_method(method))
-            .map_err(problem)?
-            .ok_or(Problem::Unsupported)?;
-        let input = signature.spawn_instance().map_err(problem)?;
-        for (name, value) in parameters {
-            input.put_property(name, value).map_err(problem)?;
-        }
-        let output = wmi.exec_method(class, method, Some(&input)).map_err(problem)?;
+        // A method that takes nothing has no description of its input. A method
+        // that doesn't exist is an error.
+        let signature =
+            wmi.get_object(class).and_then(|class| class.get_method(method)).map_err(problem)?;
+        let input = match signature {
+            Some(signature) => {
+                let input = signature.spawn_instance().map_err(problem)?;
+                for (name, value) in parameters {
+                    input.put_property(name, value).map_err(problem)?;
+                }
+                Some(input)
+            }
+            None if parameters.is_empty() => None,
+            None => return Err(Problem::Unsupported),
+        };
+        let output = wmi.exec_method(class, method, input.as_ref()).map_err(problem)?;
         let result = output.and_then(|output| output.get_property("ReturnValue").ok());
         match result.as_ref().and_then(whole) {
             None | Some(0) => Ok(()),
@@ -237,6 +247,9 @@ impl Defender for ThisPc {
         Err(hu_fix::Problem::Unsupported)
     }
     fn update_definitions(&self) -> Result<(), hu_fix::Problem> {
+        Err(hu_fix::Problem::Unsupported)
+    }
+    fn offline_scan(&self) -> Result<(), hu_fix::Problem> {
         Err(hu_fix::Problem::Unsupported)
     }
 }

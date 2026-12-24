@@ -1,12 +1,13 @@
 //! A pretend Defender for tests, here and in other crates.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use hu_fix::Problem;
 
 use crate::{Defender, Protection, Settings};
 
-pub struct Fake(Mutex<Settings>);
+pub struct Fake(Mutex<Settings>, AtomicUsize);
 
 impl Default for Fake {
     /// As on a new PC.
@@ -17,7 +18,12 @@ impl Default for Fake {
 
 impl Fake {
     pub fn new(settings: Settings) -> Self {
-        Self(Mutex::new(settings))
+        Self(Mutex::new(settings), AtomicUsize::new(0))
+    }
+
+    /// How many offline scans were asked for.
+    pub fn offline_scans(&self) -> usize {
+        self.1.load(Ordering::SeqCst)
     }
 
     pub fn now(&self) -> MutexGuard<'_, Settings> {
@@ -64,6 +70,11 @@ impl Defender for Fake {
 
     fn update_definitions(&self) -> Result<(), Problem> {
         self.now().definitions_age = 0;
+        Ok(())
+    }
+
+    fn offline_scan(&self) -> Result<(), Problem> {
+        self.1.fetch_add(1, Ordering::SeqCst);
         Ok(())
     }
 }

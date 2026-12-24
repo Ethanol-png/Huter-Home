@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use hu_core::{Risk, TextRef, UndoSupport};
 use hu_fix::{About, Action, Approval, Problem, Reach};
@@ -252,6 +253,57 @@ impl Action for UpdateDefinitions {
     }
 
     fn restore(&self, (): &(), _: &u32) -> Result<(), Problem> {
+        Err(Problem::TooLate)
+    }
+}
+
+/// Asks Defender to restart the PC and scan before Windows is fully running.
+pub struct OfflineScan {
+    defender: Arc<dyn Defender>,
+    /// Set when Windows accepts the request, and cleared by the look that follows.
+    accepted: AtomicBool,
+}
+
+impl OfflineScan {
+    pub fn new(defender: Arc<dyn Defender>) -> Self {
+        Self { defender, accepted: AtomicBool::new(false) }
+    }
+}
+
+impl Action for OfflineScan {
+    const NAME: &'static str = "defender.offline-scan";
+    const REACH: Reach = Reach::Pc;
+    type Params = ();
+    /// Whether Windows has just accepted the request. That is all Hüter can know:
+    /// the PC restarts, and the result shows in Windows Security.
+    type State = bool;
+
+    fn about(&self, (): &()) -> Result<About, Problem> {
+        // It restarts the PC, so it is asked about every time.
+        Ok(About {
+            risk: Risk::Medium,
+            undo: UndoSupport::None,
+            approval: Approval::Always,
+            ..About::protective("defender.done.offline-scan")
+        })
+    }
+
+    fn read(&self, (): &()) -> Result<bool, Problem> {
+        read(&*self.defender)?;
+        Ok(self.accepted.swap(false, Ordering::SeqCst))
+    }
+
+    fn is_done(&self, (): &(), accepted: &bool) -> bool {
+        *accepted
+    }
+
+    fn apply(&self, (): &(), _: &bool) -> Result<(), Problem> {
+        self.defender.offline_scan()?;
+        self.accepted.store(true, Ordering::SeqCst);
+        Ok(())
+    }
+
+    fn restore(&self, (): &(), _: &bool) -> Result<(), Problem> {
         Err(Problem::TooLate)
     }
 }

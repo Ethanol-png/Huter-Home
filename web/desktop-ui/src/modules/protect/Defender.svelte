@@ -7,10 +7,12 @@
   import type { JsonValue } from '../../lib/bindings/serde_json/JsonValue';
   import { dashboard } from '../../lib/dashboard.svelte';
   import { fixes, trouble } from '../../lib/fixes/api';
+  import Confirm from '../clean/Confirm.svelte';
 
   let view = $state.raw<DefenderView | null>(null);
   let problem = $state.raw<Trouble | null>(null);
   let busy = $state(false);
+  let asked = $state(false);
 
   async function load() {
     try {
@@ -30,6 +32,20 @@
       problem = trouble(reason);
     } finally {
       await load();
+      busy = false;
+    }
+  }
+
+  async function scanOffline() {
+    busy = true;
+    problem = null;
+    asked = false;
+    try {
+      await (await fixes()).make('defender.offline-scan', null, '');
+      asked = true;
+    } catch (reason) {
+      problem = trouble(reason);
+    } finally {
       busy = false;
     }
   }
@@ -79,6 +95,20 @@
         {/each}
       </ul>
     </details>
+    <h3>Offline scan</h3>
+    <p class="note">For something that keeps coming back. Defender restarts the PC and looks before Windows is fully running.</p>
+    {#if asked}
+      <p role="status">Windows accepted the request. Your PC restarts, perhaps within a minute. Save your work now.</p>
+    {:else}
+      <Confirm
+        action="Scan before Windows starts"
+        warning="Your PC restarts, perhaps within a minute. Save your work first. It takes about 15 minutes. Results appear in Windows Security, not here. If this drive is encrypted with BitLocker, have your recovery key at hand."
+        confirm="Restart and scan"
+        keep="Not now"
+        onconfirm={scanOffline}
+        disabled={busy}
+      />
+    {/if}
   {/if}
 </section>
 
@@ -92,8 +122,13 @@
     background: var(--hu-card);
   }
 
-  h2 {
+  h2,
+  h3 {
     font: 700 1.125rem / 1.35 var(--hu-font-display);
+  }
+
+  h3 {
+    font-size: 1rem;
   }
 
   .note {

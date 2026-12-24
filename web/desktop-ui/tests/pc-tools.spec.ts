@@ -343,3 +343,12 @@ test('browser extensions are listed with what they can reach, and nothing unread
   await expect(card).toContainText("Edge, Profile 1: couldn't be read");
   await expect(card).not.toContainText(/risky|safe\b|dangerous/i);
 });
+
+test('the offline scan restarts the PC only after a second click', async ({ page }) => {
+  await page.goto('/#/protect');
+  await page.getByRole('button', { name: 'Scan before Windows starts' }).click();
+  await expect(page.getByText('Save your work first.')).toBeVisible();
+  await expect(page.getByText('Windows accepted the request.')).toBeHidden();
+  await page.getByRole('button', { name: 'Restart and scan' }).click();
+  await expect(page.getByText('Windows accepted the request.')).toBeVisible();
+});

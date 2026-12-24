@@ -63,6 +63,12 @@ There is no way to ask for anything that isn't in the engine's list of actions.
 Each action reads its parameters strictly, and none runs a command that it is
 given. [The service](adr/0004-service.md) says who may ask for what.
 
+## Defender's offline scan
+
+The change `defender.offline-scan` asks Defender to restart the PC and scan before
+Windows is fully running. It is asked for every time and can't be undone. Hüter only
+knows that Windows accepted the request; the result shows in Windows Security.
+
 ## Browser extensions
 
 `hu-extensions` reads the profiles of Chrome, Edge, Brave and Firefox as the signed-in
