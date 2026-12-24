@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-const PAGES = ['overview', 'to-fix', 'protect', 'network', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'family', 'undo', 'helper', 'settings', 'settings/trust', 'settings/report', 'settings/data', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/accounts', 'help/password-manager', 'help/two-factor', 'help/ad-blocker', 'help/phone-dns'];
+const PAGES = ['overview', 'to-fix', 'protect', 'network', 'drive', 'router', 'router/wifi', 'router/devices', 'router/updates', 'family', 'undo', 'helper', 'settings', 'settings/trust', 'settings/health', 'settings/report', 'settings/data', 'clean', 'clean/junk', 'clean/speed', 'clean/this-pc', 'passwords', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/accounts', 'help/password-manager', 'help/two-factor', 'help/ad-blocker', 'help/phone-dns', 'help/learn'];
 
 /** Screens that show more after a click. */
 const RESULTS = [
@@ -21,6 +21,7 @@ const RESULTS = [
   { path: 'protect', button: null, shows: ['Safe DNS', 'Coupon Finder', 'Example Web Filter Root'] },
   { path: 'settings/data', button: null, shows: 'Which folders to back up' },
   { path: 'settings/report', button: 'Write the report', shows: 'This is all of it' },
+  { path: 'settings/health', button: 'Make the health report', shows: 'Last scan and backup' },
 ];
 
 async function expectNoProblems(tab: Page) {
@@ -82,6 +83,15 @@ for (const theme of ['night', 'paper']) {
   });
 }
 
+test('the large text of a narrow window does not cut off a health report', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto('/#/settings/health');
+  await page.addStyleTag({ content: 'html { font-size: 32px }' });
+  await page.getByRole('button', { name: 'Make the health report' }).click();
+  await expect(page.getByRole('button', { name: 'Save it as a web page' })).toBeVisible();
+  expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test('the large text of a narrow window does not cut off a Deep Clean review', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 800 });
   await page.goto('/#/clean');
@@ -91,7 +101,7 @@ test('the large text of a narrow window does not cut off a Deep Clean review', a
   expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/phone-dns', 'settings', 'settings/trust', 'settings/report']) {
+for (const path of ['', 'protect', 'undo', 'passwords', 'to-fix', 'clean', 'clean/junk', 'clean/apps', 'clean/startup', 'clean/speed', 'clean/this-pc', 'clean/updates', 'scan', 'scan/quarantine', 'scan/activity', 'scan/secrets', 'help', 'help/phone-dns', 'help/learn', 'settings', 'settings/trust', 'settings/health', 'settings/report']) {
   test(`nothing is cut off sideways in a narrow window with large text on /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 480, height: 800 });
     await page.goto(`/#/${path}`);

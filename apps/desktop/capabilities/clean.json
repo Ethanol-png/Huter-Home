@@ -14,6 +14,7 @@
     "allow-app-leftovers-remove",
     "allow-pc-drives",
     "allow-pc-battery",
+    "allow-pc-crashes",
     "allow-pc-about",
     "allow-pc-serial-number",
     "allow-pc-devices",

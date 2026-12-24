@@ -3,6 +3,7 @@
 
 use hu_sysinfo::about::{self, About};
 use hu_sysinfo::battery::{self, Battery};
+use hu_sysinfo::crashes::{self, Crashes};
 use hu_sysinfo::devices::{self, DeviceProblem, Driver};
 use hu_sysinfo::drives::card::{self, Card};
 use hu_sysinfo::probe::{self, ReadError};
@@ -33,6 +34,12 @@ pub async fn pc_battery() -> Result<Option<Battery>, String> {
 #[tauri::command]
 pub async fn pc_about() -> Result<About, String> {
     background(|| about::read(&*probe::this_pc()).map_err(unread("what this PC is"))).await
+}
+
+/// Restarts nobody asked for, in the last 30 days. An error is "couldn't tell".
+#[tauri::command]
+pub async fn pc_crashes() -> Result<Crashes, String> {
+    background(|| crashes::read(&*probe::this_pc()).map_err(unread("the crash history"))).await
 }
 
 /// Its own command, so that the number only leaves Windows when asked for.

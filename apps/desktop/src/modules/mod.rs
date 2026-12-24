@@ -9,6 +9,7 @@ pub mod drive;
 pub mod files;
 pub mod fixes;
 pub mod guides;
+pub mod health_report;
 pub mod network;
 pub mod overview;
 pub mod own_data;

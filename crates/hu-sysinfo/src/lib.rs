@@ -7,6 +7,7 @@
 
 pub mod about;
 pub mod battery;
+pub mod crashes;
 pub mod devices;
 pub mod drives;
 pub mod list_file;

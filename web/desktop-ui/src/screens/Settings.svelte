@@ -7,12 +7,14 @@
   import { applyTheme, savedTheme, type Theme } from '../lib/theme';
   import ScreenHeader from '../shell/ScreenHeader.svelte';
   import Data from './trust/Data.svelte';
+  import HealthReport from './trust/HealthReport.svelte';
   import Report from './trust/Report.svelte';
   import Trust from './trust/Trust.svelte';
 
   const PARTS = [
     { id: '', title: 'General' },
     { id: 'trust', title: 'Trust' },
+    { id: 'health', title: 'Health report' },
     { id: 'report', title: 'Support report' },
     { id: 'data', title: 'Your data' },
   ] as const;
@@ -34,6 +36,8 @@
 
 {#if part === 'trust'}
   <div class="part wide"><Trust /></div>
+{:else if part === 'health'}
+  <div class="part wide"><HealthReport /></div>
 {:else if part === 'report'}
   <div class="part wide"><Report /></div>
 {:else if part === 'data'}

@@ -795,6 +795,7 @@ export const samplePc: PcApi = {
   },
 
   pcDrives: async () => drives,
+  pcCrashes: async () => ({ unexpected_restarts: 3, blue_screens: 2 }),
   pcBattery: async () => ({ health: 87, charge: 64, charging: true, design_mwh: 60_000, full_mwh: 52_400 }),
   pcAbout: async () => ({
     maker: 'Example Computers',

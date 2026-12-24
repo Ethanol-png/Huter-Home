@@ -102,7 +102,7 @@ pub async fn changes(language: String) -> Result<History, String> {
 
 /// Three lists in one: files in the holding area, startup items, and the changes
 /// that `hu-fix` made in the app and in the service.
-fn list(language: &str) -> Result<History, String> {
+pub(super) fn list(language: &str) -> Result<History, String> {
     let catalog = Catalog::load(language).map_err(|e| e.to_string())?;
     let batches = Cleaner::of_this_pc()?
         .holding

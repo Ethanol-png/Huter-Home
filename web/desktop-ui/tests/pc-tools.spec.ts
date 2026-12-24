@@ -484,3 +484,10 @@ test('added root certificates are listed as facts, and an unread store is said',
   await card.getByRole('button', { name: 'Check the list again' }).click();
   await expect(filter).toBeVisible();
 });
+
+test('crashes are counted on This PC', async ({ page }) => {
+  await page.goto('/#/clean/this-pc');
+  const card = page.getByRole('region', { name: 'Crashes in the last 30 days' });
+  await expect(card).toContainText('Blue screens: 2');
+  await expect(card).toContainText('one possible cause');
+});

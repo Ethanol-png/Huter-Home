@@ -99,6 +99,10 @@ export function samplePrivacy(): PrivacyApi {
       };
     },
     stop: async () => {},
+    learn: async () => [
+      { id: 'score', title: 'What the score means', means: 'A check that couldn’t be completed never counts as good.' },
+      { id: 'backups', title: 'Backups', means: 'A backup is a second copy of your files, kept apart from the PC.' },
+    ],
     guides: async () => [
       guide('data-brokers-au', brokers as Written, ticked),
       guide('breach', breach as Written, ticked),

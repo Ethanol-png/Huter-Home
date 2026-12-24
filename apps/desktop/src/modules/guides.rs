@@ -7,6 +7,7 @@
 
 use std::{path::PathBuf, sync::Mutex};
 
+use hu_core::{Catalog, TextRef};
 use hu_sysinfo::list_file::ListFile;
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -73,6 +74,41 @@ pub fn guide(id: &str) -> Answer<Guide> {
         .map_err(|_| Problem::new("broken", "Hüter's own copy of that guide is damaged."))?;
     guide.id = id.to_owned();
     Ok(guide)
+}
+
+/// The cards of the "Learn" part, in the order they are shown.
+const CARDS: [&str; 10] = [
+    "score",
+    "defender",
+    "ransomware",
+    "phishing",
+    "passwords",
+    "two-step",
+    "updates",
+    "backups",
+    "public-wifi",
+    "encryption",
+];
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Card {
+    pub id: String,
+    pub title: String,
+    pub means: String,
+}
+
+/// The cards, in words. Which were read is not kept.
+#[tauri::command]
+pub fn learn_cards(language: String) -> Answer<Vec<Card>> {
+    let catalog = Catalog::load(&language)
+        .map_err(|_| Problem::new("broken", "Hüter's own words are damaged."))?;
+    Ok(CARDS
+        .iter()
+        .map(|&id| {
+            let words = catalog.words(&TextRef::new(format!("learn.{id}")));
+            Card { id: id.to_owned(), title: words.title, means: words.means }
+        })
+        .collect())
 }
 
 /// Where the ticks are kept. `None` where Hüter has no folder of its own.
@@ -265,5 +301,13 @@ mod tests {
         std::fs::write(&file, b"half").unwrap();
         assert!(Guides::new(Some(file)).all().is_err());
         assert_eq!(Guides::new(None).all().unwrap().len(), SOURCES.len());
+    }
+
+    #[test]
+    fn every_learn_card_has_its_words() {
+        let catalog = Catalog::load("en").expect("the words load");
+        for id in CARDS {
+            assert!(catalog.contains(&format!("learn.{id}")), "{id}");
+        }
     }
 }

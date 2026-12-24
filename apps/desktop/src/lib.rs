@@ -71,6 +71,7 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(modules::watch::Watch::default())
         .manage(Shown::<hu_secrets::Search>::default())
         .manage(modules::trust::Shown::default())
+        .manage(modules::health_report::Shown::default())
         .on_window_event(scan_what_is_dropped)
         .invoke_handler(command_handler())
 }

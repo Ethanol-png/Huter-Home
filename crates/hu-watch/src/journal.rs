@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use crate::Event;
 
 /// How many events are kept.
-const KEPT: usize = 1000;
+pub const KEPT: usize = 1000;
 
 #[derive(Clone, Debug)]
 pub struct Journal(PathBuf);

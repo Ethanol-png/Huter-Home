@@ -6,6 +6,7 @@ export interface SearchResult {
   title: string;
   where: string;
   page: Page;
+  part?: string;
 }
 
 const LIMIT = 8;
@@ -32,6 +33,7 @@ export function search(query: string, findings: readonly FindingView[]): SearchR
     { title: 'Help and guides', where: 'Screen', page: 'help' },
     { title: 'Undo history', where: 'Screen', page: 'undo' },
     { title: 'Settings', where: 'Screen', page: 'settings' },
+    { title: 'Health report', where: 'Settings', page: 'settings', part: 'health' },
   ];
   return everything.filter((r) => r.title.toLowerCase().includes(wanted)).slice(0, LIMIT);
 }

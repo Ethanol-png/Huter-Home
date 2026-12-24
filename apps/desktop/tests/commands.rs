@@ -74,6 +74,7 @@ fn the_pc_commands_can_be_called_and_change_nothing_by_themselves() {
         ("browser_extensions", json!({})),
         ("root_certificates", json!({})),
         ("pc_battery", json!({})),
+        ("pc_crashes", json!({})),
         ("pc_about", json!({})),
         ("pc_serial_number", json!({})),
         ("pc_devices", json!({})),
@@ -209,6 +210,23 @@ fn the_support_report_is_shown_before_it_can_be_saved() {
     let report = call("main", "support_report", json!({})).unwrap();
     assert!(report.as_str().unwrap().starts_with("Hüter Home support report"), "{report}");
     assert!(call("other", "support_report", json!({})).is_err());
+}
+
+/// The health report is shown before it can be saved, and a score that couldn't
+/// be worked out is never a number.
+#[test]
+fn the_health_report_is_shown_before_it_can_be_saved() {
+    let error = call("main", "health_report_save", json!({})).unwrap_err();
+    assert!(error.as_str().unwrap().contains("first"), "{error}");
+    let report = call("main", "health_report", json!({})).unwrap();
+    assert_eq!(report["title"], "Hüter Home health report");
+    assert!(report["warning"].as_str().unwrap().contains("may still appear"));
+    if !cfg!(windows) {
+        assert_eq!(report["sections"][0]["lines"][0]["detail"], "not checked");
+    }
+    for command in ["health_report", "health_report_save"] {
+        assert!(call("other", command, json!({})).is_err(), "{command}");
+    }
 }
 
 /// Only ids from the list are taken, before any dialog opens or file goes.

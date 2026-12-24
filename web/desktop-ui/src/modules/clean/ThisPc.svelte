@@ -3,6 +3,7 @@
 
   import type { About } from '../../lib/bindings/pc/About';
   import type { Battery } from '../../lib/bindings/pc/Battery';
+  import type { Crashes } from '../../lib/bindings/pc/Crashes';
   import type { DriveCard as Drive } from '../../lib/bindings/pc/DriveCard';
   import { pc, type PcApi } from '../../lib/pc/api';
   import AboutPc from './AboutPc.svelte';
@@ -12,6 +13,7 @@
 
   let drives = $state.raw<Drive[] | null>(null);
   let battery = $state.raw<Battery | null>(null);
+  let crashes = $state.raw<Crashes | null>(null);
   let about = $state.raw<About | null>(null);
   let errors = $state<string[]>([]);
 
@@ -28,6 +30,7 @@
     void load((api) => api.pcDrives(), (found) => (drives = found));
     void load((api) => api.pcBattery(), (found) => (battery = found));
     void load((api) => api.pcAbout(), (found) => (about = found));
+    void load((api) => api.pcCrashes(), (found) => (crashes = found));
   });
 </script>
 
@@ -52,6 +55,19 @@
   <section aria-labelledby="battery">
     <h2 id="battery">Battery</h2>
     <BatteryCard {battery} />
+  </section>
+{/if}
+
+{#if crashes}
+  <section aria-labelledby="crashes">
+    <h2 id="crashes">Crashes in the last 30 days</h2>
+    <ul>
+      <li>Restarts after Windows wasn't shut down properly: {crashes.unexpected_restarts}</li>
+      <li>Blue screens: {crashes.blue_screens}</li>
+    </ul>
+    {#if crashes.blue_screens > 1}
+      <p>Faulty memory is one possible cause. You can test it: open Start and type "Windows Memory Diagnostic".</p>
+    {/if}
   </section>
 {/if}
 
