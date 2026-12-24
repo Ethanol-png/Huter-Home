@@ -74,6 +74,7 @@ fn the_pc_commands_can_be_called_and_change_nothing_by_themselves() {
         ("browser_extensions", json!({})),
         ("root_certificates", json!({})),
         ("pc_battery", json!({})),
+        ("pc_crashes", json!({})),
         ("pc_about", json!({})),
         ("pc_serial_number", json!({})),
         ("pc_devices", json!({})),

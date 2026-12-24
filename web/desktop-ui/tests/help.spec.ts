@@ -24,3 +24,8 @@ test('search and the passwords screen lead to the guides', async ({ page }) => {
   await page.getByRole('link', { name: /I think I've been hacked/ }).click();
   await expect(page.getByRole('heading', { name: "I think I've been hacked" })).toBeVisible();
 });
+
+test('the learn cards are shown under Help', async ({ page }) => {
+  await page.goto('/#/help/learn');
+  await expect(page.getByRole('heading', { name: 'What the score means' })).toBeVisible();
+});

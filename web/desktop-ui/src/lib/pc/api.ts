@@ -5,6 +5,7 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import { inApp } from '../backend';
 import type { About } from '../bindings/pc/About';
 import type { Battery } from '../bindings/pc/Battery';
+import type { Crashes } from '../bindings/pc/Crashes';
 import type { DeepApplied } from '../bindings/deep/DeepApplied';
 import type { DeepChoice } from '../bindings/deep/DeepChoice';
 import type { DeepFound } from '../bindings/deep/DeepFound';
@@ -89,6 +90,7 @@ export interface PcApi {
   pcDrives(): Promise<DriveCard[]>;
   /** `null` if the PC has none. */
   pcBattery(): Promise<Battery | null>;
+  pcCrashes(): Promise<Crashes>;
   pcAbout(): Promise<About>;
   pcSerialNumber(): Promise<string | null>;
   pcDevices(): Promise<Devices>;
@@ -152,6 +154,7 @@ const app: PcApi = {
 
   pcDrives: () => invoke('pc_drives'),
   pcBattery: () => invoke('pc_battery'),
+  pcCrashes: () => invoke('pc_crashes'),
   pcAbout: () => invoke('pc_about'),
   pcSerialNumber: () => invoke('pc_serial_number'),
   pcDevices: () => invoke('pc_devices'),

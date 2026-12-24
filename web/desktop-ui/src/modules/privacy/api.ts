@@ -51,7 +51,15 @@ export interface Guide {
   sections: { id: string; title: string; steps: Step[] }[];
 }
 
+export interface Card {
+  id: string;
+  title: string;
+  means: string;
+}
+
 export interface PrivacyApi {
+  /** The short cards under "Learn". */
+  learn(): Promise<Card[]>;
   permissions(): Promise<Permission[]>;
   /** Nothing if the dialog was closed. */
   pick(): Promise<Pictures | null>;
@@ -71,6 +79,7 @@ const app: PrivacyApi = {
     invoke('photo_clean', { number, elsewhere, progress: new Channel(report) }),
   stop: () => invoke('photo_stop'),
   guides: () => invoke('guides'),
+  learn: () => invoke('learn_cards', { language: 'en' }),
   tick: (guide, step, done) => invoke('guide_tick', { guide, step, done }),
   clear: (guide) => invoke('guide_clear', { guide }),
   open: (guide, step) => invoke('guide_open', { guide, step }),

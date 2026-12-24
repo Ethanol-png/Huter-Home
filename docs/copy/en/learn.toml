@@ -1,0 +1,41 @@
+# Short cards on the "Help and guides" screen. `title` and `means` are shown.
+
+["learn.score"]
+title = "What the score means"
+means = "Hüter's score says how the things it could check are doing. Each area counts for part of it, and one urgent problem holds the score down until it is dealt with. A check that couldn't be completed shows as not checked. It never counts as good. So a high score with gaps isn't the same as a clean bill of health. Look at what wasn't checked, too."
+
+["learn.defender"]
+title = "Defender and Hüter"
+means = "Microsoft Defender comes with Windows and watches files as you use them. It stays in charge. Hüter turns on extra protections that Windows leaves off, and can give a second look with its own scan. Hüter never turns Defender off and never tells it to skip a folder. If another antivirus is installed, Defender steps back."
+
+["learn.ransomware"]
+title = "Ransomware"
+means = "Ransomware locks your files and asks for money to open them. A backup kept somewhere the PC can't reach all the time is the surest way back. The ransomware shield lets only apps that Defender trusts change files in your personal folders. Keep Windows and your apps up to date, and be careful with attachments you didn't expect."
+
+["learn.phishing"]
+title = "Messages that trick you"
+means = "A phishing message pretends to be someone you know or trust, so that you type a password or pay. It often asks you to hurry. Don't use the link in it. Type the address yourself, or use the app you already have. If it claims to be your bank, ring the number on your card. A real company won't mind you checking."
+
+["learn.passwords"]
+title = "Passwords"
+means = "Use a different password on every account. Then a leak at one site doesn't open the others. A password manager remembers them, so you only need to remember one good one. A few unrelated words make a long password that is easier to type. The Passwords screen can tell you whether one has turned up in a known leak."
+
+["learn.two-step"]
+title = "Two-step sign-in"
+means = "With two-step sign-in, a password alone isn't enough. You also confirm on your phone, with a code, or with a passkey. Turn it on for email first, because email can reset your other passwords. Keep the backup codes somewhere safe. Never read a code out to someone who rang you, whatever they say."
+
+["learn.updates"]
+title = "Why updates matter"
+means = "Updates close holes that have been found in Windows and in apps. Once a hole is known, others can use it against PCs that haven't been updated. Let Windows update itself and restart when it asks. Update your browser and other apps too. An app that no longer gets updates is better removed."
+
+["learn.backups"]
+title = "Backups"
+means = "A backup is a second copy of your files, kept apart from the PC. It protects you from a broken drive, a lost laptop, a mistake and ransomware. A drive that stays plugged in can be hit along with the PC, so unplug it afterwards. Now and then, open a file from the backup to make sure it works."
+
+["learn.public-wifi"]
+title = "Public Wi-Fi"
+means = "On Wi-Fi in a cafe or an airport, you don't know who runs the network or who else is on it. Most websites now scramble what you send, shown by https in the address, but the network can still see which sites you visit. Don't ignore a warning about a certificate. Travel mode on the Network screen closes things that only belong at home."
+
+["learn.encryption"]
+title = "What encryption does"
+means = "Encryption scrambles files so that only someone with the key can read them. On a drive, it protects what is stored when the PC is switched off or the drive is lost. It doesn't protect you while you are signed in, because Windows then opens the files for you, and for anything running as you. Keep the recovery key somewhere other than the drive."
