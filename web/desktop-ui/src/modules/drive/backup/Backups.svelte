@@ -30,7 +30,7 @@
     | { at: 'pick' }
     | { at: 'create'; place: BackupPlace }
     | { at: 'unlock'; folder: string; info: DriveInfo }
-    | { at: 'card'; card: CardWords };
+    | { at: 'card'; card: CardWords; folder: string };
 
   let api = $state.raw<BackupApi>();
   let overview = $state<BackupOverview>();
@@ -138,6 +138,7 @@
       step = {
         at: 'card',
         card: { kind: 'backup', name, recoveryCode: made.recovery_code, setupKey: made.setup_key, made: created },
+        folder: settings.folder,
       };
     }}
   />
@@ -157,7 +158,7 @@
     }}
   />
 {:else if step.at === 'card'}
-  <RecoveryCard api={driveApi} card={step.card} ondone={back} />
+  <RecoveryCard api={driveApi} card={step.card} folder={step.folder} ondone={back} />
 {:else if backups.open}
   <OpenBackup
     {api}
@@ -168,7 +169,8 @@
     onlock={lock}
     onnewcode={(recoveryCode) => {
       const name = backups.open?.info.name ?? '';
-      step = { at: 'card', card: { kind: 'backup', name, recoveryCode, setupKey: null, made: now() } };
+      const folder = backups.open?.folder ?? '';
+      step = { at: 'card', card: { kind: 'backup', name, recoveryCode, setupKey: null, made: now() }, folder };
     }}
   />
 {:else}

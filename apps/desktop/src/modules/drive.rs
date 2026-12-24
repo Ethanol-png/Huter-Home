@@ -82,6 +82,33 @@ pub(super) fn dialog<R: Runtime>(window: &tauri::Window<R>) -> rfd::AsyncFileDia
     rfd::AsyncFileDialog::new().set_parent(window)
 }
 
+/// The box for saving something that opens the drive at `drive`. Windows would
+/// open it where that folder was just picked, so it is started somewhere else.
+fn save_elsewhere<R: Runtime>(window: &tauri::Window<R>, drive: &Path) -> rfd::AsyncFileDialog {
+    let elsewhere = [dirs::document_dir(), dirs::home_dir()]
+        .into_iter()
+        .flatten()
+        .find(|start| !drives::travels_with(drive, start));
+    match elsewhere {
+        Some(start) => dialog(window).set_directory(start),
+        None => dialog(window),
+    }
+}
+
+/// Refuses a place where what opens the drive would travel with it.
+fn not_with_the_drive(drive: &Path, file: &Path, what: &str) -> Answer<()> {
+    if drives::travels_with(drive, file.parent().unwrap_or(file)) {
+        return Err(Problem::new(
+            "on-the-drive",
+            format!(
+                "That place is with the drive itself, so whoever gets the drive would get {what} \
+                 too. Nothing was saved. Pick somewhere else, such as Documents or another USB stick."
+            ),
+        ));
+    }
+    Ok(())
+}
+
 /// The two menus: encryption types and ciphers.
 #[derive(Serialize)]
 pub struct Menus {
@@ -272,17 +299,19 @@ pub struct NewKey {
     public_key: String,
 }
 
-/// Makes a post-quantum key file where the person says. Returns nothing if
-/// they close the dialog.
+/// Makes a post-quantum key file where the person says, but never with the drive
+/// at `folder`, which it will open: that would leave only the passphrase. Returns
+/// nothing if they close the dialog.
 #[tauri::command]
 pub async fn drive_make_key<R: Runtime>(
     window: tauri::Window<R>,
     passphrase: String,
+    folder: PathBuf,
 ) -> Answer<Option<NewKey>> {
     if !password::check(&passphrase, &[]).good_enough {
         return Err(VaultError::WeakPassword.into());
     }
-    let picked = dialog(&window)
+    let picked = save_elsewhere(&window, &folder)
         .set_title("Save the key file, but not on the drive it opens")
         .set_file_name("huter-drive-key.txt")
         .save_file()
@@ -292,6 +321,7 @@ pub async fn drive_make_key<R: Runtime>(
         let passphrase = zeroize::Zeroizing::new(passphrase);
         let pair = KeyPair::generate();
         let file = picked.path().to_path_buf();
+        not_with_the_drive(&folder, &file, "the key file")?;
         write_private(&file, &pair.to_key_file(&passphrase)?)?;
         Ok(Some(NewKey { file, public_key: pair.public_key().to_string() }))
     })
@@ -587,17 +617,24 @@ pub async fn drive_new_recovery_code<R: Runtime>(app: AppHandle<R>) -> Answer<St
         .await
 }
 
-/// Saves the recovery card as a text file where the person says.
+/// Saves the recovery card as a text file where the person says, but never with
+/// the drive at `folder`: the code on it opens the drive on its own.
 #[tauri::command]
-pub async fn drive_save_card<R: Runtime>(window: tauri::Window<R>, card: String) -> Answer<bool> {
-    let picked = dialog(&window)
+pub async fn drive_save_card<R: Runtime>(
+    window: tauri::Window<R>,
+    card: String,
+    folder: PathBuf,
+) -> Answer<bool> {
+    let picked = save_elsewhere(&window, &folder)
         .set_title("Save the recovery card, but not on the drive it opens")
         .set_file_name("huter-recovery-card.txt")
         .save_file()
         .await;
     let Some(picked) = picked else { return Ok(false) };
     work(move || {
-        write_private(picked.path(), zeroize::Zeroizing::new(card).as_bytes())?;
+        let card = zeroize::Zeroizing::new(card);
+        not_with_the_drive(&folder, picked.path(), "its recovery code")?;
+        write_private(picked.path(), card.as_bytes())?;
         Ok(true)
     })
     .await

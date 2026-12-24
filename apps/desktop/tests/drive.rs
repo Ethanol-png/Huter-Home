@@ -75,7 +75,8 @@ fn weak_passwords_are_refused_by_the_app_and_not_only_the_screen() {
     new["new"]["password"] = "password1".into();
     assert_eq!(call(&app, "drive_create", new).unwrap_err()["code"], "weak-password");
     assert!(!stick.path().join("Huter Drive").exists());
-    let weak = call(&app, "drive_make_key", json!({ "passphrase": "password1" })).unwrap_err();
+    let body = json!({ "passphrase": "password1", "folder": stick.path() });
+    let weak = call(&app, "drive_make_key", body).unwrap_err();
     assert_eq!(weak["code"], "weak-password");
 }
 

@@ -108,7 +108,8 @@ export interface DriveApi {
   strength(password: string, name: string): Promise<Strength>;
   setupStart(name: string): Promise<{ qr_svg: string; setup_key: string }>;
   setupConfirm(code: string): Promise<void>;
-  makeKey(passphrase: string): Promise<{ file: string; public_key: string } | null>;
+  /** `folder` is where the drive goes; the key file may not be saved with it. */
+  makeKey(passphrase: string, folder: string): Promise<{ file: string; public_key: string } | null>;
   create(drive: NewDrive): Promise<Made>;
   isTrusted(folder: string): Promise<boolean>;
   unlock(unlock: Unlock): Promise<OpenDrive>;
@@ -120,7 +121,7 @@ export interface DriveApi {
   check(): Promise<CheckReport>;
   changePassword(password: string): Promise<void>;
   newRecoveryCode(): Promise<string>;
-  saveCard(card: string): Promise<boolean>;
+  saveCard(card: string, folder: string): Promise<boolean>;
   /** Calls back when the drive locks itself. Returns how to stop listening. */
   onLocked(callback: () => void): () => void;
 }
@@ -138,7 +139,7 @@ const app: DriveApi = {
   strength: (password, name) => invoke('drive_password_strength', { password, name }),
   setupStart: (name) => invoke('drive_setup_start', { name }),
   setupConfirm: (code) => invoke('drive_setup_confirm', { code }),
-  makeKey: (passphrase) => invoke('drive_make_key', { passphrase }),
+  makeKey: (passphrase, folder) => invoke('drive_make_key', { passphrase, folder }),
   create: (drive) => invoke('drive_create', { new: drive }),
   isTrusted: (folder) => invoke('drive_is_trusted', { folder }),
   unlock: (unlock) => invoke('drive_unlock', { unlock }),
@@ -153,7 +154,7 @@ const app: DriveApi = {
   check: () => invoke('drive_check'),
   changePassword: (password) => invoke('drive_change_password', { password }),
   newRecoveryCode: () => invoke('drive_new_recovery_code'),
-  saveCard: (card) => invoke('drive_save_card', { card }),
+  saveCard: (card, folder) => invoke('drive_save_card', { card, folder }),
   onLocked: (callback) => {
     const stop = listen('drive-locked', callback);
     return () => void stop.then((off) => off());

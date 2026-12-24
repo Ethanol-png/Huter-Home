@@ -30,7 +30,7 @@
   type Step =
     | { at: 'pick' }
     | { at: 'create' | 'unlock'; place: Place }
-    | { at: 'card'; card: CardWords }
+    | { at: 'card'; card: CardWords; folder: string }
     | { at: 'open' };
 
   let api = $state.raw<DriveApi>();
@@ -177,6 +177,7 @@
             setupKey: made.setup_key,
             made: made.drive.info.created,
           },
+          folder: settings.folder,
         };
       }}
     />
@@ -194,7 +195,7 @@
       }}
     />
   {:else if step.at === 'card'}
-    <RecoveryCard {api} card={step.card} ondone={() => (step = { at: 'open' })} />
+    <RecoveryCard {api} card={step.card} folder={step.folder} ondone={() => (step = { at: 'open' })} />
   {:else if step.at === 'open' && drive}
     <Browser
       {api}
@@ -206,6 +207,7 @@
         step = {
           at: 'card',
           card: { kind: 'drive', name: drive.info.name, recoveryCode, setupKey: null, made: Math.floor(Date.now() / 1000) },
+          folder: drive.folder,
         };
       }}
     />
