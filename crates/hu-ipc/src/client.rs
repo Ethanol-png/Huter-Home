@@ -102,6 +102,21 @@ impl Client {
         }
     }
 
+    /// Puts several back, asking an administrator once at most. There is one
+    /// answer for each, in the same order.
+    pub fn undo_many(
+        self,
+        changes: Vec<String>,
+        anyway: bool,
+    ) -> Result<Vec<Result<UndoRecord, Problem>>, Problem> {
+        match send(&Request::UndoMany { changes, anyway })? {
+            Reply::UndoneMany(done) => {
+                Ok(done.into_iter().map(|one| one.map(|record| *record)).collect())
+            }
+            _ => Err(strange()),
+        }
+    }
+
     pub fn history(self) -> Result<Vec<UndoRecord>, Problem> {
         match send(&Request::History)? {
             Reply::History(history) => Ok(history),

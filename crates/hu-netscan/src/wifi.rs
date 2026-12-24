@@ -81,6 +81,19 @@ pub fn look() -> Result<Nearby, LookError> {
     Ok(nearby)
 }
 
+/// Why there is nothing to look at, going by what Windows' Wi-Fi functions
+/// answered. `None` for every other answer.
+#[cfg_attr(not(windows), allow(dead_code))] // Only Windows gives them.
+pub(crate) fn why_no_wifi(code: u32) -> Option<LookError> {
+    match code {
+        // ERROR_SERVICE_NOT_ACTIVE: "WLAN AutoConfig" is stopped.
+        1062 => Some(LookError::WifiServiceStopped),
+        // ERROR_NDIS_DOT11_POWER_STATE_INVALID: the radio is off.
+        0x8034_2002 => Some(LookError::WifiOff),
+        _ => None,
+    }
+}
+
 impl AccessPoint {
     /// From what the radio sends out. `elements` are its "information
     /// elements", which say how wide it really is.
@@ -257,6 +270,15 @@ mod tests {
     fn nearby(points: Vec<AccessPoint>) -> Nearby {
         let joined = Joined { point: points[0].address, receive_mbps: 100, send_mbps: 100 };
         Nearby { points, joined: Some(joined) }
+    }
+
+    #[test]
+    fn windows_says_why_there_is_no_wifi_to_look_at() {
+        assert_eq!(why_no_wifi(1062), Some(LookError::WifiServiceStopped));
+        assert_eq!(why_no_wifi(0x8034_2002), Some(LookError::WifiOff));
+        // "Access is denied" and success are handled like any other answer.
+        assert_eq!(why_no_wifi(5), None);
+        assert_eq!(why_no_wifi(0), None);
     }
 
     #[test]

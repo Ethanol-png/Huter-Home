@@ -3,19 +3,24 @@
 //! 1. **Scan** only reads. Each [`Step`] says what it would do, as [`Item`]s.
 //! 2. **Review**: the person ticks items. Low-risk junk starts out ticked;
 //!    their own files, uninstalls and start-up changes never do.
-//! 3. **Apply** does what is ticked and nothing else, and keeps a way back.
+//! 3. **Apply** does what is ticked and nothing else, and keeps a way back. If a
+//!    restore point was ticked and can't be made, it stops before changing
+//!    anything, so that the person can decide.
 //!
 //! The [`Engine`] runs the steps in order, estimates how long they take from
 //! this PC's earlier runs, and can pause, skip a step or stop.
 
+mod compare;
 mod engine;
 mod estimate;
+mod plain;
 mod progress;
 mod review;
 mod switches;
 
 pub mod steps;
 
+pub use compare::{After, Compared, compare};
 pub use engine::{Engine, Report};
 pub use estimate::{History, Phase, Timing};
 pub use progress::{Paused, Progress, Row, State};

@@ -2,6 +2,7 @@
   import { Button, StatusIcon } from '@huter/design-system';
 
   import { files, moment, number, size } from '../../lib/pc/words';
+  import { reveal } from '../../lib/reveal';
   import { href } from '../../lib/route.svelte';
   import { outcome, stepNames } from './deep-words';
   import { deep } from './deep.svelte';
@@ -23,6 +24,27 @@
     </p>
     {#if report.score_before !== null && report.score_after !== null}
       <p>Health score: {number(report.score_before)} before, {number(report.score_after)} after.</p>
+    {/if}
+    <!-- The score can stay the same although things were fixed, so this says what did change. -->
+    {#if report.left}
+      {#if report.left.to_fix_before > 0}
+        <p>
+          Things that need fixing: {number(report.left.to_fix_before)} before, {number(report.left.to_fix_after)} after.
+          {#if report.left.to_fix_after > 0}<a href={href('to-fix')}>See what is left</a>.{/if}
+        </p>
+      {/if}
+      {#if report.left.unread > 0}
+        <p>
+          {number(report.left.unread)} of them couldn't be checked again, so Hüter can't say whether
+          {report.left.unread === 1 ? 'it is' : 'they are'} fixed.
+        </p>
+      {/if}
+      {#if report.left.urgent.length > 0 && report.score_before !== null && report.score_after !== null}
+        <p>
+          The score can't go above {number(report.left.cap)} while something is urgent. Still urgent:
+          {report.left.urgent.join('; ')}.
+        </p>
+      {/if}
     {/if}
 
     <ul aria-label="Steps">
@@ -97,6 +119,7 @@
       </p>
     {/if}
 
+    {#if deep.error && deep.at === 'undo'}<p role="alert" {@attach reveal}>{deep.error}</p>{/if}
     <div class="actions">
       {#if wayBack && !deep.undone}<Button icon="undo" onclick={deep.undoAll}>Undo all</Button>{/if}
       <Button kind="quiet" onclick={deep.home}>Done</Button>

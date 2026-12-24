@@ -171,8 +171,11 @@ class QuarantineList {
   busy = $state(false);
   /** Items whose old place is taken by a newer file. */
   taken = new SvelteSet<string>();
+  /** The item whose button was last clicked, and where it stood, so the answer is shown there. */
+  at = $state.raw<{ id: string; index: number }>();
 
-  private async act(work: (api: ScanApi) => Promise<void>) {
+  private async act(work: (api: ScanApi) => Promise<void>, item?: QuarantineItem) {
+    this.at = item && { id: item.id, index: this.items?.findIndex((other) => other.id === item.id) ?? 0 };
     this.error = null;
     this.message = null;
     this.busy = true;
@@ -200,13 +203,13 @@ class QuarantineList {
       }
       this.items = await api.items();
       this.message = `${splitPath(path).name} is back in ${splitPath(path).folder}.`;
-    });
+    }, item);
 
   remove = (item: QuarantineItem) =>
     this.act(async (api) => {
       this.items = await api.remove(item.id);
       this.message = `${splitPath(item.path).name} is deleted for good.`;
-    });
+    }, item);
 }
 
 export const scan = new Scan();

@@ -16,6 +16,14 @@ pub const IDENTIFIER: &str = "io.github.ethanol-png.huter-home";
 
 pub const ONLY_ON_WINDOWS: &str = "This only works on Windows so far.";
 
+/// What to say when [`data`] found no folder. On Windows the platform isn't the
+/// reason.
+pub const NO_FOLDER: &str = if cfg!(windows) {
+    "Windows didn't say where Hüter can keep its files, so this can't be done. Restart the PC and try again."
+} else {
+    ONLY_ON_WINDOWS
+};
+
 /// The app's folder on this PC, not synced to other PCs. `None` where Hüter
 /// doesn't know the well-known folders, which is everywhere but Windows.
 pub fn data() -> Option<PathBuf> {
@@ -78,7 +86,7 @@ pub fn new_change_id() -> String {
 
 pub fn changes() -> Result<Changes, String> {
     static TURN: Mutex<()> = Mutex::new(());
-    let folder = data().ok_or(ONLY_ON_WINDOWS)?;
+    let folder = data().ok_or(NO_FOLDER)?;
     let turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     Ok(Changes { list: ListFile::new(folder.join("changes.json"), 500), _turn: turn })
 }
@@ -92,7 +100,7 @@ pub struct Cleaner {
 
 impl Cleaner {
     pub fn of_this_pc() -> Result<Self, String> {
-        let folder = data().ok_or(ONLY_ON_WINDOWS)?;
+        let folder = data().ok_or(NO_FOLDER)?;
         let holding = HoldingArea::open(&folder.join("holding"))
             .map_err(|error| format!("Hüter can't open the place where it keeps files: {error}"))?;
         // Files wait for seven days, not longer.
@@ -114,7 +122,7 @@ pub struct Scanning {
 
 impl Scanning {
     pub fn of_this_pc() -> Result<Self, String> {
-        Ok(Self::below(&data().ok_or(ONLY_ON_WINDOWS)?))
+        Ok(Self::below(&data().ok_or(NO_FOLDER)?))
     }
 
     fn below(folder: &std::path::Path) -> Self {

@@ -7,10 +7,13 @@
   import type { JsonValue } from '../../lib/bindings/serde_json/JsonValue';
   import { dashboard } from '../../lib/dashboard.svelte';
   import { fixes, trouble } from '../../lib/fixes/api';
+  import { reveal } from '../../lib/reveal';
   import Confirm from '../clean/Confirm.svelte';
 
   let view = $state.raw<DefenderView | null>(null);
   let problem = $state.raw<Trouble | null>(null);
+  /** What went wrong with one button: the protection or rule, shown with it. */
+  let failed = $state.raw<{ at: string; problem: Trouble } | null>(null);
   let busy = $state(false);
   let asked = $state(false);
 
@@ -22,14 +25,15 @@
     }
   }
 
-  async function turnOn(action: string, params: JsonValue) {
+  async function turnOn(at: string, action: string, params: JsonValue) {
     busy = true;
     problem = null;
+    failed = null;
     try {
       await (await fixes()).make(action, params, '');
       void dashboard.refresh();
     } catch (reason) {
-      problem = trouble(reason);
+      failed = { at, problem: trouble(reason) };
     } finally {
       await load();
       busy = false;
@@ -39,12 +43,13 @@
   async function scanOffline() {
     busy = true;
     problem = null;
+    failed = null;
     asked = false;
     try {
       await (await fixes()).make('defender.offline-scan', null, '');
       asked = true;
     } catch (reason) {
-      problem = trouble(reason);
+      failed = { at: 'offline', problem: trouble(reason) };
     } finally {
       busy = false;
     }
@@ -52,6 +57,12 @@
 
   onMount(load);
 </script>
+
+{#snippet wentWrong(at: string)}
+  {#if failed?.at === at}
+    <p class="wrong" role="alert" {@attach reveal}>{failed.problem.title}. {failed.problem.means}</p>
+  {/if}
+{/snippet}
 
 <section aria-labelledby="defender-title">
   <h2 id="defender-title">Microsoft Defender</h2>
@@ -69,10 +80,11 @@
             <span>{item.words.means}</span>
           </div>
           {#if !item.on}
-            <Button onclick={() => turnOn('defender.turn-on', { protection: item.protection })} disabled={busy}>
+            <Button onclick={() => turnOn(item.protection, 'defender.turn-on', { protection: item.protection })} disabled={busy}>
               Turn on <span class="hu-hidden">{item.words.title}</span>
             </Button>
           {/if}
+          {@render wentWrong(item.protection)}
         </li>
       {/each}
     </ul>
@@ -87,10 +99,11 @@
               <span>{item.words.means}</span>
             </div>
             {#if !item.on}
-              <Button onclick={() => turnOn('defender.rule', { rule: item.rule })} disabled={busy}>
+              <Button onclick={() => turnOn(item.rule, 'defender.rule', { rule: item.rule })} disabled={busy}>
                 Turn on <span class="hu-hidden">{item.words.title}</span>
               </Button>
             {/if}
+            {@render wentWrong(item.rule)}
           </li>
         {/each}
       </ul>
@@ -98,7 +111,7 @@
     <h3>Offline scan</h3>
     <p class="note">For something that keeps coming back. Defender restarts the PC and looks before Windows is fully running.</p>
     {#if asked}
-      <p role="status">Windows accepted the request. Your PC restarts, perhaps within a minute. Save your work now.</p>
+      <p role="status" {@attach reveal}>Windows accepted the request. Your PC restarts, perhaps within a minute. Save your work now.</p>
     {:else}
       <Confirm
         action="Scan before Windows starts"
@@ -109,6 +122,7 @@
         disabled={busy}
       />
     {/if}
+    {@render wentWrong('offline')}
   {/if}
 </section>
 
@@ -159,6 +173,11 @@
   li div {
     display: grid;
     flex: 1 1 220px;
+  }
+
+  .wrong {
+    flex-basis: 100%;
+    color: var(--hu-danger-text);
   }
 
   li div span {

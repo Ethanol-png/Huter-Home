@@ -3,6 +3,7 @@
 
   import { date, size } from '../../lib/pc/words';
   import { deep } from './deep.svelte';
+  import DeepHeld from './DeepHeld.svelte';
   import DeepProgress from './DeepProgress.svelte';
   import DeepReport from './DeepReport.svelte';
   import DeepReview from './DeepReview.svelte';
@@ -11,12 +12,14 @@
   void deep.load();
 </script>
 
-{#if deep.error}<p class="problem" role="alert">{deep.error}</p>{/if}
+{#if deep.error && !deep.at}<p class="problem" role="alert">{deep.error}</p>{/if}
 
 {#if deep.stage === 'scanning' || deep.stage === 'applying'}
   <DeepProgress />
 {:else if deep.stage === 'review'}
   <DeepReview />
+{:else if deep.stage === 'held'}
+  <DeepHeld />
 {:else if deep.stage === 'report'}
   <DeepReport />
 {:else}

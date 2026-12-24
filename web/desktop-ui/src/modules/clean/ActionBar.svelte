@@ -15,13 +15,16 @@
     onagain: () => void;
     /** What the way back says. */
     again?: string;
+    /** Why the last click here didn't work. */
+    error?: string | null;
   }
 
-  let { count, bytes, what, action = 'Move them away', onmove, onagain, again = 'Look again' }: Props = $props();
+  let { count, bytes, what, action = 'Move them away', onmove, onagain, again = 'Look again', error = null }: Props = $props();
 </script>
 
 <!-- Always in sight, with exactly what the click will do. -->
 <div class="bar" role="group" aria-label="Your choice">
+  {#if error}<p class="problem" role="alert">{error}</p>{/if}
   <p>
     <strong>{count === 0 ? 'Nothing ticked' : (what ?? `${files(count)}, ${size(bytes)}`)}</strong>
     <span>You can put them back for 7 days.</span>
@@ -55,6 +58,10 @@
 
   p {
     flex: 1 1 220px;
+  }
+
+  .problem {
+    flex-basis: 100%;
   }
 
   strong {

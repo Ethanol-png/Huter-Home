@@ -5,6 +5,7 @@
   import type { Every } from '../../lib/bindings/network/Every';
   import type { Outage } from '../../lib/bindings/network/Outage';
   import type { Progress } from '../../lib/bindings/network/Progress';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
   import Note from '../drive/Note.svelte';
@@ -19,6 +20,8 @@
   let progress = $state.raw<Progress>();
   let running = $state(false);
   let error = $state('');
+  /** Which control `error` came from, if it is one far down the screen. */
+  let at = $state<'plan' | 'every' | 'forget'>();
   let planDown = $state('');
   let planUp = $state('');
 
@@ -33,8 +36,9 @@
     planUp = now.plan ? String(now.plan.upload_mbps) : '';
   }
 
-  async function run(job: () => Promise<Speeds>) {
+  async function run(job: () => Promise<Speeds>, from?: 'plan' | 'every' | 'forget') {
     error = '';
+    at = from;
     try {
       show(await job());
     } catch (thrown) {
@@ -62,13 +66,20 @@
   function savePlan(event: SubmitEvent) {
     event.preventDefault();
     const [download_mbps, upload_mbps] = [Number(planDown.replace(',', '.')), Number(planUp.replace(',', '.'))];
-    if (!planDown && !planUp) void run(() => api.setPlan(null));
-    else if (download_mbps > 0 && upload_mbps > 0) void run(() => api.setPlan({ download_mbps, upload_mbps }));
-    else error = 'Fill in both speeds as numbers, such as 100 and 40.';
+    if (!planDown && !planUp) void run(() => api.setPlan(null), 'plan');
+    else if (download_mbps > 0 && upload_mbps > 0) void run(() => api.setPlan({ download_mbps, upload_mbps }), 'plan');
+    else {
+      at = 'plan';
+      error = 'Fill in both speeds as numbers, such as 100 and 40.';
+    }
   }
 </script>
 
-{#if error}<Note status="attention">{error}</Note>{/if}
+{#snippet wentWrong(from: typeof at)}
+  {#if error && at === from}<div {@attach reveal}><Note status="attention">{error}</Note></div>{/if}
+{/snippet}
+
+{#if error && !at}<Note status="attention">{error}</Note>{/if}
 
 <Card title="Internet speed">
   {#if !speeds}
@@ -166,25 +177,28 @@
       <Field label="Upload in your plan (Mbps)" bind:value={planUp} inputmode="decimal" />
       <Button type="submit">Save my plan</Button>
     </form>
+    {@render wentWrong('plan')}
     {#if speeds.agreed}
       <label class="every">
         Test by itself while Hüter is open
         <select
           value={speeds.every ?? ''}
-          onchange={(event) => run(() => api.setSchedule((event.currentTarget.value || null) as Every | null))}
+          onchange={(event) => run(() => api.setSchedule((event.currentTarget.value || null) as Every | null), 'every')}
         >
           <option value="">Never</option>
           <option value="day">Once a day</option>
           <option value="week">Once a week</option>
         </select>
       </label>
+      {@render wentWrong('every')}
       <p class="small">Each of these tests uses data and is published by M-Lab, like one you start. Leave it off on a connection with a limit.</p>
     {/if}
     {#if speeds.speeds.length || speeds.agreed}
       <div>
-        <Button kind="quiet" onclick={() => run(() => api.forgetSpeeds())}>Delete these results and take back my yes to M-Lab</Button>
+        <Button kind="quiet" onclick={() => run(() => api.forgetSpeeds(), 'forget')}>Delete these results and take back my yes to M-Lab</Button>
       </div>
     {/if}
+    {@render wentWrong('forget')}
   </Card>
 {/if}
 

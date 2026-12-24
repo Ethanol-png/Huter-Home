@@ -18,11 +18,12 @@ use hu_scan::{Detection, LastScan, Progress, Report, Scanner, clamav, defender, 
 use hu_sysinfo::probe::Row;
 use hu_watch::look::Stick;
 use serde::Serialize;
-use tauri::State;
 use tauri::ipc::Channel;
+use tauri::{Runtime, State};
 use time::OffsetDateTime;
 
 use super::clean::Shown;
+use super::drive::dialog;
 use crate::folders::{Scanning, threat_data};
 use crate::jobs::{Jobs, background, send};
 
@@ -251,8 +252,12 @@ pub async fn scan_setup() -> Result<ScanSetup, String> {
 /// Lets the person pick a file or folder. Returns its name for the screen, or
 /// nothing if they closed the dialog.
 #[tauri::command]
-pub async fn scan_pick(folder: bool, picked: State<'_, Picked>) -> Result<Option<String>, String> {
-    let dialog = rfd::AsyncFileDialog::new().set_title("Pick what to scan");
+pub async fn scan_pick<R: Runtime>(
+    window: tauri::Window<R>,
+    folder: bool,
+    picked: State<'_, Picked>,
+) -> Result<Option<String>, String> {
+    let dialog = dialog(&window).set_title("Pick what to scan");
     let choice = if folder { dialog.pick_folder().await } else { dialog.pick_file().await };
     Ok(choice.map(|choice| {
         let path = choice.path().to_path_buf();

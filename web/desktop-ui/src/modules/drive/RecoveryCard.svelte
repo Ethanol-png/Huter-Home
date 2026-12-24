@@ -9,10 +9,12 @@
   interface Props {
     api: DriveApi;
     card: CardWords;
+    /** Where the drive is, so that the card isn't saved with it. */
+    folder: string;
     ondone: () => void;
   }
 
-  let { api, card, ondone }: Props = $props();
+  let { api, card, folder, ondone }: Props = $props();
 
   let kept = $state(false);
   let saved = $state(false);
@@ -21,7 +23,7 @@
   async function save() {
     error = '';
     try {
-      saved = (await api.saveCard(cardText(card))) || saved;
+      saved = (await api.saveCard(cardText(card), folder)) || saved;
     } catch (thrown) {
       error = problem(thrown).text;
     }

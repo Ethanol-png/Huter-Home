@@ -4,6 +4,7 @@
 
   import type { InstalledApp } from '../../lib/bindings/pc/InstalledApp';
   import { date, size } from '../../lib/pc/words';
+  import { reveal } from '../../lib/reveal';
   import { apps } from './uninstall.svelte';
   import Confirm from './Confirm.svelte';
 
@@ -73,6 +74,7 @@
         {:else}
           <span class="none">Has no uninstaller</span>
         {/if}
+        {#if apps.at === app.id && apps.error}<p class="problem" role="alert" {@attach reveal}>{apps.error}</p>{/if}
       </li>
     {:else}
       <li>{wanted ? 'No app has that name.' : 'Windows lists no installed apps.'}</li>
@@ -149,6 +151,11 @@
     color: var(--hu-text-3);
     font-size: var(--hu-size-14);
     overflow-wrap: anywhere;
+  }
+
+  .problem {
+    flex-basis: 100%;
+    margin: 0;
   }
 
   .size {

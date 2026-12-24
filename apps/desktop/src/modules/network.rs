@@ -24,7 +24,7 @@ use hu_netscan::wifi::{Advice, Nearby};
 use hu_netscan::{
     Country, Home, LookError, Mac, connections, country, dns, doors, internet, outages, wifi,
 };
-use hu_netspeed::{Every, Plan, Progress, Results, Speed, Stop};
+use hu_netspeed::{Every, Plan, Progress, Results, Speed, SpeedError, Stop};
 use hu_watch::Level;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -62,11 +62,68 @@ async fn work<T: Send + 'static>(job: impl FnOnce() -> Answer<T> + Send + 'stati
 fn look_failed(error: LookError) -> String {
     match error {
         LookError::NotConnected => "This PC isn't connected to a network.",
-        LookError::Unsupported => "This only works on Windows so far.",
+        // Windows' own functions don't answer this way, and if one ever did,
+        // the platform would not be the reason.
+        LookError::Unsupported if cfg!(windows) => "Windows doesn't offer this on this PC.",
+        LookError::Unsupported => folders::ONLY_ON_WINDOWS,
+        LookError::NoWifi => {
+            "This PC has no Wi-Fi that Windows can use, so there are no networks to show."
+        }
+        LookError::WifiServiceStopped => {
+            "Windows' Wi-Fi service (WLAN AutoConfig) isn't running, so Hüter can't look for networks. On a PC without Wi-Fi that is expected. If this PC has Wi-Fi, restart it and look again."
+        }
+        LookError::WifiOff => "Wi-Fi is switched off on this PC. Switch it on and look again.",
         LookError::NeedsPermission => {
             "Windows only shows nearby Wi-Fi to apps that may use your location. You can allow it in Windows' settings, under Privacy & security, Location."
         }
-        LookError::Failed(why) => return format!("That couldn't be read: {why}."),
+        LookError::NoConnection => {
+            "Hüter couldn't reach a server on the internet. Check the internet connection and try again."
+        }
+        LookError::BadAnswer => {
+            "A server on the internet gave an unexpected answer. Try again later."
+        }
+        // The details are Windows' or a library's own words.
+        LookError::Failed(_) => "Hüter couldn't read that from Windows. Try it again.",
+    }
+    .to_owned()
+}
+
+fn flaws_failed(error: LookError) -> String {
+    match error {
+        LookError::NoConnection => {
+            "Hüter couldn't reach the list of known flaws. Check the internet connection and try again."
+        }
+        LookError::BadAnswer => {
+            "The list of known flaws gave an unexpected answer. Try again later."
+        }
+        other => return look_failed(other),
+    }
+    .to_owned()
+}
+
+fn internet_failed(error: LookError) -> String {
+    match error {
+        LookError::NoConnection => {
+            "Hüter couldn't reach the services that say what the internet sees of your home. Check the internet connection and try again."
+        }
+        LookError::BadAnswer => {
+            "A service that says what the internet sees of your home gave an unexpected answer. Try again later."
+        }
+        other => return look_failed(other),
+    }
+    .to_owned()
+}
+
+fn speed_failed(error: SpeedError) -> String {
+    match error {
+        SpeedError::NoServer => "No test server is free right now. Try again in a few minutes.",
+        SpeedError::NoConnection(_) => {
+            "Hüter couldn't reach a speed test server. Check the internet connection and try again."
+        }
+        SpeedError::BadAnswer(_) => {
+            "The speed test server gave an unexpected answer. Try again later."
+        }
+        SpeedError::Stopped => "The test was stopped.",
     }
     .to_owned()
 }
@@ -86,7 +143,7 @@ fn not_changed(problem: &Problem) -> String {
 }
 
 fn own_file(name: &str) -> Answer<PathBuf> {
-    folders::network(name).ok_or_else(|| "This only works on Windows so far.".to_owned())
+    folders::network(name).ok_or_else(|| folders::NO_FOLDER.to_owned())
 }
 
 /// Changes a file. One at a time, so that nothing gets lost.
@@ -338,7 +395,7 @@ pub async fn network_internet(agreed: bool) -> Answer<internet::View> {
     if !agreed {
         return Err("This needs your yes first.".to_owned());
     }
-    work(|| internet::look().map_err(look_failed)).await
+    work(|| internet::look().map_err(internet_failed)).await
 }
 
 #[derive(Serialize)]
@@ -432,14 +489,8 @@ fn run_speed_test(
     stop: &Stop,
     report: &(dyn Fn(Progress) + Sync),
 ) -> Answer<Speeds> {
-    let sentence = |error: hu_netspeed::SpeedError| {
-        let text = error.to_string();
-        let mut letters = text.chars();
-        let first = letters.next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
-        format!("{first}{}.", letters.as_str())
-    };
-    let server = hu_netspeed::find_server(agreed).map_err(sentence)?;
-    let measured = hu_netspeed::run(&server, stop, report).map_err(sentence)?;
+    let server = hu_netspeed::find_server(agreed).map_err(speed_failed)?;
+    let measured = hu_netspeed::run(&server, stop, report).map_err(speed_failed)?;
     with_results(|results| {
         results.add(measured, OffsetDateTime::now_utc());
         Ok(Speeds::of(results))
@@ -512,7 +563,7 @@ pub async fn network_flaws() -> Answer<flaws::Notes> {
         let catalog = match saved {
             Some(catalog) => catalog,
             None => {
-                let catalog = flaws::download().map_err(look_failed)?;
+                let catalog = flaws::download().map_err(flaws_failed)?;
                 // Without the copy the next check downloads it again.
                 if let Ok(bytes) = serde_json::to_vec(&catalog) {
                     if let Some(folder) = path.parent() {
@@ -768,6 +819,46 @@ fn new_apps() -> Answer<Vec<News>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn being_offline_is_said_in_plain_words() {
+        for (sentence, what) in [
+            (flaws_failed(LookError::NoConnection), "the list of known flaws"),
+            (internet_failed(LookError::NoConnection), "what the internet sees"),
+            (speed_failed(SpeedError::NoConnection("error sending request".into())), "speed test"),
+        ] {
+            assert!(sentence.starts_with("Hüter couldn't reach "), "{sentence}");
+            assert!(sentence.contains(what), "{sentence}");
+            assert!(sentence.ends_with("Check the internet connection and try again."));
+            assert!(!sentence.contains("error sending request"), "{sentence}");
+        }
+    }
+
+    #[test]
+    fn a_librarys_own_words_stay_off_the_screen() {
+        let words = "expected value at line 1 column 1";
+        for sentence in [
+            look_failed(LookError::Failed(words.into())),
+            flaws_failed(LookError::Failed(words.into())),
+            internet_failed(LookError::Failed(words.into())),
+            speed_failed(SpeedError::BadAnswer(words.into())),
+        ] {
+            assert!(!sentence.contains(words), "{sentence}");
+        }
+    }
+
+    #[test]
+    fn a_pc_without_wifi_is_not_called_another_system() {
+        for error in [LookError::NoWifi, LookError::WifiServiceStopped, LookError::WifiOff] {
+            let sentence = look_failed(error);
+            assert!(sentence.contains("Wi-Fi"), "{sentence}");
+            assert!(!sentence.contains("only works on Windows"), "{sentence}");
+        }
+        assert_eq!(
+            look_failed(LookError::Unsupported).contains("only works on Windows"),
+            !cfg!(windows)
+        );
+    }
 
     #[test]
     fn a_new_device_is_put_into_words() {

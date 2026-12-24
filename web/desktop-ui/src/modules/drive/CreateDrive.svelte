@@ -83,7 +83,8 @@
   }
 </script>
 
-<form onsubmit={make}>
+<!-- It takes the place of a longer screen, which may be scrolled down. -->
+<form onsubmit={make} {@attach (form) => form.scrollIntoView()}>
   <Card title="How it's encrypted">
     <EncryptionPicker {menus} bind:method bind:cipher disabled={busy} />
   </Card>
@@ -96,7 +97,7 @@
       hint="Anyone who finds the drive can read this name."
     />
     {#if keyFile}
-      <KeySetup {api} bind:publicKey />
+      <KeySetup {api} folder={path} bind:publicKey />
     {:else}
       <NewPassword {api} label="Password" {name} bind:password bind:ready={strong} />
     {/if}

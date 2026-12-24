@@ -9,10 +9,12 @@
 
   interface Props {
     api: DriveApi;
+    /** Where the drive goes. */
+    folder: string;
     publicKey: string;
   }
 
-  let { api, publicKey = $bindable() }: Props = $props();
+  let { api, folder, publicKey = $bindable() }: Props = $props();
 
   const group = $props.id();
   let have = $state(false);
@@ -26,7 +28,7 @@
     error = '';
     busy = true;
     try {
-      const made = await api.makeKey(passphrase);
+      const made = await api.makeKey(passphrase, folder);
       if (made) {
         file = made.file;
         publicKey = made.public_key;

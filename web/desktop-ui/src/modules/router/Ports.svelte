@@ -4,6 +4,7 @@
 
   import type { FritzboxStatus } from '../../lib/bindings/router/FritzboxStatus';
   import type { Ports } from '../../lib/bindings/router/Ports';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
   import Note from '../drive/Note.svelte';
@@ -22,26 +23,27 @@
   let address = $state('192.168.178.1');
   let user = $state('');
   let password = $state('');
-  let error = $state('');
+  /** What went wrong, and at which button. */
+  let failed = $state.raw<{ at: string; text: string }>();
   let busy = $state(false);
 
-  async function run(work: () => Promise<void>) {
+  async function run(at: string, work: () => Promise<void>) {
     busy = true;
-    error = '';
+    failed = undefined;
     try {
       await work();
     } catch (thrown) {
-      error = problem(thrown).text;
+      failed = { at, text: problem(thrown).text };
     } finally {
       busy = false;
     }
   }
 
-  const list = () => run(async () => void (ports = await api.ports()));
+  const list = () => run('list', async () => void (ports = await api.ports()));
 
   const read = (event: SubmitEvent) => {
     event.preventDefault();
-    void run(async () => {
+    void run('fritzbox', async () => {
       status = null;
       status = await api.fritzbox(address.trim(), user.trim(), password);
       password = '';
@@ -52,11 +54,14 @@
   const yesNo = (value: boolean | null) => (value === null ? "Couldn't tell" : value ? 'Yes' : 'No');
 </script>
 
-{#if error}<Note status="attention">{error}</Note>{/if}
+{#snippet wentWrong(at: string)}
+  {#if failed?.at === at}<div class="wrong" {@attach reveal}><Note status="attention">{failed.text}</Note></div>{/if}
+{/snippet}
 
 <Card title="Ports that programs opened">
   <p>Programs at home can ask the router to let the internet reach them (UPnP). See which ones did, and close what you don't need.</p>
   <div><Button disabled={busy} onclick={list}>Look for open ports</Button></div>
+  {@render wentWrong('list')}
   {#if ports}
     {#if ports.routers.length === 0}
       <Note status="info">No router here opens ports on request.</Note>
@@ -72,9 +77,14 @@
             </span>
             <Button
               disabled={busy}
-              onclick={() => run(async () => void (ports = await api.portClose(router.address, port.port, port.protocol)))}
+              onclick={() =>
+                run(
+                  `${router.address} ${port.protocol} ${port.port}`,
+                  async () => void (ports = await api.portClose(router.address, port.port, port.protocol)),
+                )}
               aria-label="Close {port.protocol} port {port.port}">Close</Button
             >
+            {@render wentWrong(`${router.address} ${port.protocol} ${port.port}`)}
           </li>
         {:else}
           <li>Nothing is open.</li>
@@ -89,9 +99,14 @@
             <span>{port.name || 'No name'} <span class="quiet">{port.protocol} port {port.port}</span></span>
             <Button
               disabled={busy}
-              onclick={() => run(async () => void (ports = await api.portReopen(port.port, port.protocol)))}
+              onclick={() =>
+                run(
+                  `closed ${port.protocol} ${port.port}`,
+                  async () => void (ports = await api.portReopen(port.port, port.protocol)),
+                )}
               aria-label="Open again: {port.protocol} port {port.port}">Open again</Button
             >
+            {@render wentWrong(`closed ${port.protocol} ${port.port}`)}
           </li>
         {/each}
       </ul>
@@ -107,9 +122,10 @@
       <Field label="User name" bind:value={user} autocomplete="username" />
       <Field label="Password of the FRITZ!Box" secret autocomplete="current-password" bind:value={password} />
       <div><Button type="submit" disabled={busy || !password}>Read status</Button></div>
+      {@render wentWrong('fritzbox')}
     </form>
     {#if status}
-      <dl>
+      <dl {@attach reveal}>
         <dt>Model</dt>
         <dd>{status.model}{status.version ? `, software ${status.version}` : ''}</dd>
         <dt>Update waiting</dt>
@@ -153,6 +169,10 @@
     justify-content: space-between;
     gap: var(--hu-space-3);
     overflow-wrap: anywhere;
+  }
+
+  .wrong {
+    flex-basis: 100%;
   }
 
   .quiet {

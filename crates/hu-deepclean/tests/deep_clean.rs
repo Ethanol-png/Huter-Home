@@ -12,13 +12,13 @@ use std::time::{Duration, SystemTime};
 use hu_cleaner::holding::IfTaken;
 use hu_cleaner::recycle_bin::RecycleBin;
 use hu_cleaner::{Guard, HoldingArea, Locations, rules};
-use hu_core::{ActionGroup, Area, Finding, Fix, Module, Risk, Status, UndoSupport};
+use hu_core::{ActionGroup, Area, Finding, Fix, Module, Risk, Status, URGENT_CAP, UndoSupport};
 use hu_deepclean::steps::{
     AppUpdates, Bin, Chore, Chores, Emptying, Health, Installed, Junk, Leftovers, Moved, Orphaned,
     Pending, Ran, Sort, Startups, SystemUpdate, SystemUpdates, Threat, Threats,
 };
 use hu_deepclean::{
-    Choice, Engine, History, Item, Progress, Review, State, Step, StepId, Switches,
+    Choice, Engine, History, Item, Progress, Review, State, Step, StepId, Switches, compare,
 };
 use hu_sysinfo::startup::{Source, Startup};
 
@@ -149,6 +149,10 @@ impl Pc {
     }
 
     fn engine(&self) -> Engine {
+        self.engine_with(Vec::new())
+    }
+
+    fn engine_with(&self, more: Vec<Box<dyn Step>>) -> Engine {
         let locations = Locations::below(&self.disk());
         let guard = Arc::new(Guard::new(&locations, &[]));
         let [junk, browser] =
@@ -199,7 +203,7 @@ impl Pc {
                 Ok(())
             }),
         );
-        let steps: Vec<Box<dyn Step>> = vec![
+        let mut steps: Vec<Box<dyn Step>> = vec![
             Box::new(health),
             Box::new(updates),
             Box::new(repairs),
@@ -208,6 +212,7 @@ impl Pc {
             Box::new(junk),
             Box::new(startups),
         ];
+        steps.extend(more);
         Engine::new(steps, Some(History::new(self.root.path().join("times.json"))))
     }
 }
@@ -685,4 +690,258 @@ fn a_leftover_folder_is_never_ticked_and_only_a_ticked_one_is_checked_and_moved(
 
     assert_eq!(*asked.lock().unwrap(), ["one", "two"]);
     assert_eq!((report.count, report.bytes, report.failed.len()), (3, 100, 1));
+}
+
+/// The restore point step, which fails while `off` is above zero, and counts it
+/// down with each try.
+fn restore_point(off: &Arc<AtomicU64>, reason: &'static str) -> Box<dyn Step> {
+    let chore = Chore {
+        key: "upkeep/restore-point".to_owned(),
+        text: "deep.restore-point".into(),
+        fix: Fix::new(
+            "windows.make-restore-point",
+            ActionGroup::Settings,
+            Risk::Low,
+            UndoSupport::None,
+        ),
+        ticked: true,
+    };
+    let off = Arc::clone(off);
+    Box::new(Chores::new(
+        StepId::RestorePoint,
+        Box::new(move || Ok(vec![chore.clone()])),
+        Box::new(move |_, _| {
+            let still_off =
+                off.fetch_update(Ordering::AcqRel, Ordering::Acquire, |left| left.checked_sub(1));
+            if still_off.is_ok() { Err(reason.to_owned()) } else { Ok(Ran::default()) }
+        }),
+    ))
+}
+
+fn untick(choices: &mut [Choice], key: &str) {
+    choices.iter_mut().find(|choice| choice.key == key).unwrap().ticked = false;
+}
+
+/// Everything ticked that changes something, and a junk file for it to move.
+fn all_ticked(review: &Review) -> Vec<Choice> {
+    let mut choices = as_offered(review);
+    for key in ["recycle-bin", "startup/UserRun/Slow", "update/Maker.Player"] {
+        tick(&mut choices, key);
+    }
+    choices
+}
+
+impl Pc {
+    fn assert_untouched(&self, before: &BTreeMap<PathBuf, Vec<u8>>) {
+        assert_eq!(&snapshot(&self.disk()), before);
+        assert!(self.holding.batches().unwrap().is_empty());
+        assert_eq!(self.emptied.load(Ordering::Acquire), 0);
+        assert!(self.switched.lock().unwrap().is_empty());
+        assert!(self.repaired.lock().unwrap().is_empty());
+        assert!(self.updated.lock().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn without_the_restore_point_nothing_else_changes_until_the_person_says_so() {
+    let pc = Pc::new();
+    write(&pc.temp("a.tmp"), b"one");
+    let off = Arc::new(AtomicU64::new(2));
+    let mut engine = pc.engine_with(vec![restore_point(&off, "System Protection is off.")]);
+    let switches = Switches::default();
+    let before = snapshot(&pc.disk());
+    let review = scan(&mut engine, &switches);
+    let mut choices = all_ticked(&review);
+
+    let report = engine.apply(&review, &choices, &switches, &|_| {});
+
+    assert_eq!(report.no_restore_point.as_deref(), Some("System Protection is off."));
+    pc.assert_untouched(&before);
+    assert_eq!((report.count, report.bytes, report.changes.len()), (0, 0, 0));
+    assert!(!report.stopped);
+    assert!(report.rows.iter().skip(1).all(|row| row.state == State::Skipped), "{:?}", report.rows);
+    assert_eq!(pc.checked.load(Ordering::Acquire), 1, "the checks didn't run again");
+
+    // Trying again, with the restore point still ticked, stops again.
+    let report = engine.apply(&review, &choices, &switches, &|_| {});
+    assert!(report.no_restore_point.is_some());
+    pc.assert_untouched(&before);
+
+    // The person goes on without one.
+    untick(&mut choices, "upkeep/restore-point");
+    let report = engine.apply(&review, &choices, &switches, &|_| {});
+
+    assert_eq!(report.no_restore_point, None);
+    assert!(snapshot(&pc.disk()).is_empty());
+    assert_eq!(pc.emptied.load(Ordering::Acquire), 3);
+    assert_eq!(*pc.switched.lock().unwrap(), ["Slow"]);
+    assert_eq!(*pc.updated.lock().unwrap(), ["Maker.Player"]);
+    // The report says that there is no restore point.
+    assert_eq!(report.failed[0].text.id, "deep.restore-point");
+    assert!(report.failed[0].reason.contains("without one"), "{:?}", report.failed);
+}
+
+#[test]
+fn a_restore_point_that_is_made_lets_the_rest_run() {
+    let pc = Pc::new();
+    write(&pc.temp("a.tmp"), b"one");
+    let off = Arc::new(AtomicU64::new(1));
+    let mut engine = pc.engine_with(vec![restore_point(&off, "System Protection is off.")]);
+    let switches = Switches::default();
+    let review = scan(&mut engine, &switches);
+    let choices = as_offered(&review);
+    assert!(engine.apply(&review, &choices, &switches, &|_| {}).no_restore_point.is_some());
+
+    // The person switched System Protection on and applies once more.
+    let report = engine.apply(&review, &choices, &switches, &|_| {});
+
+    assert_eq!(report.no_restore_point, None);
+    assert!(!pc.temp("a.tmp").exists());
+    assert!(!pc.repaired.lock().unwrap().is_empty());
+    assert!(report.failed.iter().all(|failed| failed.text.id != "deep.restore-point"));
+}
+
+#[test]
+fn a_skipped_restore_point_waits_for_the_person_and_stop_just_stops() {
+    let pc = Pc::new();
+    write(&pc.temp("a.tmp"), b"one");
+    let off = Arc::new(AtomicU64::new(0));
+    let mut engine = pc.engine_with(vec![restore_point(&off, "unused")]);
+    let switches = Switches::default();
+    let before = snapshot(&pc.disk());
+    let review = scan(&mut engine, &switches);
+    let choices = all_ticked(&review);
+    let while_making_it = |press: &dyn Fn(), progress: &Progress| {
+        if progress.rows[0].state == State::Running {
+            press();
+        }
+    };
+
+    let report = engine.apply(&review, &choices, &switches, &|progress| {
+        while_making_it(&|| switches.skip(), progress);
+    });
+    assert_eq!(report.no_restore_point.as_deref(), Some("It was skipped."));
+    pc.assert_untouched(&before);
+
+    let report = engine.apply(&review, &choices, &switches, &|progress| {
+        while_making_it(&|| switches.stop(), progress);
+    });
+    assert!(report.stopped);
+    assert_eq!(report.no_restore_point, None);
+    pc.assert_untouched(&before);
+}
+
+#[test]
+fn an_error_number_never_reaches_the_person() {
+    const RAW: &str = "HRESULT Call failed with: 0x80041001";
+    let words = hu_core::Catalog::load("en").unwrap();
+    // As the app words a failed change.
+    let worded = |id: &str| words.words(&hu_core::TextRef::new(id).with("detail", RAW)).means;
+    let (failed, half_done) = (worded("fix.problem.failed"), worded("fix.problem.half-done"));
+    let tasks = vec![("upkeep/failed", failed), ("upkeep/half", half_done)];
+    let chores = |id, tasks: Vec<(&str, String)>| {
+        let list: Vec<Chore> = tasks
+            .iter()
+            .map(|(key, _)| Chore {
+                key: (*key).to_owned(),
+                text: "deep.task".into(),
+                fix: Fix::new(*key, ActionGroup::Cleanup, Risk::Low, UndoSupport::None),
+                ticked: true,
+            })
+            .collect();
+        let reasons: BTreeMap<String, String> =
+            tasks.into_iter().map(|(key, reason)| (key.to_owned(), reason)).collect();
+        Box::new(Chores::new(
+            id,
+            Box::new(move || Ok(list.clone())),
+            Box::new(move |chore, _| Err(reasons[&chore.key].clone())),
+        )) as Box<dyn Step>
+    };
+    let cannot_look = Box::new(Chores::new(
+        StepId::WindowsFiles,
+        Box::new(|| Err(RAW.to_owned())),
+        Box::new(|_, _| Ok(Ran::default())),
+    ));
+    let mut engine = Engine::new(vec![chores(StepId::Windows, tasks), cannot_look], None);
+    let switches = Switches::default();
+    let shown = Mutex::new(Vec::new());
+    let review = {
+        switches.keep_going_during_games(true);
+        engine.find(&switches, None, &|progress| {
+            shown.lock().unwrap().clone_from(&progress.rows);
+        })
+    };
+    let rows = shown.into_inner().unwrap();
+    let scan_row = rows.iter().find(|row| row.step == StepId::WindowsFiles).unwrap();
+    let State::Failed { reason } = &scan_row.state else { panic!("{scan_row:?}") };
+    assert!(reason.contains("scan again") && !reason.contains("0x"), "{reason}");
+
+    let report = engine.apply(&review, &as_offered(&review), &switches, &|_| {});
+
+    let [failed, half_done] = &report.failed[..] else { panic!("{:?}", report.failed) };
+    for told in [failed, half_done] {
+        assert!(!told.reason.contains("0x") && !told.reason.contains("HRESULT"), "{told:?}");
+        assert!(told.reason.contains("Restart the PC and try again."), "{told:?}");
+    }
+    // What Hüter itself had to say stays.
+    assert!(failed.reason.starts_with("Nothing was changed. Windows'"), "{failed:?}");
+    assert!(half_done.reason.contains("undo history"), "{half_done:?}");
+}
+
+/// The checks of a PC that was offline for long, before the changes.
+fn offline_pc() -> Vec<Finding> {
+    let finding = |id: &str, area, status| {
+        Finding::new(id, Module::Protect, area, status, format!("{id}.x").as_str())
+    };
+    vec![
+        finding("definitions", Area::Updates, Status::Urgent),
+        finding("advertising-id", Area::Privacy, Status::Attention),
+        finding("clipboard", Area::Privacy, Status::Attention),
+        finding("unwanted-apps", Area::Protection, Status::Attention),
+        finding("antivirus", Area::Protection, Status::Good),
+        finding("firewall", Area::Protection, Status::Good),
+    ]
+}
+
+fn with_status(mut findings: Vec<Finding>, ids: &[&str], status: Status) -> Vec<Finding> {
+    for finding in findings.iter_mut().filter(|finding| ids.contains(&finding.id.as_str())) {
+        finding.status = status;
+    }
+    findings
+}
+
+#[test]
+fn three_fixes_can_leave_the_score_where_something_urgent_holds_it() {
+    const SETTINGS: [&str; 3] = ["advertising-id", "clipboard", "unwanted-apps"];
+    let before = offline_pc();
+    let after = with_status(offline_pc(), &SETTINGS, Status::Good);
+
+    let compared = compare(&before, &after);
+    let now = compared.after.unwrap();
+
+    // The score is right, and the rest says what it can't.
+    assert_eq!((compared.score_before, now.score), (Some(URGENT_CAP), Some(URGENT_CAP)));
+    assert_eq!((compared.to_fix_before, now.to_fix, now.unread), (4, 1, 0));
+    assert_eq!(now.urgent, [hu_core::TextRef::new("definitions.x")]);
+
+    // With the urgent one sorted out as well, the score shows it.
+    let all = with_status(after, &["definitions"], Status::Good);
+    let now = compare(&before, &all).after.unwrap();
+    assert_eq!((now.score, now.to_fix, now.urgent.len()), (Some(100), 0, 0));
+}
+
+#[test]
+fn a_check_that_cannot_be_read_afterwards_is_not_counted_as_fixed() {
+    let after = with_status(offline_pc(), &["clipboard"], Status::Unknown);
+
+    let now = compare(&offline_pc(), &after).after.unwrap();
+
+    assert_eq!((now.to_fix, now.unread), (3, 1));
+}
+
+#[test]
+fn checks_that_did_not_run_again_say_nothing_about_after() {
+    let compared = compare(&offline_pc(), &[]);
+    assert_eq!(compared.score_before, Some(URGENT_CAP));
+    assert_eq!(compared.after, None);
 }

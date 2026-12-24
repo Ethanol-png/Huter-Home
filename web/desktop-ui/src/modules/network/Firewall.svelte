@@ -3,6 +3,7 @@
   import { Button, Pill, Select } from '@huter/design-system';
 
   import type { OwnRule } from '../../lib/bindings/network/OwnRule';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
   import Note from '../drive/Note.svelte';
@@ -15,6 +16,8 @@
   let codes = $state.raw<string[]>([]);
   let busy = $state(false);
   let error = $state('');
+  /** Which button `error` came from, so that it shows beside it. */
+  let at = $state('');
   let safeDns = $state(true);
   let wanted = $state<string | null>(null);
   let listName = $state('');
@@ -33,9 +36,10 @@
   const wrong = $derived(addresses.find((a) => !isAddress(a)));
   const off = $derived(busy || !now?.ready);
 
-  async function run(job: () => Promise<Protection>) {
+  async function run(job: () => Promise<Protection>, from = '') {
     busy = true;
     error = '';
+    at = from;
     try {
       now = await job();
     } catch (thrown) {
@@ -51,6 +55,13 @@
     codes = await api.countries();
   });
 
+  /** The buttons that are on the screen. An error of any other goes to the top. */
+  const places = $derived(
+    now
+      ? ['travel', 'lockdown', 'country', 'list', ...now.networks.map((n) => n.id), ...now.rules.map((r) => r.key)]
+      : [],
+  );
+
   function blockList(event: SubmitEvent) {
     event.preventDefault();
     if (!listName.trim() || !addresses.length || wrong) return;
@@ -62,11 +73,15 @@
       });
       listName = list = '';
       return after;
-    });
+    }, 'list');
   }
 </script>
 
-{#if error}<Note status="attention">{error}</Note>{/if}
+{#snippet wentWrong(from: string)}
+  {#if error && at === from}<div {@attach reveal}><Note status="attention">{error}</Note></div>{/if}
+{/snippet}
+
+{#if error && !places.includes(at)}<Note status="attention">{error}</Note>{/if}
 {#if now && !now.ready}
   <Note status="info">The Hüter service isn't running, so nothing can be changed here. Installing Hüter again puts it back.</Note>
 {/if}
@@ -79,7 +94,7 @@
       shared folders. Ending it puts everything back as it was.
     </p>
     {#if now.travelling}
-      <div><Button disabled={off} onclick={() => run(() => api.travel(false, false))}>End travel mode</Button></div>
+      <div><Button disabled={off} onclick={() => run(() => api.travel(false, false), 'travel')}>End travel mode</Button></div>
     {:else}
       <label>
         <input type="checkbox" bind:checked={safeDns} />
@@ -91,8 +106,9 @@
           </span>
         </span>
       </label>
-      <div><Button kind="primary" disabled={off} onclick={() => run(() => api.travel(true, safeDns))}>Turn travel mode on</Button></div>
+      <div><Button kind="primary" disabled={off} onclick={() => run(() => api.travel(true, safeDns), 'travel')}>Turn travel mode on</Button></div>
     {/if}
+    {@render wentWrong('travel')}
   </Card>
 
   <Card title="Your networks">
@@ -107,11 +123,12 @@
           </span>
         </span>
         {#if network.kind === 'private'}
-          <Button disabled={off} onclick={() => run(() => api.setKind(network.id, 'public'))}>Make it public</Button>
+          <Button disabled={off} onclick={() => run(() => api.setKind(network.id, 'public'), network.id)}>Make it public</Button>
         {:else if network.kind === 'public' && !now.travelling}
-          <Button disabled={off} onclick={() => run(() => api.setKind(network.id, 'private'))}>Make it private</Button>
+          <Button disabled={off} onclick={() => run(() => api.setKind(network.id, 'private'), network.id)}>Make it private</Button>
         {/if}
       </div>
+      {@render wentWrong(network.id)}
     {:else}
       <p>This PC isn't connected to a network.</p>
     {/each}
@@ -121,13 +138,14 @@
         <span class="small">No device can connect to this PC on any network, at home either. Browsing still works.</span>
       </span>
       {#if now.locked_down}
-        <Button disabled={off} onclick={() => run(() => api.lockDown(false))}>End lock-down</Button>
+        <Button disabled={off} onclick={() => run(() => api.lockDown(false), 'lockdown')}>End lock-down</Button>
       {:else if now.refuses_all.public && now.refuses_all.private && now.refuses_all.work}
         <span>Already on, but not because of Hüter</span>
       {:else}
-        <Button disabled={off} onclick={() => run(() => api.lockDown(true))}>Lock down</Button>
+        <Button disabled={off} onclick={() => run(() => api.lockDown(true), 'lockdown')}>Lock down</Button>
       {/if}
     </div>
+    {@render wentWrong('lockdown')}
   </Card>
 
   <Card title="Blocked by you">
@@ -139,7 +157,8 @@
             <strong>{label(rule)}</strong>
             <span class="small">{rule.app ?? (rule.country ? 'Every address registered there' : 'A list of addresses')}</span>
           </span>
-          <Button disabled={off} aria-label="Unblock {label(rule)}" onclick={() => run(() => api.unblock(rule.key))}>Unblock</Button>
+          <Button disabled={off} aria-label="Unblock {label(rule)}" onclick={() => run(() => api.unblock(rule.key), rule.key)}>Unblock</Button>
+          {#if error && at === rule.key}<div class="wide" {@attach reveal}><Note status="attention">{error}</Note></div>{/if}
         </li>
       {:else}
         <li>Nothing yet. You can block an app under “Apps”.</li>
@@ -156,9 +175,11 @@
       <Select label="Country" options={countries} bind:value={wanted} />
       <Button
         disabled={off || !wanted}
-        onclick={() => run(() => (wanted ? api.block({ kind: 'country', country: wanted }) : api.protection()))}>Block this country</Button
+        onclick={() => run(() => (wanted ? api.block({ kind: 'country', country: wanted }) : api.protection()), 'country')}
+        >Block this country</Button
       >
     </div>
+    {@render wentWrong('country')}
     <form onsubmit={blockList}>
       <Field label="Name of the list" bind:value={listName} maxlength={60} />
       <div class="field">
@@ -173,6 +194,7 @@
         <p id="network-list-note" class="small">{wrong ? `“${wrong}” isn't an address.` : 'For example 203.0.113.7 or 203.0.113.0-203.0.113.255. Up to 5,000.'}</p>
       </div>
       <div><Button type="submit" disabled={off || !listName.trim() || !addresses.length || !!wrong}>Block these addresses</Button></div>
+      {@render wentWrong('list')}
     </form>
   </Card>
 {:else if !error}
@@ -199,6 +221,10 @@
 
   .pick {
     align-items: end;
+  }
+
+  .wide {
+    flex-basis: 100%;
   }
 
   .about {

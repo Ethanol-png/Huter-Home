@@ -6,12 +6,20 @@
   import type { Update } from '../../lib/bindings/updates/Update';
   import { dashboard } from '../../lib/dashboard.svelte';
   import { fixes, trouble } from '../../lib/fixes/api';
+  import { reveal } from '../../lib/reveal';
 
   let updates = $state.raw<Update[] | null>(null);
   let problem = $state.raw<Trouble | null>(null);
   let working = $state<string | null>(null);
   let part = $state<number | null>(null);
   let message = $state<string | null>(null);
+  /** The app whose button was clicked, and where it stood, as it leaves the list. */
+  let at = $state.raw<{ id: string; index: number }>();
+
+  /** The app that the answer belongs to, while it is listed. */
+  const here = $derived(updates?.find((app) => app.id === at?.id)?.id);
+  /** Where it stood, if it left the list. */
+  const gone = $derived(at && !here && updates ? Math.min(at.index, updates.length) : -1);
 
   async function load() {
     try {
@@ -22,6 +30,7 @@
   }
 
   async function update(app: Update) {
+    at = { id: app.id, index: updates?.findIndex((other) => other.id === app.id) ?? 0 };
     working = app.id;
     problem = null;
     message = null;
@@ -41,15 +50,21 @@
   onMount(load);
 </script>
 
+{#snippet outcome()}
+  {#if problem}<p role="alert" {@attach reveal}>{problem.title}. {problem.means}</p>{/if}
+  {#if message}<p role="status" {@attach reveal}>{message}</p>{/if}
+{/snippet}
+
 <p class="note">
   Windows' own package manager downloads each update from the app's maker. Close an app before you update it. An update can't be
   undone.
 </p>
-{#if problem}<p role="alert">{problem.title}. {problem.means}</p>{/if}
-<p role="status">{message ?? (updates ? '' : problem ? '' : 'Looking for newer versions')}</p>
+{#if !here && gone < 0}{@render outcome()}{/if}
+<p role="status">{updates || problem ? '' : 'Looking for newer versions'}</p>
 {#if updates}
   <ul>
-    {#each updates as app (app.id)}
+    {#each updates as app, index (app.id)}
+      {#if gone === index}<li>{@render outcome()}</li>{/if}
       <li>
         <div>
           <strong>{app.name}</strong>
@@ -62,10 +77,12 @@
             Update <span class="hu-hidden">{app.name}</span>
           {/if}
         </Button>
+        {#if here === app.id}<div class="said">{@render outcome()}</div>{/if}
       </li>
     {:else}
       <li>Your apps are up to date.</li>
     {/each}
+    {#if gone === updates.length}<li>{@render outcome()}</li>{/if}
   </ul>
 {/if}
 
@@ -95,6 +112,10 @@
 
   li div {
     display: grid;
+  }
+
+  li .said {
+    flex-basis: 100%;
   }
 
   li div span {

@@ -22,7 +22,10 @@ interface Ticks {
 }
 
 class Deep {
-  stage = $state<'start' | 'scanning' | 'review' | 'applying' | 'report'>('start');
+  /** `held` waits for the person: the restore point they ticked couldn't be made. */
+  stage = $state<'start' | 'scanning' | 'review' | 'applying' | 'held' | 'report'>('start');
+  /** Why there is no restore point, while the stage is `held`. */
+  noRestorePoint = $state<string | null>(null);
   found = $state.raw<DeepFound | null>(null);
   progress = $state.raw<DeepProgress | null>(null);
   report = $state.raw<DeepReport | null>(null);
@@ -30,6 +33,11 @@ class Deep {
   last = $state.raw<DeepReport | null>(null);
   undone = $state.raw<DeepUndone | null>(null);
   error = $state<string | null>(null);
+  /**
+   * Where the error belongs: `bar` or `undo` for those buttons, or an item's key. Without one, it is
+   * told at the top.
+   */
+  at = $state<string>();
   /** True once the ticks were saved, until they change. */
   saved = $state(false);
   paused = $state(false);
@@ -104,7 +112,14 @@ class Deep {
     this.begin('applying');
     try {
       const api = await pc();
-      this.report = await job.run('Cleaning up', () => api.deepApply(choices, this.tell));
+      const applied = await job.run('Cleaning up', () => api.deepApply(choices, this.tell));
+      if (applied.outcome === 'no-restore-point') {
+        // Nothing was changed, and the scan and the ticks are still good.
+        this.noRestorePoint = applied.reason;
+        this.stage = 'held';
+        return;
+      }
+      this.report = applied.report;
       this.last = this.report;
       this.stage = 'report';
     } catch (reason) {
@@ -114,6 +129,18 @@ class Deep {
     }
     this.found = null;
     void dashboard.refresh();
+  };
+
+  /** The person's choice after being told: everything else they ticked, without a restore point. */
+  goOnWithout = async () => {
+    if (job.label !== null) return;
+    for (const item of this.found?.items ?? []) if (item.step === 'restore-point') this.tickItem(item, false);
+    await this.apply();
+  };
+
+  /** The person's other choice: nothing happens. */
+  stayUnchanged = () => {
+    this.stage = 'review';
   };
 
   pause = async () => {
@@ -134,7 +161,7 @@ class Deep {
     await this.ask(async (api) => {
       await api.deepSave(this.choices());
       this.saved = true;
-    });
+    }, 'bar');
   };
 
   /** Drops the saved ticks and looks again. */
@@ -147,7 +174,7 @@ class Deep {
     await this.ask(async (api) => {
       this.undone = await job.run('Putting everything back', () => api.deepUndoAll());
       this.last = await api.deepReport();
-    });
+    }, 'undo');
     void dashboard.refresh();
   };
 
@@ -159,6 +186,7 @@ class Deep {
 
   home = () => {
     this.error = null;
+    this.at = undefined;
     this.found = null;
     this.stage = 'start';
   };
@@ -195,7 +223,7 @@ class Deep {
       const { differing } = this.ticksOf(item);
       for (const line of next) if (differing.has(line.id)) differing.set(line.id, line.bytes);
       this.lines.set(item.key, [...shown, ...next]);
-    });
+    }, item.key);
   }
 
   private ticksOf(item: DeepItemView): Ticks {
@@ -211,6 +239,7 @@ class Deep {
     this.progress = null;
     this.undone = null;
     this.error = null;
+    this.at = undefined;
     this.saved = false;
     this.paused = false;
   }
@@ -219,8 +248,9 @@ class Deep {
     this.progress = progress;
   };
 
-  private async ask(work: (api: PcApi) => Promise<void>) {
+  private async ask(work: (api: PcApi) => Promise<void>, at?: string) {
     this.error = null;
+    this.at = at;
     try {
       await work(await pc());
     } catch (reason) {

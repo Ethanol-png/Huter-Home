@@ -8,6 +8,7 @@
   import type { DnsProvider } from '../../lib/bindings/router/DnsProvider';
   import type { Here } from '../../lib/bindings/router/Here';
   import type { Wishes } from '../../lib/bindings/router/Wishes';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
   import Note from '../drive/Note.svelte';
@@ -63,7 +64,11 @@
 
   async function apply() {
     plan = null;
-    if (await act(() => api.apply(wanted()))) {
+    error = '';
+    const wrong = await act(() => api.apply(wanted()));
+    if (wrong) {
+      error = wrong;
+    } else {
       wishes = fresh();
       block = here.wishes.block.join('\n');
       allow = here.wishes.allow_addresses.join('\n');
@@ -176,9 +181,9 @@
     {/if}
   </Card>
 
-  {#if error}<Note status="attention">{error}</Note>{/if}
+  {#if error}<div {@attach reveal}><Note status="attention">{error}</Note></div>{/if}
   {#if plan}
-    <div class="plan" role="group" aria-label="What will change">
+    <div class="plan" role="group" aria-label="What will change" {@attach reveal}>
       <h2>What will change</h2>
       <ul>
         {#each plan as name (name)}<li>{topic(name)}</li>{/each}

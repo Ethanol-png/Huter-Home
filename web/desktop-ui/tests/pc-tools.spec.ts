@@ -352,3 +352,120 @@ test('the offline scan restarts the PC only after a second click', async ({ page
   await page.getByRole('button', { name: 'Restart and scan' }).click();
   await expect(page.getByText('Windows accepted the request.')).toBeVisible();
 });
+
+/**
+ * Stands in for the app on a PC where no restore point can be made: applying with it ticked changes
+ * nothing and says so. Every apply is written down, as each is a request to change the PC.
+ */
+async function withoutSystemProtection(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    type Choice = { key: string; ticked: boolean };
+    const applied: Choice[][] = [];
+    const item = (key: string, step: string, group: string, title: string) => ({
+      key,
+      step,
+      fix: { id: key, params: null, group, risk: 'low', undo: 'none', needs: { admin: false, restart: false, apps_closed: false }, bytes: null },
+      text: { id: key, params: {} },
+      browser: null,
+      count: 1,
+      bytes: 0,
+      blocked: null,
+      settings: null,
+      ticked: true,
+      differing: [],
+      words: { title, means: '', consequence: null, action: null, technical: null },
+    });
+    const report = {
+      at: '2026-12-23T10:00:00Z',
+      rows: [{ step: 'fixes', state: { state: 'done' }, done: 3, total: 3, seconds_left: null, count: 3, bytes: 0 }],
+      count: 3,
+      bytes: 0,
+      left_alone: 0,
+      stopped: false,
+      score_before: 49,
+      score_after: 49,
+      batches: [],
+      changes: [],
+      failed: [{ title: 'Make a restore point first', reason: 'It couldn’t be made, and you chose to go on without one.' }],
+      after_restart: [],
+      notes: [],
+      left: { to_fix_before: 4, to_fix_after: 1, unread: 0, urgent: ['Virus definitions were never updated'], cap: 49 },
+    };
+    Object.assign(window, {
+      applied,
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        // The title bar asks which window it is in.
+        metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
+        transformCallback: () => 0,
+        unregisterCallback: () => {},
+        invoke: async (command: string, args: { choices: Choice[] }) => {
+          if (command === 'deep_report') return null;
+          if (command === 'deep_keep_going') return null;
+          if (command === 'deep_find') {
+            return {
+              items: [
+                item('upkeep/restore-point', 'restore-point', 'settings', 'Make a restore point first'),
+                item('fix/checkup.advertising-id', 'fixes', 'settings', 'Apps can recognise you for ads'),
+              ],
+              incomplete: false,
+              saved_at: null,
+              restore_point: null,
+              restart_pending: false,
+              updates_held: null,
+              updates_left: [],
+              not_checked: 0,
+            };
+          }
+          if (command === 'deep_apply') {
+            applied.push(args.choices);
+            const wanted = args.choices.some((choice) => choice.key === 'upkeep/restore-point' && choice.ticked);
+            return wanted
+              ? { outcome: 'no-restore-point', reason: 'System Protection is off for the Windows drive.' }
+              : { outcome: 'finished', report };
+          }
+          if (command.startsWith('plugin:')) return false;
+          throw `This stand-in doesn't know ${command}.`;
+        },
+      },
+    });
+  });
+  await deepScan(page);
+}
+
+test('without a restore point nothing more happens until the person chooses', async ({ page }) => {
+  await withoutSystemProtection(page);
+  const applied = () =>
+    page.evaluate(() => (window as unknown as { applied: { key: string; ticked: boolean }[][] }).applied);
+  const main = page.getByRole('main');
+  const question = page.getByRole('region', { name: 'There is no restore point' });
+  const restorePoint = page.getByRole('checkbox', { name: 'Make a restore point first' });
+
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await expect(question).toContainText('Hüter stopped before changing anything.');
+  await expect(question.getByRole('alert')).toHaveText('System Protection is off for the Windows drive.');
+  await expect(question).toBeFocused();
+  expect(await applied()).toHaveLength(1);
+
+  // Stopping asks for nothing, and the ticks are as they were.
+  await question.getByRole('button', { name: 'Stop, change nothing' }).click();
+  await expect(restorePoint).toBeChecked();
+  expect(await applied()).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Apply selected' }).click();
+  await question.getByRole('button', { name: 'Continue without a restore point' }).click();
+  await expect(main).toContainText('Deep Clean finished');
+  const [, , goingOn] = await applied();
+  expect(goingOn).toEqual([
+    { key: 'upkeep/restore-point', ticked: false, differing: [] },
+    { key: 'fix/checkup.advertising-id', ticked: true, differing: [] },
+  ]);
+  await expect(page.getByRole('list', { name: 'Didn\'t work' })).toContainText('you chose to go on without one');
+
+  // The score stayed, and the report says why and what did change.
+  await expect(main).toContainText('Health score: 49 before, 49 after.');
+  await expect(main).toContainText('Things that need fixing: 4 before, 1 after.');
+  await expect(main).toContainText(
+    "The score can't go above 49 while something is urgent. Still urgent: Virus definitions were never updated.",
+  );
+});

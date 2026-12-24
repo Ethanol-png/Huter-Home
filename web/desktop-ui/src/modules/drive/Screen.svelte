@@ -3,6 +3,7 @@
   import { Button, Icon, Pill } from '@huter/design-system';
 
   import { loadMenus, type Menus } from '../../lib/encryption/menus';
+  import { reveal } from '../../lib/reveal';
   import Backups from './backup/Backups.svelte';
   import Browser from './Browser.svelte';
   import Card from './Card.svelte';
@@ -29,7 +30,7 @@
   type Step =
     | { at: 'pick' }
     | { at: 'create' | 'unlock'; place: Place }
-    | { at: 'card'; card: CardWords }
+    | { at: 'card'; card: CardWords; folder: string }
     | { at: 'open' };
 
   let api = $state.raw<DriveApi>();
@@ -38,6 +39,8 @@
   let drive = $state.raw<OpenDrive>();
   let step = $state.raw<Step>({ at: 'pick' });
   let error = $state('');
+  /** What went wrong with a button in the list of sticks: the stick's path, or the folder button. */
+  let failed = $state.raw<{ at: string; text: string }>();
   let lockedItself = $state(false);
   /** Whether a backup is open or being set up, which takes the whole screen. */
   let inBackup = $state(false);
@@ -95,12 +98,12 @@
   });
 
   async function putTravelApp(path: string) {
-    error = '';
+    failed = undefined;
     try {
       await api?.putTravelApp(path);
       travelApps[path] = 'same';
     } catch (thrown) {
-      error = problem(thrown).text;
+      failed = { at: path, text: problem(thrown).text };
     }
   }
 
@@ -118,17 +121,18 @@
 
   function go(place: Place) {
     error = '';
+    failed = undefined;
     lockedItself = false;
     step = { at: place.vault ? 'unlock' : 'create', place };
   }
 
   async function pickFolder() {
-    error = '';
+    failed = undefined;
     try {
       const picked = await api?.pickFolder();
       if (picked) go(folderPlace(picked));
     } catch (thrown) {
-      error = problem(thrown).text;
+      failed = { at: 'folder', text: problem(thrown).text };
     }
   }
 
@@ -173,6 +177,7 @@
             setupKey: made.setup_key,
             made: made.drive.info.created,
           },
+          folder: settings.folder,
         };
       }}
     />
@@ -190,7 +195,7 @@
       }}
     />
   {:else if step.at === 'card'}
-    <RecoveryCard {api} card={step.card} ondone={() => (step = { at: 'open' })} />
+    <RecoveryCard {api} card={step.card} folder={step.folder} ondone={() => (step = { at: 'open' })} />
   {:else if step.at === 'open' && drive}
     <Browser
       {api}
@@ -202,6 +207,7 @@
         step = {
           at: 'card',
           card: { kind: 'drive', name: drive.info.name, recoveryCode, setupKey: null, made: Math.floor(Date.now() / 1000) },
+          folder: drive.folder,
         };
       }}
     />
@@ -254,6 +260,9 @@
                     your own PC, open it here.
                   </span>
                 {/if}
+                {#if failed?.at === stick.path}
+                  <div class="wide" {@attach reveal}><Note status="attention">{failed.text}</Note></div>
+                {/if}
                 {#if stick.vault && stick.loose.length}
                   <div class="wide">
                     <Note status="attention">
@@ -271,6 +280,7 @@
           Making an encrypted drive adds a folder to the stick, and a small app that opens it. It never erases or formats
           anything.
         </p>
+        {#if failed?.at === 'folder'}<div {@attach reveal}><Note status="attention">{failed.text}</Note></div>{/if}
         <div><Button onclick={pickFolder}>Use a folder on this PC instead</Button></div>
       </Card>
     {/if}

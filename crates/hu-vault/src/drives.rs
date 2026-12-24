@@ -84,6 +84,30 @@ pub fn lands_on_the_drive(vault: &Path, stick: Option<&Path>, into: &Path) -> bo
             .is_some_and(|s| within(&s))
 }
 
+/// Whether something saved in the folder `into` would travel with a drive or
+/// backup that is made, or already is, at `chosen`: right beside it, inside it,
+/// or anywhere on the same stick. What opens a drive must not. `into` must
+/// exist; the drive itself may not yet.
+pub fn travels_with(chosen: &Path, into: &Path) -> bool {
+    travels_on(chosen, removable_drive_of(chosen).as_deref(), into)
+}
+
+fn travels_on(chosen: &Path, stick: Option<&Path>, into: &Path) -> bool {
+    let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let own = [VAULT_FOLDER, "Huter Backup"];
+    let mut chosen = real(chosen);
+    // A drive that is open is known by its own folder. What holds it is meant.
+    if chosen.file_name().is_some_and(|name| own.iter().any(|own| name == *own)) {
+        chosen.pop();
+    }
+    let into = real(into);
+    into == chosen
+        || own.iter().any(|own| into.starts_with(chosen.join(own)))
+        || stick.is_some_and(|stick| into.starts_with(real(stick)))
+        // A stick the system doesn't call removable, known by the app on it.
+        || (chosen.join(travel::APP_NAME).is_file() && into.starts_with(&chosen))
+}
+
 /// The USB stick a vault is on: the folder above it, if that is the top of a
 /// removable drive and the vault has the folder a stick gets.
 pub fn stick_of(vault: &Path) -> Option<PathBuf> {
@@ -124,6 +148,30 @@ mod tests {
         fs::write(stick.join(travel::APP_NAME), b"app").unwrap();
         assert!(lands_on_the_drive(&vault, None, &stick.join("Photos")));
         assert!(!lands_on_the_drive(&vault, None, &pc));
+    }
+
+    #[test]
+    fn what_opens_a_drive_must_not_travel_with_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let chosen = dir.path().join("chosen");
+        let vault = chosen.join(VAULT_FOLDER);
+        let keys = chosen.join("Keys");
+        let pc = dir.path().join("pc");
+        for folder in [&vault.join("files"), &keys, &pc] {
+            fs::create_dir_all(folder).unwrap();
+        }
+        // Before the drive is made, and by the drive's own folder afterwards.
+        for named in [&chosen, &vault] {
+            assert!(travels_on(named, None, &chosen), "beside it");
+            assert!(travels_on(named, None, &vault.join("files")), "inside it");
+            assert!(!travels_on(named, None, &keys), "a folder of its own on the PC");
+            assert!(!travels_on(named, None, &pc));
+        }
+        // On a stick, anywhere on it goes where the drive goes.
+        assert!(travels_on(&chosen, Some(&chosen), &keys));
+        assert!(!travels_on(&chosen, Some(&chosen), &pc));
+        fs::write(chosen.join(travel::APP_NAME), b"app").unwrap();
+        assert!(travels_on(&chosen, None, &keys));
     }
 
     #[test]

@@ -136,6 +136,24 @@ fn own() -> Result<&'static Engine, Problem> {
         .map_err(Clone::clone)
 }
 
+/// Puts several changes back, with one question for all that the service made.
+/// Says how many are back.
+pub fn undo_all(changes: Vec<String>) -> usize {
+    let own = own().ok();
+    let (mine, theirs): (Vec<_>, Vec<_>) =
+        changes.into_iter().partition(|id| own.is_some_and(|own| own.entry(id).is_ok()));
+    let mut back = match own {
+        Some(own) => mine.iter().filter(|id| own.undo(id, false).is_ok()).count(),
+        None => 0,
+    };
+    if !theirs.is_empty()
+        && let Ok(answers) = Client.undo_many(theirs, false)
+    {
+        back += answers.iter().filter(|answer| answer.is_ok()).count();
+    }
+    back
+}
+
 /// The engine whose undo history is in `folder`. A PC that has just got Hüter
 /// doesn't have the folder yet.
 fn open(folder: &Path, actions: Actions) -> Result<Engine, Problem> {

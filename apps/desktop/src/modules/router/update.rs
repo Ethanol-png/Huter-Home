@@ -17,6 +17,7 @@ use zeroize::Zeroizing;
 
 use super::{Router, Routers, lock, overview};
 use crate::answer::{Answer, Problem, work};
+use crate::modules::drive::dialog;
 
 macro_rules! firmware_problems {
     ($($error:ty),*) => {$(
@@ -33,9 +34,14 @@ firmware_problems!(ReleaseError, ImageError);
 impl From<SourceError> for Problem {
     fn from(error: SourceError) -> Self {
         match error {
-            SourceError::Download(_) => {
-                Self::new("offline", "OpenWrt's download server can't be reached right now.")
-            }
+            SourceError::Download(_) => Self::new(
+                "offline",
+                "Hüter couldn't reach OpenWrt's download server. Check the internet connection and try again.",
+            ),
+            SourceError::Interrupted(_) => Self::new(
+                "offline",
+                "The download from OpenWrt's server broke off. Check the internet connection and try again.",
+            ),
             other => Self::from_error("firmware", &other),
         }
     }
@@ -259,10 +265,13 @@ pub async fn router_first_find<R: Runtime>(
 
 /// Saves the checked first image where the person says.
 #[tauri::command]
-pub async fn router_first_save<R: Runtime>(app: AppHandle<R>) -> Answer<bool> {
+pub async fn router_first_save<R: Runtime>(
+    app: AppHandle<R>,
+    window: tauri::Window<R>,
+) -> Answer<bool> {
     let file = lock(&app.state::<Routers>().first).as_ref().map(|i| i.file.name.clone());
     let Some(name) = file else { return Ok(false) };
-    let picked = rfd::AsyncFileDialog::new()
+    let picked = dialog(&window)
         .set_title("Save the checked file for your router")
         .set_file_name(name)
         .save_file()
@@ -285,7 +294,16 @@ pub async fn router_first_save<R: Runtime>(app: AppHandle<R>) -> Answer<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::newer;
+    use super::{Problem, SourceError, newer};
+
+    #[test]
+    fn a_broken_off_download_is_said_in_plain_words() {
+        let error = SourceError::Interrupted(std::io::Error::other("error decoding response body"));
+        let problem = Problem::from(error);
+        assert_eq!(problem.code, "offline");
+        assert!(problem.text.contains("broke off"), "{}", problem.text);
+        assert!(!problem.text.contains("decoding"), "{}", problem.text);
+    }
 
     #[test]
     fn compares_versions_as_numbers() {
