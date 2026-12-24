@@ -6,6 +6,7 @@
   import type { UpdateReady } from '../../lib/bindings/router/UpdateReady';
   import type { UpdateStep } from '../../lib/bindings/router/UpdateStep';
   import type { Versions } from '../../lib/bindings/router/Versions';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
   import Note from '../drive/Note.svelte';
@@ -40,6 +41,14 @@
   let done = $state('');
   let error = $state('');
   let working = $state(false);
+  /** What went wrong with going back (to which copy) or forgetting, shown there. */
+  let failed = $state.raw<{ at: number | 'forget'; text: string }>();
+
+  async function change(at: number | 'forget', work: () => Promise<Here | Awaited<ReturnType<RouterApi['forget']>>>) {
+    failed = undefined;
+    const text = await act(work as () => ReturnType<RouterApi['forget']>);
+    if (text) failed = { at, text };
+  }
 
   async function run(work: () => Promise<void>) {
     working = true;
@@ -72,7 +81,7 @@
 
   const install = () =>
     run(async () => {
-      await act(async () => {
+      const text = await act(async () => {
         const result = await api.firmwareInstall(label, (next) => (step = next));
         done = result.agent_is_back
           ? `The router runs the new version. A copy of the old settings is at ${result.backup}.`
@@ -82,6 +91,7 @@
         label = '';
         return result.router;
       });
+      error = text ?? '';
     });
 </script>
 
@@ -90,7 +100,7 @@
   {#if here.vpn.devices.length}
     <p>An update removes the VPN software. Afterwards, install it again under Away from home.</p>
   {/if}
-  {#if error}<Note status="attention">{error}</Note>{/if}
+  {#if error}<div {@attach reveal}><Note status="attention">{error}</Note></div>{/if}
   {#if done}<Note status="good">{done}</Note>{/if}
   {#if step}
     <p role="status">{STEPS[step]}</p>
@@ -140,8 +150,11 @@
           warning="The router returns to how it was before this change, and to everything after it."
           confirm="Go back"
           disabled={busy}
-          onconfirm={() => act(() => api.goBack(backup.id))}
+          onconfirm={() => change(backup.id, () => api.goBack(backup.id))}
         />
+        {#if failed?.at === backup.id}
+          <div class="wrong" {@attach reveal}><Note status="attention">{failed.text}</Note></div>
+        {/if}
       </li>
     {:else}
       <li>Nothing has been changed yet.</li>
@@ -161,9 +174,10 @@
       warning="To manage it again you need its main password."
       confirm="Forget it"
       disabled={busy}
-      onconfirm={() => act(() => api.forget())}
+      onconfirm={() => change('forget', () => api.forget())}
     />
   </div>
+  {#if failed?.at === 'forget'}<div {@attach reveal}><Note status="attention">{failed.text}</Note></div>{/if}
 </Card>
 
 <style>
@@ -192,6 +206,10 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--hu-space-3);
+  }
+
+  .wrong {
+    flex-basis: 100%;
   }
 
   .quiet {

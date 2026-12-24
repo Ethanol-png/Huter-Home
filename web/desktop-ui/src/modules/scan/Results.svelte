@@ -89,7 +89,10 @@
     {/each}
   </ul>
 
+  <!-- It stays in sight, so it is also where the last click is answered. -->
   <div class="bar" role="group" aria-label="Your choice">
+    {#if scan.error}<p class="said" role="alert">{scan.error}</p>{/if}
+    {#if scan.message}<p class="said" role="status">{scan.message}</p>{/if}
     <p>
       <strong>{scan.ticks.size === 0 ? 'Nothing ticked' : `${files(scan.ticks.size)}, ${size(scan.bytes)}`}</strong>
       <span>Quarantine keeps files encrypted, so they can't run. You can bring them back.</span>
@@ -204,6 +207,11 @@
 
   .bar p {
     flex: 1 1 220px;
+  }
+
+  .bar .said {
+    flex-basis: 100%;
+    color: var(--hu-text);
   }
 
   .bar strong {

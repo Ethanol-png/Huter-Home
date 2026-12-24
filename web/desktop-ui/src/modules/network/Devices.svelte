@@ -4,6 +4,7 @@
 
   import type { Notes } from '../../lib/bindings/network/Notes';
   import type { Device } from '../../lib/bindings/network/Device';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
   import Note from '../drive/Note.svelte';
@@ -26,14 +27,17 @@
   let name = $state('');
   let notes = $state.raw<Notes>();
   let checking = $state(false);
+  /** What went wrong with a button further down, shown beside it. */
+  let flawsError = $state('');
+  let changeError = $state('');
 
   async function checkFlaws() {
     checking = true;
-    error = '';
+    flawsError = '';
     try {
       notes = await api.flaws();
     } catch (thrown) {
-      error = sentence(thrown);
+      flawsError = sentence(thrown);
     }
     checking = false;
   }
@@ -64,18 +68,19 @@
 
   async function pick(mac: string) {
     picked = mac;
+    changeError = '';
     name = home?.devices.find((d) => d.mac === mac)?.own_name ?? '';
     await tick();
     document.getElementById('network-device')?.scrollIntoView({ block: 'nearest' });
   }
 
   async function change(device: Device, what: DeviceChange) {
-    error = '';
+    changeError = '';
     try {
       await api.changeDevice(device.mac, what);
       await load(false);
     } catch (thrown) {
-      error = sentence(thrown);
+      changeError = sentence(thrown);
     }
   }
 </script>
@@ -107,9 +112,10 @@
     compares it here, so nothing about your devices is sent.
   </p>
   <div><Button disabled={checking} onclick={checkFlaws}>{checking ? 'Checking…' : 'Check for known flaws'}</Button></div>
+  {#if flawsError}<div {@attach reveal}><Note status="attention">{flawsError}</Note></div>{/if}
   {#if notes}
     {#if notes.devices.length}
-      <p role="status">
+      <p role="status" {@attach reveal}>
         Flaws are listed for {notes.devices.length === 1 ? 'one of your devices' : `${notes.devices.length} of your devices`}. This doesn't mean
         a device is open to them: Hüter can't see which software it runs. Open the maker's app or the device's settings page and install the
         newest update. A device that gets no updates any more is worth replacing.
@@ -128,7 +134,7 @@
         {/each}
       </ul>
     {:else}
-      <p role="status">
+      <p role="status" {@attach reveal}>
         Nothing on the list matches the makers and models Hüter could recognise. That doesn't prove your devices are safe, so keep them up to
         date.
       </p>
@@ -173,6 +179,7 @@
           {#if device.new}<Button kind="primary" onclick={() => change(device, { kind: 'accept' })}>I know this device</Button>{/if}
           {#if !device.this_pc}<Button kind="quiet" onclick={() => change(device, { kind: 'forget' })}>Take it off the list</Button>{/if}
         </div>
+        {#if changeError}<div {@attach reveal}><Note status="attention">{changeError}</Note></div>{/if}
       </form>
     </Card>
   </div>

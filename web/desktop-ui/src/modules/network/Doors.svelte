@@ -4,6 +4,7 @@
 
   import type { DeviceDoor } from '../../lib/bindings/network/DeviceDoor';
   import type { View } from '../../lib/bindings/network/View';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Note from '../drive/Note.svelte';
   import type { Devices, Doors, NetworkApi } from './api';
@@ -16,6 +17,8 @@
   let view = $state.raw<View>();
   let busy = $state<'devices' | 'internet'>();
   let error = $state('');
+  /** What went wrong with a button further down, shown beside it. */
+  let failed = $state.raw<{ at: 'devices' | 'internet'; text: string }>();
 
   onMount(async () => {
     try {
@@ -27,12 +30,12 @@
 
   async function run(what: 'devices' | 'internet') {
     busy = what;
-    error = '';
+    failed = undefined;
     try {
       if (what === 'internet') view = await api.internet();
       else others = { found: await api.deviceDoors(), home: await api.devices(false) };
     } catch (thrown) {
-      error = sentence(thrown);
+      failed = { at: what, text: sentence(thrown) };
     }
     busy = undefined;
   }
@@ -78,8 +81,9 @@
 <Card title="On other devices at home">
   <p>Hüter knocks on 18 well-known doors of each device to see which ones open. It doesn't sign in or try passwords.</p>
   <div><Button disabled={busy !== undefined} onclick={() => run('devices')}>{busy === 'devices' ? 'Checking…' : 'Check the devices'}</Button></div>
+  {#if failed?.at === 'devices'}<div {@attach reveal}><Note status="attention">{failed.text}</Note></div>{/if}
   {#if others}
-    <ul class="list" aria-label="Open doors on other devices">
+    <ul class="list" aria-label="Open doors on other devices" {@attach reveal}>
       {#each others.found as door (`${door.mac} ${door.port}`)}
         <li>
           <StatusIcon status={door.risky ? 'attention' : 'info'} />
@@ -107,8 +111,9 @@
   <div>
     <Button disabled={busy !== undefined} onclick={() => run('internet')}>{busy === 'internet' ? 'Asking…' : 'Yes, ask both'}</Button>
   </div>
+  {#if failed?.at === 'internet'}<div {@attach reveal}><Note status="attention">{failed.text}</Note></div>{/if}
   {#if view}
-    <div class="view" role="status">
+    <div class="view" role="status" {@attach reveal}>
       <p><strong>{view.address}</strong>{view.country ? `, registered in ${country(view.country)}` : ''}</p>
       {#if view.ports.length}
         <p>

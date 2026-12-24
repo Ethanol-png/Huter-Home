@@ -4,6 +4,7 @@
   import { Button, Icon, Pill } from '@huter/design-system';
 
   import type { Menus } from '../../lib/encryption/menus';
+  import { reveal } from '../../lib/reveal';
   import Card from './Card.svelte';
   import Crumbs from './Crumbs.svelte';
   import LookAfter from './LookAfter.svelte';
@@ -32,11 +33,21 @@
   let loose = $state.raw<string[]>([]);
   /** Whether moving it in was asked for and waits for a second click. */
   let moving = $state(false);
-  /** The row that `doing` and `said` belong to, if not the whole drive. */
-  let at = $state<string>();
+  /** A row of the list, and where it was, as removing it takes it away. */
+  type Row = { path: string; folder: string; index: number };
+  /** What `doing` and `said` belong to: a row, the card about looking after the drive, or else the top. */
+  let at = $state.raw<Row | 'care'>();
 
   const rows = $derived(inFolder(drive.entries, folder));
-  const here = $derived(rows.some((row) => row.path === at) ? at : undefined);
+  const here = $derived.by(() => {
+    if (at === undefined || at === 'care') return undefined;
+    const { path } = at;
+    return rows.some((row) => row.path === path) ? path : undefined;
+  });
+  /** Where to say it if the row left the folder that is showing. */
+  const gone = $derived(
+    at !== undefined && at !== 'care' && here === undefined && at.folder === folder ? Math.min(at.index, rows.length) : -1,
+  );
   const cipher = $derived(menus.ciphers.find((c) => c.id === drive.info.cipher)?.label);
   const type = $derived(menus.types.find((t) => t.id === drive.info.method)?.label);
 
@@ -51,7 +62,7 @@
   onMount(() => void lookBeside());
 
   /** Runs one thing at a time, then shows what the drive holds now. */
-  async function run(what: string, job: () => Promise<Said | undefined>, about?: string) {
+  async function run(what: string, job: () => Promise<Said | undefined>, about?: Row | 'care') {
     if (doing) return;
     at = about;
     doing = what;
@@ -70,6 +81,8 @@
   }
 
   const files = (n: number) => (n === 1 ? '1 file' : `${n} files`);
+
+  const rowOf = (path: string): Row => ({ path, folder, index: rows.findIndex((row) => row.path === path) });
 
   const add = (wholeFolder: boolean) =>
     run('Encrypting…', async () => {
@@ -106,52 +119,74 @@
         if (count === null) return undefined;
         return { status: 'good', text: `${files(count)} copied out. The copy on this PC isn't encrypted.` };
       },
-      path,
+      rowOf(path),
     );
 
   const remove = (path: string) =>
-    run('Removing…', async () => {
-      removing = undefined;
-      await api.remove(path);
-      return { status: 'good', text: `${path} is removed from the drive.` };
-    });
+    run(
+      'Removing…',
+      async () => {
+        removing = undefined;
+        await api.remove(path);
+        return { status: 'good', text: `${path} is removed from the drive.` };
+      },
+      rowOf(path),
+    );
 
   const check = () =>
-    run('Reading every file…', async () => {
-      const { intact, damaged, missing } = await api.check();
-      const bad = [...damaged.map((p) => `Damaged: ${p}`), ...missing.map((p) => `Missing: ${p}`)];
-      return bad.length
-        ? { status: 'attention', text: `${files(bad.length)} can't be read. ${files(intact)} intact.`, more: bad }
-        : { status: 'good', text: `${files(intact)} read. Nothing is damaged.` };
-    });
+    run(
+      'Reading every file…',
+      async () => {
+        const { intact, damaged, missing } = await api.check();
+        const bad = [...damaged.map((p) => `Damaged: ${p}`), ...missing.map((p) => `Missing: ${p}`)];
+        return bad.length
+          ? { status: 'attention', text: `${files(bad.length)} can't be read. ${files(intact)} intact.`, more: bad }
+          : { status: 'good', text: `${files(intact)} read. Nothing is damaged.` };
+      },
+      'care',
+    );
 
   async function changePassword(password: string) {
-    await run('Changing the password…', async () => {
-      await api.changePassword(password);
-      return {
-        status: 'good',
-        text: 'The new password works from now on. A copy of the drive made earlier still opens with the old one.',
-      };
-    });
+    await run(
+      'Changing the password…',
+      async () => {
+        await api.changePassword(password);
+        return {
+          status: 'good',
+          text: 'The new password works from now on. A copy of the drive made earlier still opens with the old one.',
+        };
+      },
+      'care',
+    );
     return said?.status === 'good';
   }
 
   const newCode = () =>
-    run('Making a new recovery code…', async () => {
-      onnewcode(await api.newRecoveryCode());
-      return undefined;
-    });
+    run(
+      'Making a new recovery code…',
+      async () => {
+        onnewcode(await api.newRecoveryCode());
+        return undefined;
+      },
+      'care',
+    );
 </script>
 
-{#snippet outcome()}
-  {#if doing}<Note status="info">{doing}</Note>{/if}
-  {#if said}
-    <Note status={said.status}>
-      {said.text}
-      {#each said.more ?? [] as line (line)}<br />{line}{/each}
-    </Note>
+{#snippet became()}
+  {#if doing || said}
+    <div class="said" {@attach reveal}>
+      {#if doing}<Note status="info">{doing}</Note>{/if}
+      {#if said}
+        <Note status={said.status}>
+          {said.text}
+          {#each said.more ?? [] as line (line)}<br />{line}{/each}
+        </Note>
+      {/if}
+    </div>
   {/if}
 {/snippet}
+
+{#snippet removed()}<li><div class="outcome">{@render became()}</div></li>{/snippet}
 
 <!-- Files may have been copied onto the stick while another window was in front. -->
 <svelte:window onfocus={lookBeside} />
@@ -201,13 +236,14 @@
     <p class="hint">Special software can sometimes bring deleted files back, most of all from a USB stick or SSD.</p>
   {/if}
 
-  {#if here === undefined}{@render outcome()}{/if}
+  {#if at !== 'care' && here === undefined && gone < 0}{@render became()}{/if}
 
   <Crumbs {folder} top="All files" onpick={(to) => (folder = to)} />
 
-  {#if rows.length}
+  {#if rows.length || gone >= 0}
     <ul>
-      {#each rows as row (row.path)}
+      {#each rows as row, index (row.path)}
+        {#if gone === index}{@render removed()}{/if}
         <li>
           <span class="name">
             <Icon name={row.folder ? 'folder' : 'file'} size={18} />
@@ -236,11 +272,13 @@
               {/if}
             {/if}
           </span>
-          {#if here === row.path}<div class="outcome">{@render outcome()}</div>{/if}
+          {#if here === row.path}<div class="outcome">{@render became()}</div>{/if}
         </li>
       {/each}
+      {#if gone === rows.length}{@render removed()}{/if}
     </ul>
-  {:else}
+  {/if}
+  {#if !rows.length}
     <p class="hint">Nothing here yet. Files you add are encrypted before they reach the drive.</p>
   {/if}
 </Card>
@@ -255,6 +293,7 @@
   onnewcode={newCode}
 >
   {#snippet buttons()}<Button disabled={doing !== ''} onclick={check}>Check every file</Button>{/snippet}
+  {#snippet outcome()}{#if at === 'care'}{@render became()}{/if}{/snippet}
   Someone who finds the drive can't read your files or their names, but can see how many there are, roughly how large they
   are and when they changed. A new recovery code replaces the old one.
 </LookAfter>

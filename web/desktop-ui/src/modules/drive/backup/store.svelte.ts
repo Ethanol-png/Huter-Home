@@ -11,6 +11,13 @@ interface Doing {
 }
 
 /**
+ * What `doing` and `said` belong to, so that they show beside it: the list of
+ * files (a row's path, or its own buttons), a version, or the card about looking
+ * after the backup.
+ */
+export type At = { file: string } | { version: number; index: number } | 'care';
+
+/**
  * The open backup and what is being done with it. It lives outside the screen,
  * because a backup carries on while the person looks at something else.
  */
@@ -19,7 +26,7 @@ class Store {
   doing = $state<Doing>();
   said = $state.raw<Said>();
   /** Where on the screen `doing` and `said` belong, if not at the top. */
-  at = $state<string>();
+  at = $state.raw<At>();
 
   /** Runs one thing at a time, then reads what the backup holds now. */
   async run(
@@ -27,7 +34,7 @@ class Store {
     what: string,
     job: (report: (progress: Progress) => void) => Promise<Said | undefined>,
     stoppable = false,
-    at?: string,
+    at?: At,
   ) {
     if (this.doing) return;
     this.at = at;

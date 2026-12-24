@@ -4,6 +4,7 @@
 
   import type { FirstImage } from '../../lib/bindings/router/FirstImage';
   import type { Seen } from '../../lib/bindings/router/Seen';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
   import Note from '../drive/Note.svelte';
@@ -28,16 +29,20 @@
   let image = $state.raw<FirstImage | null>(null);
   let downloaded = $state(0);
   let saved = $state(false);
-  let error = $state('');
   let looking = $state(false);
+  /** What went wrong, for each part of the screen. */
+  let lookError = $state('');
+  let setUpError = $state('');
+  let imageError = $state('');
 
-  async function run(work: () => Promise<void>) {
+  /** Runs something and says what went wrong where `say` puts it. */
+  async function run(work: () => Promise<void>, say: (text: string) => void) {
     looking = true;
-    error = '';
+    say('');
     try {
       await work();
     } catch (thrown) {
-      error = problem(thrown).text;
+      say(problem(thrown).text);
     } finally {
       looking = false;
     }
@@ -46,16 +51,20 @@
   const look = (event: SubmitEvent) => {
     event.preventDefault();
     seen = null;
-    first = second = '';
-    void run(async () => void (seen = await api.look(address.trim())));
+    first = second = setUpError = '';
+    void run(
+      async () => void (seen = await api.look(address.trim())),
+      (text) => (lookError = text),
+    );
   };
 
-  const setUp = (event: SubmitEvent) => {
+  const setUp = async (event: SubmitEvent) => {
     event.preventDefault();
     if (seen?.is !== 'fresh' && seen?.is !== 'locked') return;
     const { fingerprint } = seen;
     const fresh = seen.is === 'fresh';
-    void act(() => api.setUp(address.trim(), fingerprint, fresh ? '' : first, fresh ? first : ''));
+    setUpError = '';
+    setUpError = (await act(() => api.setUp(address.trim(), fingerprint, fresh ? '' : first, fresh ? first : ''))) ?? '';
   };
 
   const find = (event: SubmitEvent) => {
@@ -63,8 +72,17 @@
     image = null;
     saved = false;
     downloaded = 0;
-    void run(async () => void (image = await api.firstFind(label.trim(), (bytes) => (downloaded = bytes))));
+    void run(
+      async () => void (image = await api.firstFind(label.trim(), (bytes) => (downloaded = bytes))),
+      (text) => (imageError = text),
+    );
   };
+
+  const save = () =>
+    run(
+      async () => void (saved = await api.firstSave()),
+      (text) => (imageError = text),
+    );
 
   const mismatch = $derived(second !== '' && first !== second);
 </script>
@@ -75,7 +93,7 @@
     <Field label="Router address" bind:value={address} hint="Often 192.168.1.1. It is printed on the router." />
     <div><Button type="submit" kind="primary" disabled={looking || !address.trim()}>Look</Button></div>
   </form>
-  {#if error}<Note status="attention">{error}</Note>{/if}
+  {#if lookError}<Note status="attention">{lookError}</Note>{/if}
 
   {#if seen?.is === 'fresh'}
     <Note status="good">A new {seen.model} with OpenWrt {seen.version}. It has no password yet.</Note>
@@ -90,6 +108,7 @@
           {...mismatch ? { error: "These two don't match yet." } : {}}
         />
         <div><Button type="submit" kind="primary" disabled={busy || first.length < 12 || first !== second}>Set up this router</Button></div>
+        {#if setUpError}<div {@attach reveal}><Note status="attention">{setUpError}</Note></div>{/if}
       </form>
     {:else}
       <Note status="info">This build of Hüter Home can't set up a new router.</Note>
@@ -100,6 +119,7 @@
       <form onsubmit={setUp}>
         <Field label="The router's password" secret autocomplete="current-password" bind:value={first} />
         <div><Button type="submit" kind="primary" disabled={busy || !first}>Connect</Button></div>
+        {#if setUpError}<div {@attach reveal}><Note status="attention">{setUpError}</Note></div>{/if}
       </form>
     {:else}
       <Note status="info">This build of Hüter Home can't set up a router.</Note>
@@ -122,15 +142,14 @@
     <div><Button type="submit" disabled={looking || !label.trim()}>Find OpenWrt for it</Button></div>
   </form>
   {#if looking && downloaded}<p role="status">Downloading: {Math.round(downloaded / 1_000_000)} MB</p>{/if}
+  {#if imageError}<div {@attach reveal}><Note status="attention">{imageError}</Note></div>{/if}
   {#if image}
     <Note status="good">OpenWrt {image.version} for {image.model} is checked: {image.file}</Note>
-    <div>
-      <Button kind="primary" disabled={looking} onclick={() => run(async () => void (saved = await api.firstSave()))}>
-        Save the file
-      </Button>
+    <div {@attach reveal}>
+      <Button kind="primary" disabled={looking} onclick={save}>Save the file</Button>
     </div>
     {#if saved}
-      <ol>
+      <ol {@attach reveal}>
         <li>Log in to your router's own page and find "Firmware update".</li>
         <li>Choose the file you saved and start the update. Don't unplug the router.</li>
         <li>After a few minutes the router is at 192.168.1.1. Connect this PC with a cable.</li>

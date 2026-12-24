@@ -2,6 +2,7 @@
   import { Button, FindingCard } from '@huter/design-system';
 
   import type { Here } from '../../lib/bindings/router/Here';
+  import { reveal } from '../../lib/reveal';
   import Note from '../drive/Note.svelte';
   import type { RouterApi } from './api';
   import type { Act } from './types';
@@ -14,6 +15,15 @@
   }
 
   let { api, here, busy, act }: Props = $props();
+
+  /** What went wrong with one repair, shown with it. */
+  let failed = $state.raw<{ id: string; text: string }>();
+
+  async function fix(id: string) {
+    failed = undefined;
+    const text = await act(() => api.fix(id));
+    if (text) failed = { id, text };
+  }
 </script>
 
 {#if here.findings.length === 0}
@@ -31,10 +41,13 @@
           actions={finding.words.button ? button : undefined}
         />
         {#snippet button()}
-          <Button kind="primary" disabled={busy} onclick={() => act(() => api.fix(finding.id))}>
+          <Button kind="primary" disabled={busy} onclick={() => fix(finding.id)}>
             {finding.words.button}
           </Button>
         {/snippet}
+        {#if failed?.id === finding.id}
+          <div class="wrong" {@attach reveal}><Note status="attention">{failed.text}</Note></div>
+        {/if}
       </li>
     {/each}
   </ul>
@@ -45,6 +58,10 @@
   ul {
     display: grid;
     gap: var(--hu-space-4);
+  }
+
+  .wrong {
+    margin-top: var(--hu-space-2);
   }
 
   p {

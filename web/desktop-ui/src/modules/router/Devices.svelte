@@ -4,6 +4,7 @@
 
   import type { DeviceChange } from '../../lib/bindings/router/DeviceChange';
   import type { HomeDevice } from '../../lib/bindings/router/HomeDevice';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Field from '../drive/Field.svelte';
   import Note from '../drive/Note.svelte';
@@ -18,6 +19,8 @@
 
   let devices = $state.raw<HomeDevice[] | null>(null);
   let error = $state('');
+  /** What went wrong with a change to one device, shown with it. */
+  let failed = $state.raw<{ mac: string; text: string }>();
   let busy = $state(false);
   /** The device whose details are open. */
   let open = $state('');
@@ -29,19 +32,25 @@
   const nameOf = (device: HomeDevice) => device.name ?? device.host ?? device.mac;
   const ZONES: Record<string, string> = { home: 'Home', guest: 'Guest', smart: 'Smart devices' };
 
-  async function act(work: () => Promise<HomeDevice[]>) {
-    busy = true;
-    error = '';
+  async function load() {
     try {
-      devices = await work();
+      devices = await api.devices();
     } catch (thrown) {
       error = problem(thrown).text;
+    }
+  }
+
+  async function change(wanted: DeviceChange) {
+    busy = true;
+    failed = undefined;
+    try {
+      devices = await api.deviceChange(wanted);
+    } catch (thrown) {
+      failed = { mac: wanted.mac, text: problem(thrown).text };
     } finally {
       busy = false;
     }
   }
-
-  const change = (wanted: DeviceChange) => act(() => api.deviceChange(wanted));
 
   function show(device: HomeDevice) {
     if (open === device.mac) {
@@ -55,7 +64,7 @@
     days = device.bedtime?.days ?? DAYS.map((d) => d.id);
   }
 
-  onMount(() => act(() => api.devices()));
+  onMount(load);
 </script>
 
 {#if error}<Note status="attention">{error}</Note>{/if}
@@ -90,7 +99,7 @@
             </Button>
           </div>
           {#if open === device.mac}
-            <div class="details">
+            <div class="details" {@attach reveal}>
               <p>Hardware address {device.mac}{device.private_address ? '. This device uses a private address that can change.' : '.'}</p>
               <div class="row">
                 <Field label="Name" bind:value={name} />
@@ -122,6 +131,9 @@
               </fieldset>
             </div>
           {/if}
+          {#if failed?.mac === device.mac}
+            <div class="wrong" {@attach reveal}><Note status="attention">{failed.text}</Note></div>
+          {/if}
         </li>
       {:else}
         <li>The router hasn't seen any devices yet.</li>
@@ -151,6 +163,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--hu-space-3);
+  }
+
+  .wrong {
+    margin-top: var(--hu-space-3);
   }
 
   .about {

@@ -4,6 +4,7 @@
   import type { Snippet } from 'svelte';
 
   import { needsKeyFile } from '../../lib/encryption/menus';
+  import { reveal } from '../../lib/reveal';
   import Card from './Card.svelte';
   import NewPassword from './NewPassword.svelte';
   import type { DriveApi, DriveInfo } from './api';
@@ -19,10 +20,12 @@
     onnewcode: () => void;
     /** More buttons, before these. */
     buttons?: Snippet;
+    /** What became of the last click here, shown under the buttons. */
+    outcome?: Snippet;
     children: Snippet;
   }
 
-  let { api, title, info, readOnly, busy, onpassword, onnewcode, buttons, children }: Props = $props();
+  let { api, title, info, readOnly, busy, onpassword, onnewcode, buttons, outcome, children }: Props = $props();
 
   let changing = $state(false);
   let password = $state('');
@@ -46,9 +49,12 @@
     {/if}
   </div>
   {#if changing}
-    <NewPassword {api} label="New password" name={info.name} bind:password bind:ready={strong} />
-    <div><Button kind="primary" disabled={!strong || busy} onclick={change}>Change it</Button></div>
+    <div class="change" {@attach reveal}>
+      <NewPassword {api} label="New password" name={info.name} bind:password bind:ready={strong} />
+      <div><Button kind="primary" disabled={!strong || busy} onclick={change}>Change it</Button></div>
+    </div>
   {/if}
+  {@render outcome?.()}
   <p>{@render children()}</p>
 </Card>
 
@@ -58,6 +64,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--hu-space-3);
+  }
+
+  .change {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--hu-space-4);
   }
 
   p {

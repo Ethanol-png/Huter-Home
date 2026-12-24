@@ -39,14 +39,17 @@
     try {
       router = await work();
       void dashboard.refresh();
-      return true;
+      return undefined;
     } catch (thrown) {
-      error = problem(thrown).text;
-      return false;
+      return problem(thrown).text;
     } finally {
       busy = false;
     }
   };
+
+  async function forget() {
+    error = (await act(() => api!.forget())) ?? '';
+  }
 
   async function look() {
     const now = api;
@@ -83,7 +86,7 @@
       <p>Hüter knows a router at {router.address}. Connect this PC to your home network and try again.</p>
       <div class="buttons">
         <Button kind="primary" disabled={busy} onclick={look}>Try again</Button>
-        <Button disabled={busy} onclick={() => api && act(() => api!.forget())}>Forget this router</Button>
+        <Button disabled={busy} onclick={forget}>Forget this router</Button>
       </div>
     </Card>
   {:else}

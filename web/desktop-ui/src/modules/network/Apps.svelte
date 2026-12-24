@@ -3,6 +3,7 @@
   import { Button, Pill } from '@huter/design-system';
 
   import type { App } from '../../lib/bindings/network/App';
+  import { reveal } from '../../lib/reveal';
   import Card from '../drive/Card.svelte';
   import Note from '../drive/Note.svelte';
   import type { Apps, NetworkApi, Protection } from './api';
@@ -21,6 +22,8 @@
   let names = $state<Record<string, string>>({});
   let busy = $state(false);
   let error = $state('');
+  /** What went wrong with one app, shown with it. */
+  let failed = $state.raw<{ app: string; text: string }>();
 
   const isNew = (app: App) => !!app.path && !!now?.new.includes(app.path);
   const apps = $derived([...(now?.apps ?? [])].sort((a, b) => Number(isNew(b)) - Number(isNew(a))));
@@ -45,14 +48,17 @@
     }
   });
 
-  async function run(job: () => Promise<Protection | void>) {
+  const keyOf = (app: App) => app.path ?? app.name;
+
+  async function run(app: App, job: () => Promise<Protection | void>) {
     busy = true;
     error = '';
+    failed = undefined;
     try {
       protection = (await job()) ?? protection;
       await load();
     } catch (thrown) {
-      error = sentence(thrown);
+      failed = { app: keyOf(app), text: sentence(thrown) };
     }
     busy = false;
   }
@@ -63,12 +69,13 @@
   }
 
   async function lookUp(app: App) {
+    failed = undefined;
     for (const { address } of app.connections.slice(0, 20)) {
       if (names[address]) continue;
       try {
         names[address] = (await api.nameOf(address)) ?? 'has no name';
       } catch (thrown) {
-        error = sentence(thrown);
+        failed = { app: keyOf(app), text: sentence(thrown) };
         return;
       }
     }
@@ -88,7 +95,7 @@
   </p>
   {#if now}
     <ul>
-      {#each apps as app (app.path ?? app.name)}
+      {#each apps as app (keyOf(app))}
         <li>
           <div class="head">
             <span class="about">
@@ -98,15 +105,15 @@
               {#if app.path}<span class="small">{app.path}</span>{/if}
             </span>
             {#if app.path && isNew(app)}
-              <Button disabled={busy} aria-label="Keep {app.name}" onclick={() => run(() => api.acceptApp(app.path ?? ''))}>Keep</Button>
+              <Button disabled={busy} aria-label="Keep {app.name}" onclick={() => run(app, () => api.acceptApp(app.path ?? ''))}>Keep</Button>
             {/if}
             {#if rule(app)}
-              <Button disabled={busy} aria-label="Unblock {app.name}" onclick={() => run(() => unblock(app))}>Unblock</Button>
+              <Button disabled={busy} aria-label="Unblock {app.name}" onclick={() => run(app, () => unblock(app))}>Unblock</Button>
             {:else if app.path}
               <Button
                 disabled={busy || !protection?.ready}
                 aria-label="Block {app.name}"
-                onclick={() => run(() => api.block({ kind: 'app', path: app.path ?? '' }))}>Block</Button
+                onclick={() => run(app, () => api.block({ kind: 'app', path: app.path ?? '' }))}>Block</Button
               >
             {/if}
           </div>
@@ -122,6 +129,7 @@
               {/each}
             </ul>
           </details>
+          {#if failed?.app === keyOf(app)}<div {@attach reveal}><Note status="attention">{failed.text}</Note></div>{/if}
         </li>
       {:else}
         <li>No app is connected right now.</li>

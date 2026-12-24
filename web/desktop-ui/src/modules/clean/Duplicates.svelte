@@ -23,7 +23,7 @@
   };
 </script>
 
-{#if sameFiles.error}<p role="alert">{sameFiles.error}</p>{/if}
+{#if sameFiles.error && !sameFiles.found}<p role="alert">{sameFiles.error}</p>{/if}
 
 {#if sameFiles.busy}
   <Working />
@@ -74,7 +74,13 @@
       Show more ({number(sets.length - shown)} left)
     </button>
   {/if}
-  <ActionBar count={sameFiles.ticks.size} bytes={sameFiles.bytes} onmove={sameFiles.remove} onagain={again} />
+  <ActionBar
+    count={sameFiles.ticks.size}
+    bytes={sameFiles.bytes}
+    error={sameFiles.error}
+    onmove={sameFiles.remove}
+    onagain={again}
+  />
 {:else}
   <Start
     title="Find files you have twice"
