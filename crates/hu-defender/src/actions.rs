@@ -220,6 +220,11 @@ fn program_name(path: &str) -> Option<&str> {
     (is_drive && is_plain && is_program).then_some(name)
 }
 
+/// Windows says only a number when this fails, such as when the PC is offline.
+const NOT_FETCHED: &str = "Microsoft Defender couldn't get the newest list of known malware. \
+     Check that this PC is connected to the internet, then try again. Until then Defender keeps \
+     using the list it has.";
+
 /// Gets the newest list of known malware from Microsoft.
 pub struct UpdateDefinitions(pub Arc<dyn Defender>);
 
@@ -248,7 +253,10 @@ impl Action for UpdateDefinitions {
     }
 
     fn apply(&self, (): &(), _: &u32) -> Result<(), Problem> {
-        self.0.update_definitions()
+        self.0.update_definitions().map_err(|problem| match problem {
+            Problem::Failed { .. } => Problem::failed(NOT_FETCHED),
+            other => other,
+        })
     }
 
     fn restore(&self, (): &(), _: &u32) -> Result<(), Problem> {

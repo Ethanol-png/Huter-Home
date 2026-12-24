@@ -25,6 +25,27 @@
     {#if report.score_before !== null && report.score_after !== null}
       <p>Health score: {number(report.score_before)} before, {number(report.score_after)} after.</p>
     {/if}
+    <!-- The score can stay the same although things were fixed, so this says what did change. -->
+    {#if report.left}
+      {#if report.left.to_fix_before > 0}
+        <p>
+          Things that need fixing: {number(report.left.to_fix_before)} before, {number(report.left.to_fix_after)} after.
+          {#if report.left.to_fix_after > 0}<a href={href('to-fix')}>See what is left</a>.{/if}
+        </p>
+      {/if}
+      {#if report.left.unread > 0}
+        <p>
+          {number(report.left.unread)} of them couldn't be checked again, so Hüter can't say whether
+          {report.left.unread === 1 ? 'it is' : 'they are'} fixed.
+        </p>
+      {/if}
+      {#if report.left.urgent.length > 0 && report.score_before !== null && report.score_after !== null}
+        <p>
+          The score can't go above {number(report.left.cap)} while something is urgent. Still urgent:
+          {report.left.urgent.join('; ')}.
+        </p>
+      {/if}
+    {/if}
 
     <ul aria-label="Steps">
       {#each report.rows as row (row.step)}

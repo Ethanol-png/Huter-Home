@@ -7,7 +7,7 @@ const ATTENTION_COST: u32 = 16;
 const URGENT_COST: u32 = 50;
 /// One urgent finding keeps the overall score at or below this, however good
 /// everything else is.
-const URGENT_CAP: u8 = 49;
+pub const URGENT_CAP: u8 = 49;
 
 /// The headline on the dashboard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

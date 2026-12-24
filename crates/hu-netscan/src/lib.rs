@@ -30,12 +30,49 @@ pub enum LookError {
     NotConnected,
     #[error("this system doesn't have it")]
     Unsupported,
+    /// Windows has no Wi-Fi card it can use.
+    #[error("this PC has no Wi-Fi")]
+    NoWifi,
+    #[error("Windows' Wi-Fi service isn't running")]
+    WifiServiceStopped,
+    #[error("Wi-Fi is switched off")]
+    WifiOff,
     /// Windows shows nearby Wi-Fi networks only to apps that may know the
     /// location.
     #[error("Windows asks for permission first")]
     NeedsPermission,
+    /// A server on the internet didn't answer, mostly because this PC is
+    /// offline.
+    #[error("a server on the internet couldn't be reached")]
+    NoConnection,
+    #[error("a server on the internet gave an unexpected answer")]
+    BadAnswer,
+    /// What Windows or a library said. For developers, not for the screen.
     #[error("it couldn't be read: {0}")]
     Failed(String),
+}
+
+impl LookError {
+    /// What a request to a server ran into. The library's own words, such as
+    /// "error sending request", help nobody, so they are left out.
+    fn from_web(error: reqwest::Error) -> Self {
+        if error.is_builder() {
+            Self::Failed(error.without_url().to_string())
+        } else if error.is_status() || error.is_decode() {
+            Self::BadAnswer
+        } else {
+            Self::NoConnection
+        }
+    }
+
+    /// The same, while the answer was still coming in.
+    fn from_body(error: std::io::Error) -> Self {
+        if error.kind() == std::io::ErrorKind::InvalidData {
+            Self::BadAnswer
+        } else {
+            Self::NoConnection
+        }
+    }
 }
 
 impl From<std::io::Error> for LookError {

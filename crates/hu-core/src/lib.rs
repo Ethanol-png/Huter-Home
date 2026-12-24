@@ -21,7 +21,7 @@ pub use copy::{Catalog, CopyError, PlainWords, TextRef};
 pub use finding::{Evidence, Finding, Status};
 pub use fix::{ActionGroup, Fix, Needs, Risk, UndoRecord, UndoState, UndoSupport};
 pub use module::{Area, Module};
-pub use score::{AreaScore, Counts, Overview, Verdict};
+pub use score::{AreaScore, Counts, Overview, URGENT_CAP, Verdict};
 pub use view::{Dashboard, FindingView};
 
 /// Version of the shared JSON shapes. Raise it when a field changes meaning or

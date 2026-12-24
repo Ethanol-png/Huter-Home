@@ -617,8 +617,9 @@ export const samplePc: PcApi = {
       notes: rows.some((row) => row.step === 'windows-files' && row.count > 0)
         ? ["Windows' own files are all as they should be"]
         : [],
+      left: deepStopped ? null : { to_fix_before: 2, to_fix_after: 1, unread: 0, urgent: [], cap: 49 },
     };
-    return deepLast;
+    return { outcome: 'finished', report: deepLast };
   },
   deepPause: async (paused) => {
     deepPaused = paused;

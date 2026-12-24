@@ -58,14 +58,22 @@ mod windows_pc {
 
     const NO_WINDOW: u32 = 0x0800_0000;
     const RESTART_NEEDED: i32 = 3010;
-    /// Windows' answer when System Protection is off.
-    const SERVICE_DISABLED: u32 = 1058;
     const NOT_FOUND: i32 = 0x8007_0002_u32 as i32;
     /// What WMI says of a class that this edition of Windows doesn't have.
     const INVALID_CLASS: i32 = 0x8004_1010_u32 as i32;
 
     fn problem(error: WMIError) -> Problem {
         Problem::failed(error)
+    }
+
+    /// With System Protection off, the call to make a restore point can fail
+    /// outright rather than answer.
+    fn not_made(error: WMIError) -> Problem {
+        let code = match error {
+            WMIError::HResultError { hres } => hres.cast_unsigned(),
+            _ => 0,
+        };
+        Problem::failed(read::no_restore_point(code))
     }
 
     fn connect() -> Result<WMIConnection, Problem> {
@@ -173,7 +181,7 @@ mod windows_pc {
                 std::thread::sleep(Duration::from_secs(5));
             }
             Err(Problem::failed(
-                "Windows said it made a restore point, but none is listed. Check that System Protection is on for the Windows drive",
+                "Windows said it made a restore point, but none is listed. Check that System Protection is on for the Windows drive.",
             ))
         }
     }
@@ -205,9 +213,9 @@ mod windows_pc {
             let signature = wmi
                 .get_object(CLASS)
                 .and_then(|class| class.get_method(METHOD))
-                .map_err(problem)?
+                .map_err(not_made)?
                 .ok_or(Problem::Unsupported)?;
-            let input = signature.spawn_instance().map_err(problem)?;
+            let input = signature.spawn_instance().map_err(not_made)?;
             let arguments = [
                 ("Description", Variant::String("Hueter Home".to_owned())),
                 // A change of settings, at its beginning.
@@ -215,9 +223,9 @@ mod windows_pc {
                 ("EventType", Variant::UI4(100)),
             ];
             for (name, value) in arguments {
-                input.put_property(name, value).map_err(problem)?;
+                input.put_property(name, value).map_err(not_made)?;
             }
-            let output = wmi.exec_method(CLASS, METHOD, Some(&input)).map_err(problem)?;
+            let output = wmi.exec_method(CLASS, METHOD, Some(&input)).map_err(not_made)?;
             let result = output.and_then(|output| output.get_property("ReturnValue").ok());
             let code = match result {
                 Some(Variant::UI4(code)) => code,
@@ -226,10 +234,7 @@ mod windows_pc {
             };
             match code {
                 0 => self.wait_to_be_listed(),
-                SERVICE_DISABLED => Err(Problem::failed(
-                    "System Protection is off for the Windows drive. You can turn it on in Windows under \"Create a restore point\"",
-                )),
-                code => Err(Problem::failed(format!("Windows answered with code {code}"))),
+                code => Err(Problem::failed(read::no_restore_point(code))),
             }
         }
 

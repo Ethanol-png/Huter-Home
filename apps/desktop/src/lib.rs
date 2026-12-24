@@ -18,7 +18,7 @@ use hu_apps::leftovers::Leftovers;
 use hu_cleaner::duplicates::Duplicates;
 use hu_cleaner::junk::Preview;
 use hu_cleaner::large::LargeFiles;
-use tauri::Manager as _;
+use tauri::{Manager as _, PhysicalPosition, PhysicalRect, PhysicalSize};
 
 use modules::apps::Removing;
 use modules::clean::Shown;
@@ -88,6 +88,11 @@ pub fn run() -> tauri::Result<()> {
         .setup(|app| {
             let asked = modules::scan::asked_path(std::env::args_os());
             app.state::<modules::scan::Asked>().set(asked);
+            // Before it is shown. A window that stays where Windows put it can
+            // still be used, so a failure here stops nothing.
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = fit_to_screen(&window);
+            }
             open_or_wait(app.handle());
             modules::watch::start(app.handle().clone());
             modules::network::watch(app.handle());
@@ -120,6 +125,40 @@ fn one_window_only(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
     builder
 }
 
+/// The smallest window the screens are laid out for, as in `tauri.conf.json`.
+const SMALLEST: (f64, f64) = (960.0, 640.0);
+
+/// Puts the window in the middle of the screen, above the taskbar and no larger
+/// than the room there is: many screens are smaller than it asks to be.
+fn fit_to_screen<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> tauri::Result<()> {
+    let Some(monitor) = window.current_monitor()? else { return Ok(()) };
+    let (at, size) = place(window.outer_size()?, monitor.work_area());
+    // A screen with less room than the smallest layout still gets all of it.
+    let smallest = tauri::LogicalSize::new(SMALLEST.0, SMALLEST.1);
+    let smallest: PhysicalSize<u32> = smallest.to_physical(monitor.scale_factor());
+    window.set_min_size(Some(PhysicalSize::new(
+        smallest.width.min(size.width),
+        smallest.height.min(size.height),
+    )))?;
+    window.set_size(size)?;
+    window.set_position(at)
+}
+
+/// Where a window of this size goes in this room, and how large it can be.
+fn place(
+    wanted: PhysicalSize<u32>,
+    room: &PhysicalRect<i32, u32>,
+) -> (PhysicalPosition<i32>, PhysicalSize<u32>) {
+    let size =
+        PhysicalSize::new(wanted.width.min(room.size.width), wanted.height.min(room.size.height));
+    let middle = |from: i32, spare: u32| from.saturating_add_unsigned(spare / 2);
+    let at = PhysicalPosition::new(
+        middle(room.position.x, room.size.width - size.width),
+        middle(room.position.y, room.size.height - size.height),
+    );
+    (at, size)
+}
+
 /// Started by hand, the window opens. Started by Windows at sign-in, Hüter waits
 /// by the clock, and opens the window if it can't put its icon there.
 fn open_or_wait<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
@@ -132,5 +171,33 @@ fn open_or_wait<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     }
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn room(x: i32, y: i32, width: u32, height: u32) -> PhysicalRect<i32, u32> {
+        PhysicalRect {
+            position: PhysicalPosition::new(x, y),
+            size: PhysicalSize::new(width, height),
+        }
+    }
+
+    #[test]
+    fn a_small_screen_gets_a_window_that_fits_above_its_taskbar() {
+        // 1280x800 with a taskbar of 40, as on the PC this was found on.
+        let (at, size) = place(PhysicalSize::new(1300, 820), &room(0, 0, 1280, 760));
+        assert_eq!((at.x, at.y), (0, 0));
+        assert_eq!((size.width, size.height), (1280, 760));
+    }
+
+    #[test]
+    fn a_large_screen_gets_the_window_in_its_middle() {
+        // A second screen to the left, with the taskbar at the top.
+        let (at, size) = place(PhysicalSize::new(1600, 1000), &room(-2560, 40, 2560, 1400));
+        assert_eq!((at.x, at.y), (-2080, 240));
+        assert_eq!((size.width, size.height), (1600, 1000));
     }
 }

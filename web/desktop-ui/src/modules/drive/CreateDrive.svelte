@@ -97,7 +97,7 @@
       hint="Anyone who finds the drive can read this name."
     />
     {#if keyFile}
-      <KeySetup {api} bind:publicKey />
+      <KeySetup {api} folder={path} bind:publicKey />
     {:else}
       <NewPassword {api} label="Password" {name} bind:password bind:ready={strong} />
     {/if}

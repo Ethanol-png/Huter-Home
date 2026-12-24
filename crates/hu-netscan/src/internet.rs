@@ -47,37 +47,36 @@ fn look_at(who_am_i: &str, known_doors: &str) -> Result<View, LookError> {
         .timeout(Duration::from_secs(10))
         .redirect(reqwest::redirect::Policy::none())
         .build()
-        .map_err(failed)?;
+        .map_err(LookError::from_web)?;
     let get = |url: &str| -> Result<Option<String>, LookError> {
-        let answer = client.get(url).send().map_err(failed)?;
+        let answer = client.get(url).send().map_err(LookError::from_web)?;
         // The scanner's way of saying that it knows nothing about an address.
         if answer.status() == reqwest::StatusCode::NOT_FOUND {
             return Ok(None);
         }
         let mut text = String::new();
-        answer.error_for_status().map_err(failed)?.take(256 * 1024).read_to_string(&mut text)?;
+        answer
+            .error_for_status()
+            .map_err(LookError::from_web)?
+            .take(256 * 1024)
+            .read_to_string(&mut text)
+            .map_err(LookError::from_body)?;
         Ok(Some(text))
     };
-    let odd = || LookError::Failed("the answer made no sense".to_owned());
-    let page = get(who_am_i)?.ok_or_else(odd)?;
+    let page = get(who_am_i)?.ok_or(LookError::BadAnswer)?;
     let address: IpAddr = page
         .lines()
         .find_map(|line| line.strip_prefix("ip="))
         .and_then(|ip| ip.trim().parse().ok())
         .filter(|&ip| cfg!(test) || !connections::at_home(ip))
-        .ok_or_else(odd)?;
+        .ok_or(LookError::BadAnswer)?;
     let known = match get(&format!("{known_doors}/{address}"))? {
-        Some(text) => serde_json::from_str(&text).map_err(|_| odd())?,
+        Some(text) => serde_json::from_str(&text).map_err(|_| LookError::BadAnswer)?,
         None => Known { ports: Vec::new(), vulns: Vec::new() },
     };
     let mut flaws: Vec<String> = known.vulns.iter().take(100).filter_map(|v| plain(v)).collect();
     flaws.sort_unstable();
     Ok(View { address, country: country::country(address), ports: known.ports, flaws })
-}
-
-fn failed(error: reqwest::Error) -> LookError {
-    // Without the address: it would end up in messages and reports.
-    LookError::Failed(error.without_url().to_string())
 }
 
 #[cfg(test)]
@@ -128,7 +127,9 @@ mod tests {
         let url = site(None);
         assert_eq!(look_at(&format!("{url}/who"), &url).unwrap().ports, Vec::<u16>::new());
         let url = site(Some("<html>"));
-        assert!(look_at(&format!("{url}/who"), &url).is_err());
-        assert!(look_at("http://127.0.0.1:9/who", &url).is_err());
+        let answer = look_at(&format!("{url}/who"), &url);
+        assert_eq!(answer, Err(LookError::BadAnswer));
+        let offline = look_at("http://127.0.0.1:9/who", &url);
+        assert_eq!(offline, Err(LookError::NoConnection));
     }
 }

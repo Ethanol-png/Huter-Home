@@ -118,6 +118,23 @@ pub(crate) fn wmi_time(text: &str) -> Option<i64> {
     Some(date.with_time(time).assume_offset(offset).unix_timestamp())
 }
 
+/// Why Windows didn't make a restore point, in words for the person. `code` is
+/// Windows' error number, which the method returns or WMI raises.
+pub(crate) fn no_restore_point(code: u32) -> &'static str {
+    // "The service can't be started, because it is disabled", as a Windows
+    // error and as an HRESULT. It is what a PC with System Protection off says.
+    const SERVICE_DISABLED: [u32; 2] = [1058, 0x8007_0422];
+    if SERVICE_DISABLED.contains(&code) {
+        "System Protection is off for the Windows drive, or a Windows service it needs is \
+         switched off. To turn it on, search Windows for \"Create a restore point\", pick the \
+         Windows drive, then Configure."
+    } else {
+        "Windows couldn't make a restore point. Search Windows for \"Create a restore point\" \
+         to check that System Protection is on for the Windows drive, restart the PC and try \
+         again."
+    }
+}
+
 /// How far DISM is, from 0 to 1, from the last bar it drew, such as
 /// `[=====          25.0%          ]`.
 pub(crate) fn percent(output: &str) -> Option<f64> {
@@ -130,6 +147,18 @@ pub(crate) fn percent(output: &str) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_restore_point_that_fails_is_explained_without_its_number() {
+        for code in [1058, 0x8007_0422] {
+            assert!(no_restore_point(code).starts_with("System Protection is off"), "{code}");
+        }
+        for code in [0, 5, 1058, 0x8004_1001, 0x8007_0422] {
+            let words = no_restore_point(code);
+            assert!(words.contains("Create a restore point"), "{words}");
+            assert!(!words.contains("0x") && !words.contains("code"), "{words}");
+        }
+    }
 
     #[test]
     fn wmi_times_keep_their_offset() {

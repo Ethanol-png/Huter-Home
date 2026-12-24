@@ -34,9 +34,14 @@ firmware_problems!(ReleaseError, ImageError);
 impl From<SourceError> for Problem {
     fn from(error: SourceError) -> Self {
         match error {
-            SourceError::Download(_) => {
-                Self::new("offline", "OpenWrt's download server can't be reached right now.")
-            }
+            SourceError::Download(_) => Self::new(
+                "offline",
+                "Hüter couldn't reach OpenWrt's download server. Check the internet connection and try again.",
+            ),
+            SourceError::Interrupted(_) => Self::new(
+                "offline",
+                "The download from OpenWrt's server broke off. Check the internet connection and try again.",
+            ),
             other => Self::from_error("firmware", &other),
         }
     }
@@ -289,7 +294,16 @@ pub async fn router_first_save<R: Runtime>(
 
 #[cfg(test)]
 mod tests {
-    use super::newer;
+    use super::{Problem, SourceError, newer};
+
+    #[test]
+    fn a_broken_off_download_is_said_in_plain_words() {
+        let error = SourceError::Interrupted(std::io::Error::other("error decoding response body"));
+        let problem = Problem::from(error);
+        assert_eq!(problem.code, "offline");
+        assert!(problem.text.contains("broke off"), "{}", problem.text);
+        assert!(!problem.text.contains("decoding"), "{}", problem.text);
+    }
 
     #[test]
     fn compares_versions_as_numbers() {

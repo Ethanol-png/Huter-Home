@@ -20,6 +20,9 @@ const MAX_IMAGE: u64 = 512 * 1024 * 1024;
 pub enum SourceError {
     #[error("the download didn't work: {0}")]
     Download(#[from] reqwest::Error),
+    /// The server answered, and the file stopped coming.
+    #[error("the download broke off")]
+    Interrupted(#[source] io::Error),
     #[error("the file can't be saved or read: {0}")]
     File(#[from] io::Error),
     #[error("the download is larger than expected")]
@@ -81,7 +84,7 @@ pub trait Source {
 
     fn read(&self, path: &str, limit: u64) -> Result<Vec<u8>, SourceError> {
         let mut out = Vec::new();
-        self.open(path)?.take(limit + 1).read_to_end(&mut out)?;
+        self.open(path)?.take(limit + 1).read_to_end(&mut out).map_err(SourceError::Interrupted)?;
         if out.len() as u64 > limit {
             return Err(SourceError::TooLarge);
         }
@@ -123,7 +126,7 @@ pub trait Source {
         let mut done = 0;
         let mut buffer = vec![0; 64 * 1024];
         loop {
-            let n = from.read(&mut buffer)?;
+            let n = from.read(&mut buffer).map_err(SourceError::Interrupted)?;
             if n == 0 {
                 break;
             }
@@ -209,6 +212,22 @@ mod tests {
         ] {
             assert!(check_name(name, parts).is_err(), "{name}");
         }
+    }
+
+    #[test]
+    fn a_download_that_breaks_off_is_not_taken_for_a_bad_file() {
+        struct Broken;
+        impl Read for Broken {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err(io::Error::other("connection reset"))
+            }
+        }
+        impl Source for Broken {
+            fn open(&self, _: &str) -> Result<Box<dyn Read>, SourceError> {
+                Ok(Box::new(Broken))
+            }
+        }
+        assert!(matches!(Broken.latest(), Err(SourceError::Interrupted(_))));
     }
 
     #[test]

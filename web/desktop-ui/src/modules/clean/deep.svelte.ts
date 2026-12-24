@@ -22,7 +22,10 @@ interface Ticks {
 }
 
 class Deep {
-  stage = $state<'start' | 'scanning' | 'review' | 'applying' | 'report'>('start');
+  /** `held` waits for the person: the restore point they ticked couldn't be made. */
+  stage = $state<'start' | 'scanning' | 'review' | 'applying' | 'held' | 'report'>('start');
+  /** Why there is no restore point, while the stage is `held`. */
+  noRestorePoint = $state<string | null>(null);
   found = $state.raw<DeepFound | null>(null);
   progress = $state.raw<DeepProgress | null>(null);
   report = $state.raw<DeepReport | null>(null);
@@ -109,7 +112,14 @@ class Deep {
     this.begin('applying');
     try {
       const api = await pc();
-      this.report = await job.run('Cleaning up', () => api.deepApply(choices, this.tell));
+      const applied = await job.run('Cleaning up', () => api.deepApply(choices, this.tell));
+      if (applied.outcome === 'no-restore-point') {
+        // Nothing was changed, and the scan and the ticks are still good.
+        this.noRestorePoint = applied.reason;
+        this.stage = 'held';
+        return;
+      }
+      this.report = applied.report;
       this.last = this.report;
       this.stage = 'report';
     } catch (reason) {
@@ -119,6 +129,18 @@ class Deep {
     }
     this.found = null;
     void dashboard.refresh();
+  };
+
+  /** The person's choice after being told: everything else they ticked, without a restore point. */
+  goOnWithout = async () => {
+    if (job.label !== null) return;
+    for (const item of this.found?.items ?? []) if (item.step === 'restore-point') this.tickItem(item, false);
+    await this.apply();
+  };
+
+  /** The person's other choice: nothing happens. */
+  stayUnchanged = () => {
+    this.stage = 'review';
   };
 
   pause = async () => {
