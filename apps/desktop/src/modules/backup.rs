@@ -60,6 +60,17 @@ impl Backups {
         Self { record, open: Mutex::default(), stop: AtomicBool::new(false) }
     }
 
+    /// The file with this PC's note about backups.
+    pub(super) fn record_path(&self) -> Option<&Path> {
+        self.record.as_deref()
+    }
+
+    /// Deletes the note: which folders, where to, and when last. The backups
+    /// themselves stay.
+    pub(super) fn forget(&self) -> Result<(), String> {
+        super::own_data::remove(&self.record.iter().cloned().collect::<Vec<_>>())
+    }
+
     fn record(&self) -> Answer<(Record, &Path)> {
         let file = self.record.as_deref().ok_or_else(|| {
             Problem::new("no-record", "Hüter can't find a place on this PC for its settings.")

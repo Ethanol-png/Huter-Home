@@ -153,6 +153,30 @@ fn in_turn<T>(change: impl FnOnce() -> Answer<T>) -> Answer<T> {
     change()
 }
 
+/// The lists this screen keeps about the home and this PC.
+pub(super) fn is_own_file(name: &str) -> bool {
+    name.ends_with(".json")
+}
+
+/// Deletes them, while nothing else is changing one.
+pub(super) fn forget(folder: &std::path::Path) -> Answer<()> {
+    in_turn(|| {
+        let entries = match std::fs::read_dir(folder) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(not_saved(error)),
+        };
+        let mut paths = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(not_saved)?;
+            if entry.file_name().to_str().is_some_and(is_own_file) {
+                paths.push(entry.path());
+            }
+        }
+        super::own_data::remove(&paths)
+    })
+}
+
 fn with_devices<T>(change: impl FnOnce(&mut Known) -> T) -> Answer<T> {
     let path = own_file("devices.json")?;
     in_turn(|| {
@@ -772,11 +796,13 @@ fn new_device(name: Option<&str>) -> TextRef {
 fn note_outage() -> Answer<()> {
     let online = outages::online().map_err(look_failed)?;
     let path = own_file("outages.json")?;
-    let mut log = Log::load(&path).map_err(not_saved)?;
-    if log.note(online, OffsetDateTime::now_utc()) {
-        log.save(&path).map_err(not_saved)?;
-    }
-    Ok(())
+    in_turn(|| {
+        let mut log = Log::load(&path).map_err(not_saved)?;
+        if log.note(online, OffsetDateTime::now_utc()) {
+            log.save(&path).map_err(not_saved)?;
+        }
+        Ok(())
+    })
 }
 
 fn new_apps() -> Answer<Vec<News>> {

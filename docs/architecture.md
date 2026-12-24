@@ -150,6 +150,23 @@ every command; `build.rs` makes a permission for each, and a file in
 In a plain browser the screens show made-up results, and the title bar says
 "Sample data". The app never loads those.
 
+## Settings
+
+The Trust part reads this file, the threat model and the list of cryptography as they
+were when the app was built, so the screen and the documents can't differ.
+
+The support report is built from a list of what may be in it: versions, the kind of
+processor, whether the service answers and watching is on, and each finding's id and
+status. No other text goes in. The person reads it all first and saves it where they
+like; Hüter sends it nowhere. Writing it runs the same checks as the overview, so it
+makes the same calls.
+
+"Your data" copies or deletes what Hüter keeps about the person. The screen names a
+kind of data by an id from a fixed list in `modules/own_data.rs`, never a path, and only
+that list's files are touched: the data folder is never deleted as a whole. Quarantine,
+held files, the undo history, encrypted drives and backups, the router's files and the
+note that watching is off always stay. A copy goes into a new folder and is not redacted.
+
 ## Network calls
 
 Each one is added to this table with its reason before it ships.

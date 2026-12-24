@@ -86,6 +86,21 @@ impl Watch {
     fn lock(&self) -> std::sync::MutexGuard<'_, Option<Watcher>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
+
+    /// Deletes the timeline and what the watcher remembers, in `data`. The
+    /// watcher writes its memory every minute, so it starts over too, under the
+    /// same lock. What is on the PC at its next look is normal again.
+    pub(super) fn forget(&self, data: &std::path::Path) -> Result<(), String> {
+        let mut watcher = self.lock();
+        let timeline = super::own_data::remove(&[data.join("events.jsonl")]);
+        let memory = super::own_data::remove(&[data.join("watch.json")]);
+        if memory.is_ok()
+            && let Some(watcher) = watcher.as_mut()
+        {
+            *watcher = Watcher::new(Memory::default());
+        }
+        timeline.and(memory)
+    }
 }
 
 fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
@@ -312,6 +327,11 @@ pub async fn watch_forget(watch: State<'_, Watch>) -> Result<WatchView, String> 
     .await
 }
 
+/// Whether the person left watching on. `None` if that can't be told.
+pub(super) fn switched_on() -> Option<bool> {
+    Files::of_this_pc()?.off.try_exists().ok().map(|off| !off)
+}
+
 fn files() -> Result<Files, String> {
     Files::of_this_pc().ok_or_else(|| folders::NO_FOLDER.to_owned())
 }
@@ -342,4 +362,28 @@ fn view(watch: &Watch) -> Result<WatchView, String> {
             })
             .collect(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    #[test]
+    fn forgetting_starts_the_running_watcher_over() {
+        let data = tempfile::tempdir().unwrap();
+        for name in ["events.jsonl", "watch.json", "watch-off"] {
+            fs::write(data.path().join(name), "x").unwrap();
+        }
+        let watch = Watch::default();
+        let mut watcher = Watcher::new(Memory::default());
+        watcher.mute("tool:Example");
+        *watch.lock() = Some(watcher);
+        watch.forget(data.path()).unwrap();
+        assert_eq!(watch.lock().as_ref().map(Watcher::muted), Some(0));
+        assert!(!data.path().join("events.jsonl").exists());
+        assert!(!data.path().join("watch.json").exists());
+        assert!(data.path().join("watch-off").exists());
+    }
 }

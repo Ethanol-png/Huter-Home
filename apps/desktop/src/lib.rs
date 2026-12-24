@@ -66,6 +66,7 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(modules::scan::Asked::default())
         .manage(modules::watch::Watch::default())
         .manage(Shown::<hu_secrets::Search>::default())
+        .manage(modules::trust::Shown::default())
         .invoke_handler(command_handler())
 }
 

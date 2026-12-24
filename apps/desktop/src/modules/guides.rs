@@ -94,6 +94,14 @@ impl Guides {
         change(&ListFile::new(file, MOST_TICKS))
     }
 
+    /// Deletes every tick.
+    pub(super) fn forget(&self) -> Result<(), String> {
+        self.ticks(|file| file.clear().map_err(unwritable)).or_else(|problem| {
+            // With no folder there was never anything to keep.
+            if problem.code == "no-folder" { Ok(()) } else { Err(problem.text) }
+        })
+    }
+
     /// Every guide, with what was ticked. A tick for a step that is gone is
     /// ignored.
     pub fn all(&self) -> Answer<Vec<Guide>> {

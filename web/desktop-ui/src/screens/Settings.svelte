@@ -2,8 +2,22 @@
   import { Select, type SelectOption } from '@huter/design-system';
 
   import { appVersion } from '../lib/backend';
+  import PartNav from '../lib/PartNav.svelte';
+  import { route } from '../lib/route.svelte';
   import { applyTheme, savedTheme, type Theme } from '../lib/theme';
   import ScreenHeader from '../shell/ScreenHeader.svelte';
+  import Data from './trust/Data.svelte';
+  import Report from './trust/Report.svelte';
+  import Trust from './trust/Trust.svelte';
+
+  const PARTS = [
+    { id: '', title: 'General' },
+    { id: 'trust', title: 'Trust' },
+    { id: 'report', title: 'Support report' },
+    { id: 'data', title: 'Your data' },
+  ] as const;
+
+  const part = $derived(PARTS.find((p) => p.id === route.part)?.id ?? '');
 
   const themes: readonly SelectOption<Theme>[] = [
     { value: 'night', label: 'Night', detail: 'Light text on black.' },
@@ -15,23 +29,39 @@
 </script>
 
 <ScreenHeader title="Settings" intro="These stay on this PC." />
-<div>
-  <Select label="Theme" options={themes} bind:value={theme} onchange={applyTheme} />
-  <section>
-    <h2>About</h2>
-    {#await appVersion() then version}
-      {#if version}<p>Version {version}</p>{/if}
-    {/await}
-    <p>Hüter Home is free software under the GNU General Public License, version 3 or later.</p>
-    <p>The source code is at github.com/Ethanol-png/Huter-Home.</p>
-  </section>
-</div>
+
+<PartNav page="settings" label="Settings" parts={PARTS} current={part} />
+
+{#if part === 'trust'}
+  <div class="part wide"><Trust /></div>
+{:else if part === 'report'}
+  <div class="part wide"><Report /></div>
+{:else if part === 'data'}
+  <div class="part wide"><Data /></div>
+{:else}
+  <div class="part">
+    <Select label="Theme" options={themes} bind:value={theme} onchange={applyTheme} />
+    <section>
+      <h2>About</h2>
+      {#await appVersion() then version}
+        {#if version}<p>Version {version}</p>{/if}
+      {/await}
+      <p>Hüter Home is free software under the GNU General Public License, version 3 or later.</p>
+      <p>The source code is at github.com/Ethanol-png/Huter-Home.</p>
+    </section>
+  </div>
+{/if}
 
 <style>
-  div {
+  .part {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--hu-space-6);
     max-width: 420px;
+  }
+
+  .wide {
+    max-width: 960px;
   }
 
   h2 {
