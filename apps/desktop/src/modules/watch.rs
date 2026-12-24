@@ -142,6 +142,7 @@ fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
         // watcher adds to it too.
         let mut watcher = watch.lock();
         if let Some(watcher) = watcher.as_mut() {
+            watcher.set_quiet(quiet_now());
             for name in harmful {
                 let text = TextRef::new("watch.download.harmful").with("file", &name);
                 events.extend(watcher.event(format!("download:{name}"), Level::Urgent, text, now));
@@ -165,6 +166,11 @@ fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
     }
 }
 
+/// Whether pop-ups would be in the way. If Windows doesn't say, they aren't.
+fn quiet_now() -> bool {
+    matches!(hu_sysinfo::quiet::busy(), Ok(Some(_)))
+}
+
 /// The watched checks, and no others: some of the rest take long or ask
 /// servers.
 fn protections(probe: &Arc<dyn hu_sysinfo::Probe>) -> Vec<Finding> {
@@ -183,6 +189,7 @@ pub(crate) fn report<R: Runtime>(app: &AppHandle<R>, about: String, level: Level
     let watch = app.state::<Watch>().inner().clone();
     let mut watcher = watch.lock();
     let Some(watcher_now) = watcher.as_mut() else { return };
+    watcher_now.set_quiet(quiet_now());
     let events: Vec<Event> =
         watcher_now.event(about, level, text, OffsetDateTime::now_utc()).into_iter().collect();
     if let Err(error) = files.save(&watcher_now.memory) {

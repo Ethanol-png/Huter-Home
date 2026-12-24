@@ -78,6 +78,8 @@ pub struct Memory {
 #[derive(Default)]
 pub struct Watcher {
     pub memory: Memory,
+    /// A game, a full screen or a presentation is running.
+    quiet: bool,
     busy: HashMap<i64, Busy>,
     last_look: Option<OffsetDateTime>,
     pub(crate) settings_looked: Option<OffsetDateTime>,
@@ -104,6 +106,12 @@ pub struct Judge<'a> {
 impl Watcher {
     pub fn new(memory: Memory) -> Self {
         Self { memory, ..Self::default() }
+    }
+
+    /// While `quiet`, only urgent things pop up. The rest goes to the timeline
+    /// and leaves the day's pop-up for later.
+    pub fn set_quiet(&mut self, quiet: bool) {
+        self.quiet = quiet;
     }
 
     /// What is new since the last look, the most important first.
@@ -161,7 +169,8 @@ impl Watcher {
         let pop_up = match level {
             Level::Record => false,
             Level::Notice => {
-                let free = !self.memory.last_notice.is_some_and(|last| recent(last, BUDGET));
+                let free = !self.quiet
+                    && !self.memory.last_notice.is_some_and(|last| recent(last, BUDGET));
                 if free {
                     self.memory.last_notice = Some(now);
                 }

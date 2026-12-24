@@ -10,6 +10,8 @@ over the network, a program that keeps the processor busy, and downloads.
   first look is normal. What can't be read is never taken for gone.
 - At most one pop-up a day, unless something is urgent. Everything else waits in
   the timeline. `Watcher::event` is the only place that decides this.
+- While a game, a full screen or a presentation runs, only urgent things pop up,
+  and the day's pop-up is kept for later.
 - `settings` says when a protection that was on is now off, from the results of
   the security checks. It never switches anything back.
 - `tools.toml` lists the tools. A name may only go in if no other common program

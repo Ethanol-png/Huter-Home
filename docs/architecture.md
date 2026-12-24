@@ -116,6 +116,9 @@ the timeline once. A change the person took back in Hüter's undo history is acc
 silently. The first look, and the first after an update of Hüter, only remember.
 "Unknown" is neither said nor remembered. Nothing is switched back.
 
+While Windows reports a game, a full screen or a presentation, only urgent things pop
+up. The rest waits in the timeline and doesn't use up the day's one pop-up.
+
 ## Starting with Windows
 
 Off until the person switches it on, on the Activity screen. It is one value under the
