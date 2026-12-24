@@ -498,7 +498,10 @@ const ALL_STEPS: DeepStep[] = [
   'health',
 ];
 
-/** Plays through the steps, a little at a time. */
+/**
+ * Plays through the steps, a little at a time: long enough to pause or stop it, and well inside the
+ * five seconds the browser tests wait for what comes after.
+ */
 async function deepRun(
   steps: DeepStep[],
   result: (step: DeepStep) => { count: number; bytes: number },
@@ -531,7 +534,7 @@ async function deepRun(
     row.state = { state: 'running' };
     for (let tick = 1; tick <= 4 && !deepStopped && !deepSkipped; ) {
       show();
-      await new Promise((done) => setTimeout(done, 80));
+      await new Promise((done) => setTimeout(done, 40));
       if (deepPaused) continue;
       row.done = tick;
       row.total = 4;
