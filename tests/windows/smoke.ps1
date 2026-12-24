@@ -41,6 +41,38 @@ function Get-DefenderState {
   }
 }
 
+# What Windows says happened to Defender since this test began, for the log: a
+# restart or an update of Defender shows here, and so does anything that changed
+# or stopped it.
+function Show-DefenderEvidence {
+  $ErrorActionPreference = 'Continue'
+  Write-Host "WinDefend: $((Get-Service WinDefend -ErrorAction SilentlyContinue).Status)"
+  Get-CimInstance Win32_Process -Filter "Name = 'MsMpEng.exe'" -ErrorAction SilentlyContinue |
+    ForEach-Object { Write-Host "MsMpEng $($_.ProcessId), running since $($_.CreationDate.ToString('HH:mm:ss'))" }
+  Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; StartTime = $started } -ErrorAction SilentlyContinue |
+    Select-Object -First 40 |
+    ForEach-Object { Write-Host "$($_.TimeCreated.ToString('HH:mm:ss')) event $($_.Id): $($_.Message)" }
+}
+
+# Fails unless Defender is as it was. Defender has stopped answering on a runner
+# before Hüter was even installed, so a silence is also watched for a while, to
+# say in the log whether it was a short one. It fails either way.
+function Assert-DefenderAsBefore([string] $complaint) {
+  $state = Get-DefenderState
+  if ($state -eq $before) { return }
+  Show-DefenderEvidence
+  if ($state -like "Defender can't be read*") {
+    $silent = [System.Diagnostics.Stopwatch]::StartNew()
+    do {
+      Start-Sleep -Seconds 15
+      $later = Get-DefenderState
+    } while ($later -like "Defender can't be read*" -and $silent.Elapsed.TotalMinutes -lt 5)
+    Write-Host ('After {0:N0} s more: {1}' -f $silent.Elapsed.TotalSeconds, $later)
+    Show-DefenderEvidence
+  }
+  throw "$complaint $state"
+}
+
 # A machine that has only just started can still be bringing Defender up, and
 # that would then look like the app's doing. Where it isn't running yet, or
 # doesn't answer yet, wait until it does and has stopped changing. After five minutes, compare with what
@@ -78,6 +110,7 @@ function Assert-HueterIcon([string] $path) {
   Write-Host "Has the icon: $(Split-Path $path -Leaf)"
 }
 
+$started = Get-Date
 $windows = Get-CimInstance Win32_OperatingSystem
 Write-Host "$($windows.Caption), build $($windows.BuildNumber)"
 $before = Get-SettledDefenderState
@@ -164,10 +197,31 @@ if ($AppTest) {
 Add-Type -Namespace Hueter -Name Window -MemberDefinition @'
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+[DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr window);
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
 [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr window);
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
 '@
+
+# What an app that didn't close is doing, for the log: whether its window went,
+# what its threads wait for and, where the machine has a debugger, where each is.
+function Show-StillRunning($app, $window) {
+  $ErrorActionPreference = 'Continue'
+  Write-Host ('Window: there {0}, visible {1}, enabled {2}, hung {3}' -f
+    [Hueter.Window]::IsWindow($window), [Hueter.Window]::IsWindowVisible($window),
+    [Hueter.Window]::IsWindowEnabled($window), [Hueter.Window]::IsHungAppWindow($window))
+  $app.Refresh()
+  Write-Host "Processor time so far: $($app.TotalProcessorTime)"
+  foreach ($thread in $app.Threads) {
+    Write-Host "Thread $($thread.Id): $($thread.ThreadState) $($thread.WaitReason), used $($thread.TotalProcessorTime)"
+  }
+  Get-CimInstance Win32_Process -Filter "ParentProcessId = $($app.Id)" |
+    ForEach-Object { Write-Host "Started by it: $($_.Name) $($_.ProcessId)" }
+  $debugger = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
+  if (Test-Path $debugger) { & $debugger -pv -p $app.Id -c '~* k 40; qd' | Out-Host }
+  else { Write-Host 'There is no debugger here to say where the threads are.' }
+}
 
 # The window is found by its title: the app also has a helper window, through
 # which a second start reaches it, and Windows may call that one the main window.
@@ -227,11 +281,20 @@ foreach ($part in 'hu-scan-worker.exe', 'threat-data\rules.yar.z', 'threat-data\
   if (-not (Test-Path (Join-Path $folder $part))) { throw "$part is missing" }
 }
 
-$during = Get-DefenderState
-if ($during -ne $before) { throw "Defender changed while the app ran: $during" }
+Assert-DefenderAsBefore 'Defender changed while the app ran:'
 
-$null = [Hueter.Window]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) # WM_CLOSE
-if (-not $app.WaitForExit(15000)) { throw 'The app did not close' }
+$closing = [System.Diagnostics.Stopwatch]::StartNew()
+if (-not [Hueter.Window]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)) { # WM_CLOSE
+  throw 'The window could not be asked to close'
+}
+if (-not $app.WaitForExit(15000)) {
+  Show-StillRunning $app $window
+  # Still a failure. This only tells a slow close from one that never happens.
+  if ($app.WaitForExit(60000)) { Write-Host ('It ended after {0:N0} s.' -f $closing.Elapsed.TotalSeconds) }
+  else { Write-Host 'It was still running a minute later.' }
+  throw 'The app did not close'
+}
+Write-Host ('Closed in {0:N1} s.' -f $closing.Elapsed.TotalSeconds)
 
 # The uninstaller copies itself to a temporary folder and returns at once.
 Start-Process (Join-Path $folder 'uninstall.exe') -ArgumentList '/S' -Wait
@@ -247,6 +310,5 @@ foreach ($menu in $menus) {
 }
 Write-Host 'Removed.'
 
-$after = Get-DefenderState
-if ($after -ne $before) { throw "Defender changed: $after" }
+Assert-DefenderAsBefore 'Defender changed:'
 Write-Host 'Defender is as it was.'
