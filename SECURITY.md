@@ -26,3 +26,5 @@ There is no release yet. Until 1.0, only the newest version gets fixes.
 
 `docs/threat-model.md` says what Hüter tries to protect against, and what it
 can't.
+
+The riskiest places in the code are listed in [the reviewers' guide](docs/reviewers-guide.md).

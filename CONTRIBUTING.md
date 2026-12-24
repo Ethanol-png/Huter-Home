@@ -53,3 +53,5 @@ listed in `.github/CODEOWNERS`.
 
 Your contribution is licensed under GPL-3.0-or-later, or the licence named in
 the crate you change.
+
+Where review is needed most: [the reviewers' guide](docs/reviewers-guide.md). Steps for a release: [the checklist](docs/release-checklist.md).
