@@ -36,6 +36,8 @@ export type Report = (progress: Progress) => void;
 
 export interface PcApi {
   openSettings(check: string): Promise<void>;
+  /** Opens the page about the browser extension in the browser. */
+  openGuard(): Promise<void>;
   /** Ends the running search, clean or test early. */
   stop(): Promise<void>;
 
@@ -104,6 +106,7 @@ const channel = <T>(listener: (message: T) => void) => new Channel<T>(listener);
 
 const app: PcApi = {
   openSettings: (check) => invoke('open_settings', { check }),
+  openGuard: () => invoke('guard_open'),
   stop: () => invoke('job_stop'),
 
   deepFind: (report) => invoke('deep_find', { language, progress: channel(report) }),

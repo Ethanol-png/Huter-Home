@@ -146,7 +146,9 @@ gets a list and its number, never names a file, and originals are only read.
 The guides are in `docs/copy/en/guides/` and ship with the app: the opt-out and leak
 guides on the Privacy screen, the rest on "Help and guides". A screen can name a step, never an address. Ticks are kept in `guides.json` in the
 app's data folder. Opening a link hands the address to the browser; Hüter itself
-makes no request.
+makes no request. The same goes for the page about the browser extension (`extension/`)
+on the Protect screen, whose address the app holds. Hüter can't tell whether the
+extension is installed.
 
 ## The screens
 

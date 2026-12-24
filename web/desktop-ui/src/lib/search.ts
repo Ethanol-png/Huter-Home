@@ -24,7 +24,7 @@ export function search(query: string, findings: readonly FindingView[]): SearchR
     ...modules.flatMap((m) =>
       m.features.map((f) => ({
         title: f.label,
-        where: f.ready ? m.title : `${m.title}, soon`,
+        where: f.ready ? m.title : `${m.title}, ${f.pill?.toLowerCase() ?? 'soon'}`,
         page: m.id,
       })),
     ),

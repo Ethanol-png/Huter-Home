@@ -236,3 +236,10 @@ fn a_stick_is_only_scanned_if_it_is_plugged_in() {
     }
     assert!(call("other", "scan_stick", json!({ "about": "stick:1" })).is_err());
 }
+
+/// It opens a page in the browser, so it isn't run here: only the refusal is.
+#[test]
+fn only_the_app_may_open_the_page_about_the_extension() {
+    let error = call("other", "guard_open", json!({})).unwrap_err();
+    assert!(error.to_string().contains("not allowed"), "{error}");
+}

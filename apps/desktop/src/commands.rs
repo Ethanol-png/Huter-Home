@@ -113,6 +113,7 @@ commands! {
     passwords::password_judge,
     passwords::password_leaks,
     protect::open_settings,
+    protect::guard_open,
     settings_views::defender_overview,
     settings_views::dns_overview,
     shred::shred_pick,

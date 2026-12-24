@@ -644,6 +644,7 @@ export const samplePc: PcApi = {
     return { files: moved.reduce((all, row) => all + row.count, 0), settings, left: 0 };
   },
 
+  openGuard: async () => {},
   openSettings: async () => {
     throw 'The sample can’t open Windows settings.';
   },

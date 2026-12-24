@@ -319,3 +319,16 @@ test('saved ticks come back, but never for what cannot be undone', async ({ page
   await expect(page.getByRole('checkbox', { name: 'Stop Teams from starting with Windows' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Empty the recycle bin' })).not.toBeChecked();
 });
+
+test('the extension is described without claiming that it protects', async ({ page }) => {
+  await page.goto('/#/protect');
+  const card = page.getByRole('region', { name: 'Scam and phishing extension' });
+  await expect(card).toContainText('in no browser store yet');
+  await expect(card).toContainText("Hüter can't tell whether it is in one of your browsers.");
+  await expect(card).toContainText('gives no protection');
+  await card.getByRole('button', { name: 'Read how to try it' }).click();
+  await expect(card.getByRole('alert')).toHaveCount(0);
+
+  await page.goto('/');
+  await expect(page.getByRole('listitem').filter({ hasText: /^Scam and phishing extension/ })).toContainText('Not in stores yet');
+});

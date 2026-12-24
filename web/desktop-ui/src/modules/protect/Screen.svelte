@@ -7,6 +7,7 @@
   import { count, needsAction } from '../../lib/findings';
   import Defender from './Defender.svelte';
   import Dns from './Dns.svelte';
+  import Guard from './Guard.svelte';
   import Row from './Row.svelte';
 
   const own = $derived(dashboard.findings.filter((f) => f.module === 'protect'));
@@ -64,6 +65,7 @@
   {/each}
   <Defender />
   <Dns />
+  <Guard />
   <p class="note">Nothing changes without your click. Changes are listed in the undo history.</p>
 </div>
 
