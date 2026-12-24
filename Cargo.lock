@@ -4473,6 +4473,7 @@ dependencies = [
 name = "hu-watch"
 version = "0.1.0"
 dependencies = [
+ "hu-checkup",
  "hu-core",
  "hu-fix",
  "hu-scan",

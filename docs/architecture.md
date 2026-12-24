@@ -106,6 +106,16 @@ are written to the undo history with the same finding, so ending it takes back b
 
 `tests/network` builds a home and a line of known speed inside one Linux machine.
 
+## Watching the protections
+
+About once an hour while Hüter is open, the watcher runs the security checks for
+Defender's protections, the firewall, SmartScreen, the permission prompt, old file
+sharing, Remote Desktop, the driver blocklist, memory integrity and Secure Boot, and
+no other checks. One that was on and is now off, on two looks a minute apart, goes into
+the timeline once. A change the person took back in Hüter's undo history is accepted
+silently. The first look, and the first after an update of Hüter, only remember.
+"Unknown" is neither said nor remembered. Nothing is switched back.
+
 ## Starting with Windows
 
 Off until the person switches it on, on the Activity screen. It is one value under the

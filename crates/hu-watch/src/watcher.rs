@@ -11,6 +11,7 @@ use time::{Duration, OffsetDateTime};
 
 use crate::look::{FailedSignIn, Look, Running, Stick};
 use crate::senses::{Sense, Use};
+use crate::settings::Baseline;
 use crate::signature::Signature;
 use crate::tools::{Tool, ToolKind};
 
@@ -70,6 +71,8 @@ pub struct Memory {
     last_notice: Option<OffsetDateTime>,
     /// Seconds since 1970 of the last alert about each urgent thing.
     urgent: BTreeMap<String, i64>,
+    /// The protections as they were last seen.
+    pub(crate) settings: Option<Baseline>,
 }
 
 #[derive(Default)]
@@ -77,6 +80,9 @@ pub struct Watcher {
     pub memory: Memory,
     busy: HashMap<i64, Busy>,
     last_look: Option<OffsetDateTime>,
+    pub(crate) settings_looked: Option<OffsetDateTime>,
+    /// Protections that looked switched off once, and since when.
+    pub(crate) pending: BTreeMap<String, OffsetDateTime>,
 }
 
 struct Busy {

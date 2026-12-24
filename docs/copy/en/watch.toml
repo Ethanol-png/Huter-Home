@@ -76,3 +76,7 @@ means = "It waits by the clock and watches. Undo switches this off again."
 ["watch.autostart.done.off"]
 title = "Stopped Hüter from starting with Windows"
 means = "It only runs when you open it. Undo switches this on again."
+
+["watch.setting.changed"]
+title = "{setting} was on and is now off"
+means = "If you changed this yourself, all is well. If not, look at it on the Protect screen. Hüter has not switched anything back."

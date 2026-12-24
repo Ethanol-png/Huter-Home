@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use hu_cleaner::Locations;
-use hu_core::{Catalog, TextRef};
+use hu_core::{Catalog, Finding, TextRef, run_checks};
 use hu_fix::Look as _;
 use hu_ipc::Client;
 use hu_scan::Scanner;
@@ -17,6 +17,7 @@ use hu_scan::bundle::Bundle;
 use hu_scan::pool::WorkerSetup;
 use hu_watch::downloads::Downloads;
 use hu_watch::service::{Attempt, FailedSignIns};
+use hu_watch::settings::is_watched;
 use hu_watch::{Event, Journal, Judge, Level, Memory, Watcher, look, signature};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter as _, Manager, Runtime, State};
@@ -129,6 +130,13 @@ fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
         }
         let harmful = downloads.as_mut().map(harmful_downloads).unwrap_or_default();
         let now = OffsetDateTime::now_utc();
+        let (due, confirming) = watch.lock().as_ref().map_or((false, false), |watcher| {
+            (watcher.settings_due(now), watcher.settings_unconfirmed())
+        });
+        let protections = due.then(|| protections(&probe));
+        // The history says what the person switched off in Hüter themselves. It
+        // is only needed to confirm a change. What can't be read is left out.
+        let history = if confirming { fixes::history().0 } else { Vec::new() };
         let mut events = Vec::new();
         // The list is written while the lock is held: the network screen's
         // watcher adds to it too.
@@ -139,6 +147,10 @@ fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
                 events.extend(watcher.event(format!("download:{name}"), Level::Urgent, text, now));
             }
             events.extend(watcher.compare(&seen, &judge, now));
+            if let Some(protections) = &protections {
+                let version = env!("CARGO_PKG_VERSION");
+                events.extend(watcher.settings(protections, &history, version, now));
+            }
             if let Err(error) = files.save(&watcher.memory) {
                 eprintln!("Hüter can't save what it watched: {error}");
             }
@@ -151,6 +163,14 @@ fn watch_forever<R: Runtime>(app: &AppHandle<R>, watch: &Watch, files: &Files) {
         offer_stick_scans(app, &events);
         std::thread::sleep(PAUSE);
     }
+}
+
+/// The watched checks, and no others: some of the rest take long or ask
+/// servers.
+fn protections(probe: &Arc<dyn hu_sysinfo::Probe>) -> Vec<Finding> {
+    let mut checks = hu_checkup::checks(probe, None);
+    checks.retain(|check| is_watched(check.id()));
+    run_checks(&checks)
 }
 
 /// Takes something another part of the app noticed into the timeline, with the
@@ -346,7 +366,12 @@ pub async fn watch_mute(
 pub async fn watch_forget(watch: State<'_, Watch>) -> Result<WatchView, String> {
     let watch = watch.inner().clone();
     background(move || {
-        files()?.events.clear().map_err(|error| format!("Hüter can't empty it: {error}."))?;
+        let files = files()?;
+        files.events.clear().map_err(|error| format!("Hüter can't empty it: {error}."))?;
+        if let Some(watcher) = watch.lock().as_mut() {
+            watcher.forget_settings();
+            files.save(&watcher.memory).map_err(|error| format!("Hüter can't save: {error}."))?;
+        }
         view(&watch)
     })
     .await
@@ -418,9 +443,28 @@ mod tests {
         let watch = Watch::default();
         let mut watcher = Watcher::new(Memory::default());
         watcher.mute("tool:Example");
+        let finding = |status| {
+            Finding::new(
+                "checkup.firewall",
+                hu_core::Module::Protect,
+                hu_core::Area::Protection,
+                status,
+                "checkup.firewall.on",
+            )
+        };
+        let start = OffsetDateTime::UNIX_EPOCH;
+        watcher.settings(&[finding(hu_core::Status::Good)], &[], "1", start);
         *watch.lock() = Some(watcher);
         watch.forget(data.path()).unwrap();
-        assert_eq!(watch.lock().as_ref().map(Watcher::muted), Some(0));
+        // The old baseline is gone: what is off now is not news.
+        let mut after = watch.lock();
+        let after = after.as_mut().unwrap();
+        for minute in [1, 2] {
+            let now = start + time::Duration::minutes(minute);
+            let off = [finding(hu_core::Status::Urgent)];
+            assert!(after.settings(&off, &[], "1", now).is_empty());
+        }
+        assert_eq!(after.muted(), 0);
         assert!(!data.path().join("events.jsonl").exists());
         assert!(!data.path().join("watch.json").exists());
         assert!(data.path().join("watch-off").exists());

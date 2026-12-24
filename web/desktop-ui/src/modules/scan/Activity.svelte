@@ -31,6 +31,7 @@
   const inside: Record<string, { to: string; label: string } | undefined> = {
     'watch.startup.new': { to: href('clean', 'startup'), label: 'See startup items' },
     'watch.busy': { to: href('scan'), label: 'Scan it' },
+    'watch.setting.changed': { to: href('protect'), label: 'Open Protect' },
     'watch.download.harmful': { to: href('scan'), label: 'Scan and remove it' },
   };
   const status = { urgent: 'urgent', notice: 'attention', record: 'info' } as const;
@@ -101,7 +102,8 @@
     <p>
       {#if view.on}
         While Hüter is open, it looks once a minute for new startup items, administrators, remote-control tools, camera
-        and microphone use and new downloads. It only looks. Microsoft Defender stays on and does the blocking.
+        and microphone use and new downloads. About once an hour it also looks whether a protection that was on has been
+        switched off. It only looks. Microsoft Defender stays on and does the blocking.
       {:else}
         Hüter doesn't look for changes until you switch this on again.
       {/if}
