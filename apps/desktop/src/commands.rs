@@ -145,6 +145,8 @@ commands! {
     startup::startup_switch,
     trust::support_report,
     trust::support_report_save,
+    health_report::health_report,
+    health_report::health_report_save,
     this_pc::pc_drives,
     this_pc::pc_battery,
     this_pc::pc_about,

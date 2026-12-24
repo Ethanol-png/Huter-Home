@@ -40,7 +40,7 @@
     <ul>
       {#each results as result (result.page + result.title)}
         <li>
-          <a href={href(result.page)} onclick={() => (query = '')}>
+          <a href={href(result.page, result.part)} onclick={() => (query = '')}>
             <strong>{result.title}</strong><span>{result.where}</span>
           </a>
         </li>

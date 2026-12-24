@@ -231,6 +231,13 @@ status. No other text goes in. The person reads it all first and saves it where 
 like; Hüter sends it nowhere. Writing it runs the same checks as the overview, so it
 makes the same calls.
 
+The health report (`modules/health_report.rs`) is built once, from redacted findings,
+their plain words, the dates of the last scan and backup, and the number of changes and
+timeline events of the last 30 days. Evidence is never used. The screen shows that
+structure and saving writes one HTML page made from it: every value is escaped, and the
+page's own content policy lets it load and run nothing. What can't be read says "not
+checked" or "incomplete". It is made only when asked, and Hüter sends it nowhere.
+
 "Your data" copies or deletes what Hüter keeps about the person. The screen names a
 kind of data by an id from a fixed list in `modules/own_data.rs`, never a path, and only
 that list's files are touched: the data folder is never deleted as a whole. Quarantine,

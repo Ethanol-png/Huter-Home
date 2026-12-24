@@ -546,7 +546,7 @@ fn allow(files: &Scanning, sha256: &str) -> Result<(), String> {
         .map_err(|error| format!("Hüter can't remember that this file is fine: {error}."))
 }
 
-fn read_last(files: &Scanning) -> Result<Option<LastScan>, String> {
+pub(super) fn read_last(files: &Scanning) -> Result<Option<LastScan>, String> {
     LastScan::read(&files.last).map_err(|error| format!("Hüter can't read the last scan: {error}."))
 }
 

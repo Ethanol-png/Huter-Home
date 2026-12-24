@@ -22,6 +22,19 @@ test('the support report is shown in full before it can be saved', async ({ page
   await expect(page.getByRole('alert')).toContainText('can’t save');
 });
 
+test('the health report is shown in full before it can be saved', async ({ page }) => {
+  await page.goto('/#/settings/health');
+  const save = page.getByRole('button', { name: 'Save it as a web page' });
+  await expect(save).toHaveCount(0);
+  await page.getByRole('button', { name: 'Make the health report' }).click();
+  const report = page.getByRole('region', { name: 'Hüter Home health report' });
+  await expect(report).toContainText('may still appear');
+  await expect(report).toContainText('Backups: not checked');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('can’t save');
+  await expect(page.getByRole('alert')).toBeInViewport();
+});
+
 test('only the ticked data is forgotten, after a second click', async ({ page }) => {
   await page.goto('/#/settings/data');
   const forget = page.getByRole('button', { name: 'Forget what is ticked' });
