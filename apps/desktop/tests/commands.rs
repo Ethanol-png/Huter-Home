@@ -71,6 +71,7 @@ fn the_pc_commands_can_be_called_and_change_nothing_by_themselves() {
         ("places", json!({})),
         ("apps_installed", json!({})),
         ("pc_drives", json!({})),
+        ("browser_extensions", json!({})),
         ("pc_battery", json!({})),
         ("pc_about", json!({})),
         ("pc_serial_number", json!({})),

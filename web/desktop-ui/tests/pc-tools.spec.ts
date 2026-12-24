@@ -332,3 +332,14 @@ test('the extension is described without claiming that it protects', async ({ pa
   await page.goto('/');
   await expect(page.getByRole('listitem').filter({ hasText: /^Scam and phishing extension/ })).toContainText('Not in stores yet');
 });
+
+test('browser extensions are listed with what they can reach, and nothing unread is hidden', async ({ page }) => {
+  await page.goto('/#/protect');
+  const card = page.getByRole('region', { name: 'Browser extensions' });
+  const list = card.getByRole('list', { name: 'Installed extensions' });
+  await expect(list.getByRole('listitem').filter({ hasText: 'Coupon Finder' })).toContainText('Can read and change every website');
+  await expect(list.getByRole('listitem').filter({ hasText: "Name couldn't be read" })).toContainText("Couldn't tell if it is on");
+  await expect(list.getByRole('listitem').filter({ hasText: 'Page Notes' })).toContainText('Off.');
+  await expect(card).toContainText("Edge, Profile 1: couldn't be read");
+  await expect(card).not.toContainText(/risky|safe\b|dangerous/i);
+});

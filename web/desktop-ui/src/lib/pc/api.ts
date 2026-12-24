@@ -13,6 +13,7 @@ import type { DeepUndone } from '../bindings/deep/DeepUndone';
 import type { Devices } from '../bindings/pc/Devices';
 import type { DriveCard } from '../bindings/pc/DriveCard';
 import type { History } from '../bindings/pc/History';
+import type { Installed } from '../bindings/extensions/Installed';
 import type { DuplicateChoice } from '../bindings/pc/DuplicateChoice';
 import type { Duplicates } from '../bindings/pc/Duplicates';
 import type { InstalledApp } from '../bindings/pc/InstalledApp';
@@ -38,6 +39,8 @@ export interface PcApi {
   openSettings(check: string): Promise<void>;
   /** Opens the page about the browser extension in the browser. */
   openGuard(): Promise<void>;
+  /** The browsers' extensions. Only looks. */
+  browserExtensions(): Promise<Installed>;
   /** Ends the running search, clean or test early. */
   stop(): Promise<void>;
 
@@ -107,6 +110,7 @@ const channel = <T>(listener: (message: T) => void) => new Channel<T>(listener);
 const app: PcApi = {
   openSettings: (check) => invoke('open_settings', { check }),
   openGuard: () => invoke('guard_open'),
+  browserExtensions: () => invoke('browser_extensions'),
   stop: () => invoke('job_stop'),
 
   deepFind: (report) => invoke('deep_find', { language, progress: channel(report) }),

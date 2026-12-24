@@ -15,6 +15,7 @@ crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
 crates/hu-backup        encrypted backups, kept in an encrypted drive
 crates/hu-shred         the file shredder
+crates/hu-extensions    lists the browsers' extensions and what they can reach
 crates/hu-maintenance   restore point, Windows' own clean-up and file check, drive optimisation
 crates/hu-windows-update  Windows updates and drivers: the list, and installing the chosen ones
 crates/hu-photo         copies of pictures without their hidden details
@@ -61,6 +62,13 @@ Protection check has an answer and nothing is urgent.
 There is no way to ask for anything that isn't in the engine's list of actions.
 Each action reads its parameters strictly, and none runs a command that it is
 given. [The service](adr/0004-service.md) says who may ask for what.
+
+## Browser extensions
+
+`hu-extensions` reads the profiles of Chrome, Edge, Brave and Firefox as the signed-in
+user and lists what is installed. It states facts only: no verdict, and nothing in the
+health score. What can't be read is reported as not read. Names and manifests are
+treated as hostile text.
 
 ## Encrypted drives
 

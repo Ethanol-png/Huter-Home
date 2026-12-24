@@ -1,5 +1,6 @@
 // A made-up PC for looking at the screens in a browser. The app never loads
 // this file. Nothing here touches a real file.
+import type { Installed } from '../bindings/extensions/Installed';
 import type { DeepItemView } from '../bindings/deep/DeepItemView';
 import type { DeepProgress } from '../bindings/deep/DeepProgress';
 import type { DeepReport } from '../bindings/deep/DeepReport';
@@ -547,6 +548,16 @@ async function deepRun(
   return rows;
 }
 
+const extensions: Installed = {
+  profiles: 3,
+  extensions: [
+    { browser: 'Chrome', profile: 'Default', id: 'a'.repeat(32), name: 'Coupon Finder', on: true, every_site: true },
+    { browser: 'Chrome', profile: 'Default', id: 'b'.repeat(32), name: null, on: null, every_site: null },
+    { browser: 'Firefox', profile: 'x1.default-release', id: 'notes@example', name: 'Page Notes', on: false, every_site: false },
+  ],
+  unread: [{ browser: 'Edge', profile: 'Profile 1' }],
+};
+
 export const samplePc: PcApi = {
   deepFind: async (report) => {
     const items = deepItems();
@@ -645,6 +656,7 @@ export const samplePc: PcApi = {
   },
 
   openGuard: async () => {},
+  browserExtensions: async () => extensions,
   openSettings: async () => {
     throw 'The sample can’t open Windows settings.';
   },

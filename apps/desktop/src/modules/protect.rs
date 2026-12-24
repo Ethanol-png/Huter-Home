@@ -1,6 +1,27 @@
-//! The security checkup. Its results come with the dashboard.
+//! The security checkup, whose results come with the dashboard, and the browser
+//! extensions.
 
+use hu_cleaner::Locations;
+use hu_extensions::{Installed, Places};
+
+use crate::folders;
 use crate::jobs::background;
+
+/// The extensions of the browsers, as they are now. Only reads.
+#[tauri::command]
+pub async fn browser_extensions() -> Result<Installed, String> {
+    if !cfg!(windows) {
+        return Err(folders::ONLY_ON_WINDOWS.to_owned());
+    }
+    background(|| {
+        let folders = Locations::of_this_pc();
+        Ok(hu_extensions::list(&Places {
+            local_app_data: folders.local_app_data,
+            roaming_app_data: folders.roaming_app_data,
+        }))
+    })
+    .await
+}
 
 /// Opens the page of Windows' Settings app that belongs to a check. The screen
 /// names the check; the address comes from a fixed list.

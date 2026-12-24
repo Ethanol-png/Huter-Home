@@ -4164,6 +4164,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-extensions"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ts-rs",
+]
+
+[[package]]
 name = "hu-firewall"
 version = "0.1.0"
 dependencies = [
@@ -4550,6 +4560,7 @@ dependencies = [
  "hu-deepclean",
  "hu-defender",
  "hu-dns",
+ "hu-extensions",
  "hu-firewall",
  "hu-fix",
  "hu-hijack",

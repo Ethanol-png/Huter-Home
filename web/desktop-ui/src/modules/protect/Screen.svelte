@@ -7,6 +7,7 @@
   import { count, needsAction } from '../../lib/findings';
   import Defender from './Defender.svelte';
   import Dns from './Dns.svelte';
+  import Extensions from './Extensions.svelte';
   import Guard from './Guard.svelte';
   import Row from './Row.svelte';
 
@@ -65,6 +66,7 @@
   {/each}
   <Defender />
   <Dns />
+  <Extensions />
   <Guard />
   <p class="note">Nothing changes without your click. Changes are listed in the undo history.</p>
 </div>
@@ -72,6 +74,8 @@
 <style>
   .page {
     display: grid;
+    /* A section with long words wraps them instead of widening the page. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--hu-space-5);
     max-width: 960px;
   }

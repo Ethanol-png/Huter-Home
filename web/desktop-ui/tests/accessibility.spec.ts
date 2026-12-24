@@ -16,7 +16,8 @@ const RESULTS = [
   { path: 'scan/secrets', button: 'Find secret files', shows: 'wallet backup.txt' },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
   { path: 'clean/updates', button: null, shows: 'Notes' },
-  { path: 'protect', button: null, shows: 'Safe DNS' },
+  // The second name is from the list of browser extensions, which loads on its own.
+  { path: 'protect', button: null, shows: ['Safe DNS', 'Coupon Finder'] },
   { path: 'settings/data', button: null, shows: 'Which folders to back up' },
   { path: 'settings/report', button: 'Write the report', shows: 'This is all of it' },
 ];
@@ -43,7 +44,7 @@ for (const theme of ['night', 'paper']) {
       await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
       await tab.goto(`/#/${path}`);
       if (button) await tab.getByRole('button', { name: button, exact: true }).click();
-      await expect(tab.getByText(shows).first()).toBeVisible();
+      for (const text of [shows].flat()) await expect(tab.getByText(text).first()).toBeVisible();
       await expectNoProblems(tab);
     });
   }
