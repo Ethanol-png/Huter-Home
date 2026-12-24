@@ -10,6 +10,8 @@ export default {
     { label: 'Encrypted quarantine', ready: true },
     { label: 'Download and startup watch', ready: true },
     { label: 'Activity timeline', ready: true },
+    { label: 'Switched-off protection alerts', ready: true },
+    { label: 'Quiet during games and presentations', ready: true },
     { label: 'Secret file finder', ready: true },
   ],
 } satisfies ModuleInfo;

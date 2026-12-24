@@ -1,11 +1,11 @@
-//! Text from an extension, made safe to show.
+//! Names written by others, made safe to show.
 
 /// How much of a name is kept.
 const LONGEST: usize = 100;
 
-/// Without control characters and characters that can't be seen, or that change
-/// the direction text is read in. `None` if nothing is left.
-pub(crate) fn clean(text: &str) -> Option<String> {
+/// One line of at most 100 characters, without control characters and characters
+/// that can't be seen or that change the direction text is read in. `None` if nothing is left.
+pub fn plain_line(text: &str) -> Option<String> {
     let visible: String = text
         .chars()
         .map(|c| if c.is_whitespace() { ' ' } else { c })
@@ -36,7 +36,7 @@ fn is_hidden(c: char) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::clean;
+    use super::plain_line as clean;
 
     #[test]
     fn what_cant_be_seen_is_taken_out() {

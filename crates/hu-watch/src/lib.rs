@@ -8,6 +8,7 @@ pub mod journal;
 pub mod look;
 pub mod senses;
 pub mod service;
+pub mod settings;
 pub mod signature;
 pub mod tools;
 mod watcher;

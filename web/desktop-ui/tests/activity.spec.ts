@@ -70,3 +70,10 @@ test('a USB drive that was pulled out is not scanned', async ({ page }) => {
   await expect(page.getByText("That USB drive isn't plugged in any more.")).toBeVisible();
   await expect(page).not.toHaveURL(/scan/);
 });
+
+test('a protection that was switched off leads to the Protect screen', async ({ page }) => {
+  await page.goto('/#/scan/activity');
+  const setting = page.getByRole('listitem').filter({ hasText: 'SmartScreen was on and is now off' });
+  await setting.getByRole('link', { name: 'Open Protect' }).click();
+  await expect(page).toHaveURL(/#\/protect/);
+});

@@ -27,6 +27,7 @@ import type { LeftoversFound } from '../bindings/pc/LeftoversFound';
 import type { LeftoversMoved } from '../bindings/pc/LeftoversMoved';
 import type { MapFolder } from '../bindings/pc/MapFolder';
 import type { MovedView } from '../bindings/pc/MovedView';
+import type { Roots } from '../bindings/certificates/Roots';
 import type { Place } from '../bindings/pc/Place';
 import type { Progress } from '../bindings/pc/Progress';
 import type { SpeedPart } from '../bindings/pc/SpeedPart';
@@ -42,6 +43,8 @@ export interface PcApi {
   openGuard(): Promise<void>;
   /** The browsers' extensions. Only looks. */
   browserExtensions(): Promise<Installed>;
+  /** The trusted root certificates that are not Windows' own. Only looks. */
+  rootCertificates(): Promise<Roots>;
   /** Ends the running search, clean or test early. */
   stop(): Promise<void>;
 
@@ -113,6 +116,7 @@ const app: PcApi = {
   openSettings: (check) => invoke('open_settings', { check }),
   openGuard: () => invoke('guard_open'),
   browserExtensions: () => invoke('browser_extensions'),
+  rootCertificates: () => invoke('root_certificates'),
   stop: () => invoke('job_stop'),
 
   deepFind: (report) => invoke('deep_find', { language, progress: channel(report) }),

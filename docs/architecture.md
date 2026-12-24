@@ -16,6 +16,7 @@ crates/hu-vault         encrypted drives
 crates/hu-backup        encrypted backups, kept in an encrypted drive
 crates/hu-shred         the file shredder
 crates/hu-extensions    lists the browsers' extensions and what they can reach
+crates/hu-certificates  lists the trusted root certificates that aren't Windows' own
 crates/hu-maintenance   restore point, Windows' own clean-up and file check, drive optimisation
 crates/hu-windows-update  Windows updates and drivers: the list, and installing the chosen ones
 crates/hu-photo         copies of pictures without their hidden details
@@ -76,6 +77,16 @@ user and lists what is installed. It states facts only: no verdict, and nothing 
 health score. What can't be read is reported as not read. Names and manifests are
 treated as hostile text.
 
+## Trusted root certificates
+
+`hu-certificates` opens the root stores of the PC and the account, both group policy
+stores and the organisation's store with Windows' certificate functions, read-only and
+only if they exist. It leaves out what chains to a Microsoft root by Windows' own
+policy check and what is in the PC's store of third-party authorities, and lists the
+rest as facts. Nothing is fetched, parsed or removed, and nothing counts in the health
+score. A store that can't be read is reported as not read. Someone with administrator
+rights could hide a certificate, which the screen says.
+
 ## Encrypted drives
 
 `hu-vault` works in one folder and needs no administrator rights, so the app calls
@@ -105,6 +116,19 @@ travel mode, and `hu-dns` for the DNS part of travel mode. Both parts of travel 
 are written to the undo history with the same finding, so ending it takes back both.
 
 `tests/network` builds a home and a line of known speed inside one Linux machine.
+
+## Watching the protections
+
+About once an hour while Hüter is open, the watcher runs the security checks for
+Defender's protections, the firewall, SmartScreen, the permission prompt, old file
+sharing, Remote Desktop, the driver blocklist, memory integrity and Secure Boot, and
+no other checks. One that was on and is now off, on two looks a minute apart, goes into
+the timeline once. A change the person took back in Hüter's undo history is accepted
+silently. The first look, and the first after an update of Hüter, only remember.
+"Unknown" is neither said nor remembered. Nothing is switched back.
+
+While Windows reports a game, a full screen or a presentation, only urgent things pop
+up. The rest waits in the timeline and doesn't use up the day's one pop-up.
 
 ## Starting with Windows
 

@@ -16,8 +16,8 @@ const RESULTS = [
   { path: 'scan/secrets', button: 'Find secret files', shows: 'wallet backup.txt' },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
   { path: 'clean/updates', button: null, shows: 'Notes' },
-  // The second name is from the list of browser extensions, which loads on its own.
-  { path: 'protect', button: null, shows: ['Safe DNS', 'Coupon Finder'] },
+  // The last two names are from lists that load on their own.
+  { path: 'protect', button: null, shows: ['Safe DNS', 'Coupon Finder', 'Example Web Filter Root'] },
   { path: 'settings/data', button: null, shows: 'Which folders to back up' },
   { path: 'settings/report', button: 'Write the report', shows: 'This is all of it' },
 ];

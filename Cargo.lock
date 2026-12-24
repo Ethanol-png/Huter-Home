@@ -4031,6 +4031,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-certificates"
+version = "0.1.0"
+dependencies = [
+ "hu-core",
+ "serde",
+ "time",
+ "ts-rs",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "hu-checkup"
 version = "0.1.0"
 dependencies = [
@@ -4167,6 +4178,7 @@ dependencies = [
 name = "hu-extensions"
 version = "0.1.0"
 dependencies = [
+ "hu-core",
  "serde",
  "serde_json",
  "tempfile",
@@ -4473,6 +4485,7 @@ dependencies = [
 name = "hu-watch"
 version = "0.1.0"
 dependencies = [
+ "hu-checkup",
  "hu-core",
  "hu-fix",
  "hu-scan",
@@ -4554,6 +4567,7 @@ dependencies = [
  "hu-apps",
  "hu-backup",
  "hu-breach",
+ "hu-certificates",
  "hu-checkup",
  "hu-cleaner",
  "hu-core",

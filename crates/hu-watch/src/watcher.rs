@@ -11,6 +11,7 @@ use time::{Duration, OffsetDateTime};
 
 use crate::look::{FailedSignIn, Look, Running, Stick};
 use crate::senses::{Sense, Use};
+use crate::settings::Baseline;
 use crate::signature::Signature;
 use crate::tools::{Tool, ToolKind};
 
@@ -70,13 +71,20 @@ pub struct Memory {
     last_notice: Option<OffsetDateTime>,
     /// Seconds since 1970 of the last alert about each urgent thing.
     urgent: BTreeMap<String, i64>,
+    /// The protections as they were last seen.
+    pub(crate) settings: Option<Baseline>,
 }
 
 #[derive(Default)]
 pub struct Watcher {
     pub memory: Memory,
+    /// A game, a full screen or a presentation is running.
+    quiet: bool,
     busy: HashMap<i64, Busy>,
     last_look: Option<OffsetDateTime>,
+    pub(crate) settings_looked: Option<OffsetDateTime>,
+    /// Protections that looked switched off once, and since when.
+    pub(crate) pending: BTreeMap<String, OffsetDateTime>,
 }
 
 struct Busy {
@@ -98,6 +106,12 @@ pub struct Judge<'a> {
 impl Watcher {
     pub fn new(memory: Memory) -> Self {
         Self { memory, ..Self::default() }
+    }
+
+    /// While `quiet`, only urgent things pop up. The rest goes to the timeline
+    /// and leaves the day's pop-up for later.
+    pub fn set_quiet(&mut self, quiet: bool) {
+        self.quiet = quiet;
     }
 
     /// What is new since the last look, the most important first.
@@ -155,7 +169,8 @@ impl Watcher {
         let pop_up = match level {
             Level::Record => false,
             Level::Notice => {
-                let free = !self.memory.last_notice.is_some_and(|last| recent(last, BUDGET));
+                let free = !self.quiet
+                    && !self.memory.last_notice.is_some_and(|last| recent(last, BUDGET));
                 if free {
                     self.memory.last_notice = Some(now);
                 }

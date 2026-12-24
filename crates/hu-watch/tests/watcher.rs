@@ -310,3 +310,19 @@ fn the_service_hands_out_times_and_addresses_of_failed_sign_ins() {
     let locked = FailedSignIns(Arc::new(Fake::default()));
     assert!(locked.look(&()).is_err(), "a log that can't be read is not an empty one");
 }
+
+#[test]
+fn during_a_game_or_presentation_only_urgent_things_pop_up() {
+    let mut watcher = Watcher::default();
+    let event = |watcher: &mut Watcher, about: &str, level| {
+        watcher.event(about.into(), level, "watch.busy".into(), START).unwrap()
+    };
+    watcher.set_quiet(true);
+    let notice = event(&mut watcher, "x", Level::Notice);
+    assert_eq!((notice.level, notice.pop_up), (Level::Notice, false));
+    assert!(event(&mut watcher, "y", Level::Urgent).pop_up);
+    // The quiet one did not use up the day's pop-up.
+    watcher.set_quiet(false);
+    assert!(event(&mut watcher, "z", Level::Notice).pop_up);
+    assert!(!event(&mut watcher, "w", Level::Notice).pop_up);
+}

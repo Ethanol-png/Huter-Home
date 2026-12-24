@@ -14,6 +14,7 @@ mod finding;
 mod fix;
 mod module;
 mod score;
+mod text;
 mod view;
 
 pub use check::{Check, run_checks};
@@ -22,6 +23,7 @@ pub use finding::{Evidence, Finding, Status};
 pub use fix::{ActionGroup, Fix, Needs, Risk, UndoRecord, UndoState, UndoSupport};
 pub use module::{Area, Module};
 pub use score::{AreaScore, Counts, Overview, URGENT_CAP, Verdict};
+pub use text::plain_line;
 pub use view::{Dashboard, FindingView};
 
 /// Version of the shared JSON shapes. Raise it when a field changes meaning or

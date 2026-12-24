@@ -1,13 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "protect",
-  "description": "The Protect screen: opens the page of the Windows settings that belongs to a check, and the page about the browser extension, and lists the extensions of the browsers.",
+  "description": "The Protect screen: opens the page of the Windows settings that belongs to a check, and the page about the browser extension, lists the extensions of the browsers, and lists the trusted root certificates that are not Windows' own.",
   "windows": [
     "main"
   ],
   "permissions": [
     "allow-open-settings",
     "allow-guard-open",
-    "allow-browser-extensions"
+    "allow-browser-extensions",
+    "allow-root-certificates"
   ]
 }

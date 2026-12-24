@@ -32,6 +32,13 @@ let view: WatchView = {
       'Chat.exe used the camera for the first time',
       'All is well if you just made a video call or took a picture with it.',
     ),
+    event(
+      '2026-12-21T07:15:00Z',
+      'notice',
+      'watch.setting.changed',
+      'SmartScreen was on and is now off',
+      'If you changed this yourself, all is well. If not, look at it on the Protect screen. Hüter has not switched anything back.',
+    ),
     {
       ...event(
         '2026-12-20T21:00:00Z',

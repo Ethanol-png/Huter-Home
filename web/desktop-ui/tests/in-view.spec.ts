@@ -262,3 +262,12 @@ test('a file removed from a drive is reported where it was', async ({ page }) =>
   await expect(said).toContainText('Insurance.pdf is removed');
   await expect(said).toBeInViewport();
 });
+
+test('a certificate list that could not be read says so under its button', async ({ page }) => {
+  await standIn(page, {}, { root_certificates: DENIED });
+  await page.goto('/#/protect');
+  const card = page.getByRole('region', { name: 'Trusted root certificates' });
+  await card.getByRole('button', { name: 'Check the list again' }).click();
+  await expect(card.getByRole('alert')).toHaveText(DENIED);
+  await expect(card.getByRole('alert')).toBeInViewport();
+});

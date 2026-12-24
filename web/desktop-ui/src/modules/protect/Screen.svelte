@@ -5,6 +5,7 @@
   import { dashboard } from '../../lib/dashboard.svelte';
   import FindingItem from '../../lib/FindingItem.svelte';
   import { count, needsAction } from '../../lib/findings';
+  import Certificates from './Certificates.svelte';
   import Defender from './Defender.svelte';
   import Dns from './Dns.svelte';
   import Extensions from './Extensions.svelte';
@@ -67,6 +68,7 @@
   <Defender />
   <Dns />
   <Extensions />
+  <Certificates />
   <Guard />
   <p class="note">Nothing changes without your click. Changes are listed in the undo history.</p>
 </div>

@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::{Extension, Installed, files, is_every_site, text};
+use crate::{Extension, Installed, files, is_every_site};
+use hu_core::plain_line;
 
 const BROWSER: &str = "Firefox";
 const LIST_SIZE: u64 = 16 << 20;
@@ -24,7 +25,7 @@ pub(crate) fn list(roaming_app_data: Option<&Path>, all: &mut Installed) {
 }
 
 fn profile(folder_name: &str, folder: &Path, all: &mut Installed) {
-    let shown = text::clean(folder_name).unwrap_or_default();
+    let shown = plain_line(folder_name).unwrap_or_default();
     let listed = match files::json(&folder.join("extensions.json"), LIST_SIZE) {
         Ok(Some(listed)) => listed,
         // A profile that never had an add-on may have no list yet.
@@ -54,11 +55,11 @@ fn profile(folder_name: &str, folder: &Path, all: &mut Installed) {
         all.extensions.push(Extension {
             browser: BROWSER.to_owned(),
             profile: shown.clone(),
-            id: text_of(addon, "id").and_then(|id| text::clean(&id)).unwrap_or_default(),
+            id: text_of(addon, "id").and_then(|id| plain_line(&id)).unwrap_or_default(),
             name: addon
                 .get("defaultLocale")
                 .and_then(|words| text_of(words, "name"))
-                .and_then(|name| text::clean(&name)),
+                .and_then(|name| plain_line(&name)),
             on: addon.get("active").and_then(Value::as_bool),
             every_site: origins
                 .and_then(Value::as_array)
