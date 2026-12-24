@@ -206,3 +206,10 @@ fn the_memory_is_kept_and_an_old_one_still_loads() {
     again.forget_settings();
     assert_eq!(twice(&mut again, FIREWALL, Status::Urgent, 120), []);
 }
+
+#[test]
+fn one_that_counts_as_only_worth_knowing_is_still_news_when_it_goes_off() {
+    let shield = "checkup.ransomware-shield";
+    let news = twice(&mut saw_on(shield), shield, Status::Info, 60);
+    assert_eq!((news.len(), news[0].level), (1, Level::Notice));
+}

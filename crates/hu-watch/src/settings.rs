@@ -34,6 +34,9 @@ pub const WATCHED: [(&str, &str); 14] = [
     ("checkup.secure-boot", "Secure Boot"),
 ];
 
+/// The watched checks whose "off" is only worth knowing.
+const OPTIONAL: [&str; 2] = ["checkup.network-protection", "checkup.ransomware-shield"];
+
 /// Whether the check with this id is one of the watched ones.
 pub fn is_watched(id: &str) -> bool {
     WATCHED.iter().any(|(watched, _)| *watched == id)
@@ -105,8 +108,14 @@ impl Watcher {
             let remember = Remembered { status: finding.status, at: now.unix_timestamp() };
             let was = baseline.seen.get(*id).copied();
             // An antivirus that needs an update has not been switched off.
-            let off =
-                finding.status.needs_action() && finding.text.id != "checkup.antivirus.other-old";
+            // For the score, some checks call "off" only worth knowing. Having
+            // been switched off is still news. An antivirus that needs an update
+            // has not been switched off.
+            let off = (finding.status != Status::Good
+                && OPTIONAL.contains(id)
+                && finding.text.id.strip_prefix(id) == Some(".off"))
+                || (finding.status.needs_action()
+                    && finding.text.id != "checkup.antivirus.other-old");
             if let Some(was) = was.filter(|was| off && was.status == Status::Good) {
                 let first = pending.get(*id).copied().unwrap_or(now);
                 if now - first < CONFIRM {
