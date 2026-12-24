@@ -10,7 +10,6 @@ export default {
     { label: 'Internet speed test', ready: true },
     { label: 'App firewall', ready: true },
     { label: 'Wi-Fi and DNS checks', ready: true },
-    { label: 'Activity timeline', ready: false },
     { label: 'Travel mode', ready: true },
   ],
 } satisfies ModuleInfo;

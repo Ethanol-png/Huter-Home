@@ -1,0 +1,45 @@
+# Adding an ad blocker to the browser. Which browsers run which version changes;
+# it was checked on the date below, with these pages.
+# Chrome: https://github.com/gorhill/uBlock
+# Edge: https://learn.microsoft.com/en-us/microsoft-edge/extensions/developer-guide/manifest-v3
+
+title = "Block ads and trackers"
+intro = "An ad blocker stops many adverts and trackers, including some adverts that lead to scams. It doesn't stop everything."
+checked = "2026-12-23"
+
+[[section]]
+id = "which"
+title = "Pick the one for your browser"
+
+[[section.step]]
+id = "firefox"
+text = "In Firefox, add uBlock Origin."
+why = "Firefox still runs the full version."
+link = "https://github.com/gorhill/uBlock"
+link_label = "uBlock Origin"
+
+[[section.step]]
+id = "lite"
+text = "In Chrome or Edge, add uBlock Origin Lite."
+why = "These browsers have stopped, or are stopping, the kind of add-on the full version is. Lite is by the same project and does a little less."
+link = "https://github.com/uBlockOrigin/uBOL-home"
+link_label = "uBlock Origin Lite"
+
+[[section]]
+id = "safely"
+title = "Add it safely"
+
+[[section.step]]
+id = "store"
+text = "Install it through the link on the project's own page, to your browser's add-on store, and check the name."
+why = "Copies with similar names can be harmful."
+
+[[section.step]]
+id = "one"
+text = "Use one ad blocker, not several."
+why = "They can get in each other's way and break pages."
+
+[[section.step]]
+id = "broken"
+text = "If a site you trust stops working, switch the blocker off for that site only."
+why = "The rest stay protected."

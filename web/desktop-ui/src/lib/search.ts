@@ -28,6 +28,8 @@ export function search(query: string, findings: readonly FindingView[]): SearchR
         page: m.id,
       })),
     ),
+    { title: "I think I've been hacked", where: 'Help and guides', page: 'help' },
+    { title: 'Help and guides', where: 'Screen', page: 'help' },
     { title: 'Undo history', where: 'Screen', page: 'undo' },
     { title: 'Settings', where: 'Screen', page: 'settings' },
   ];

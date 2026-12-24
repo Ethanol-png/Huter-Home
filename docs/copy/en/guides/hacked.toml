@@ -1,0 +1,137 @@
+# What to do when someone may have got into a PC or an account, in the order to
+# do it. Facts and links were checked on the date below. The numbers are the ones
+# in breach.toml.
+
+title = "I think I've been hacked"
+intro = "Work from the top down. A checklist can't prove that nobody is still in, so get help if anything stays odd. The numbers are Australian."
+checked = "2026-12-23"
+
+[[section]]
+id = "disconnect"
+title = "1. Disconnect"
+
+[[section.step]]
+id = "offline"
+text = "Take this PC off the internet: switch off Wi-Fi or unplug the network cable."
+why = "It cuts the line to anyone controlling the PC from far away."
+
+[[section.step]]
+id = "hang-up"
+text = "If someone is on the phone telling you what to do, hang up. Don't answer them again."
+why = "A real bank or company won't mind you hanging up and calling back on a number you looked up yourself."
+
+[[section.step]]
+id = "money"
+text = "If money is moving, or you typed bank details for them, call your bank now on the number on your card."
+why = "This one can't wait for the other steps. The sooner the bank knows, the more it can stop."
+
+[[section]]
+id = "other-device"
+title = "2. Use a different, clean device"
+
+[[section.step]]
+id = "clean-device"
+text = "Do the password steps on another phone or computer that you trust, not on this PC."
+why = "If something on this PC records what you type, it would see the new passwords too."
+
+[[section]]
+id = "secure"
+title = "3. Email first, then your bank"
+
+[[section.step]]
+id = "email"
+text = "Change your email password to a new one used nowhere else, and turn on two-step sign-in or a passkey."
+why = "Whoever holds your email can reset the passwords of your other accounts."
+
+[[section.step]]
+id = "email-settings"
+text = "In your email settings, remove forwarding rules, recovery addresses and phone numbers that aren't yours."
+why = "They let someone keep reading your mail or get back in after you change the password."
+
+[[section.step]]
+id = "bank"
+text = "Change your bank password, check recent payments, and tell the bank what happened."
+why = "The bank can watch the account and block cards."
+
+[[section.step]]
+id = "others"
+text = "Then change the passwords of shopping, social and other accounts, a different one for each."
+why = "Stolen passwords get tried on other sites."
+
+[[section]]
+id = "sessions"
+title = "4. Sign out everywhere else"
+
+[[section.step]]
+id = "google"
+text = "For a Google account, look through your devices and sign out every one you don't know."
+why = "A new password doesn't always end a sign-in that is already open."
+link = "https://support.google.com/accounts/answer/3067630"
+link_label = "Google: your devices"
+
+[[section.step]]
+id = "microsoft"
+text = "For a Microsoft account, use \"Sign out everywhere\" in its security settings."
+why = "It can take up to a day, and an Xbox has to be signed out separately."
+link = "https://support.microsoft.com/en-au/account-billing/how-to-sign-out-of-your-microsoft-account-everywhere-58da4a74-a719-43a6-9dd0-74a7e613229f"
+link_label = "Microsoft: sign out everywhere"
+
+[[section.step]]
+id = "other-accounts"
+text = "Do the same on your bank, social and other accounts where their security settings offer it."
+why = "Each account keeps its own list of who is signed in."
+
+[[section]]
+id = "scan"
+title = "5. Scan this PC"
+
+[[section.step]]
+id = "hueter"
+text = "Run a scan with Hüter, on the \"Scan & remove\" screen."
+why = "A scan can find known harmful files. Finding nothing does not show that the PC is clean."
+
+[[section.step]]
+id = "defender"
+text = "Then open Windows Security, choose \"Virus & threat protection\", then \"Scan options\", and run the Microsoft Defender offline scan."
+why = "The PC restarts and looks before Windows is fully running, where some harmful programs can't hide. Save your work first."
+link = "https://support.microsoft.com/help/17466"
+link_label = "Microsoft: virus protection"
+
+[[section]]
+id = "remote"
+title = "6. Check what starts and who can connect"
+
+[[section.step]]
+id = "startup"
+text = "Look through \"Startup items\" on the \"Clean & speed up\" screen and switch off what you don't know."
+why = "Harmful programs often set themselves to start with Windows."
+
+[[section.step]]
+id = "remote-tools"
+text = "Look through your installed apps and remove remote-control tools you didn't choose yourself, such as AnyDesk or TeamViewer."
+why = "Scammers ask people to install these so they can come back later."
+
+[[section]]
+id = "help"
+title = "7. Get help and report"
+
+[[section.step]]
+id = "reinstall"
+text = "Reinstall Windows, or have someone you trust do it, if someone controlled the PC, a scan keeps finding things, or it still behaves oddly."
+why = "A clean install from a USB stick removes everything on the drive, your files too, so copy your documents and pictures first."
+link = "https://support.microsoft.com/en-us/help/12415"
+link_label = "Microsoft: recovery options"
+
+[[section.step]]
+id = "idcare"
+text = "For free help with identity theft or a remote-access scam, call IDCARE on 1800 595 160, on weekdays."
+why = "They work out a plan for your case."
+link = "https://www.idcare.org/contact"
+link_label = "IDCARE"
+
+[[section.step]]
+id = "report"
+text = "Report a cybercrime, or call the Cyber Security Hotline on 1300 292 371. If you are in danger, call 000."
+why = "The hotline answers day and night."
+link = "https://www.cyber.gov.au/guidance/help-during-a-cybercrime"
+link_label = "Help during a cybercrime"
