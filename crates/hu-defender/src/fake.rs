@@ -1,12 +1,13 @@
 //! A pretend Defender for tests, here and in other crates.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use hu_fix::Problem;
 
 use crate::{Defender, Protection, Settings};
 
-pub struct Fake(Mutex<Settings>);
+pub struct Fake(Mutex<Settings>, AtomicBool);
 
 impl Default for Fake {
     /// As on a new PC.
@@ -17,7 +18,12 @@ impl Default for Fake {
 
 impl Fake {
     pub fn new(settings: Settings) -> Self {
-        Self(Mutex::new(settings))
+        Self(Mutex::new(settings), AtomicBool::new(false))
+    }
+
+    /// Cuts the PC off from Microsoft, so that no new definitions arrive.
+    pub fn go_offline(&self) {
+        self.1.store(true, Ordering::Release);
     }
 
     pub fn now(&self) -> MutexGuard<'_, Settings> {
@@ -63,6 +69,10 @@ impl Defender for Fake {
     }
 
     fn update_definitions(&self) -> Result<(), Problem> {
+        if self.1.load(Ordering::Acquire) {
+            // As Windows says it.
+            return Err(Problem::failed("HRESULT Call failed with: 0x80041001"));
+        }
         self.now().definitions_age = 0;
         Ok(())
     }

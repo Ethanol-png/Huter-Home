@@ -13,11 +13,13 @@ use crate::estimate::{self, History, Phase, Timing};
 use crate::progress::{Paused, Progress, Row, State};
 use crate::review::{SavedTick, StepId};
 use crate::switches::{Ctx, Switches};
-use crate::{Choice, Done, Failed, Item, Review, Saved, Step};
+use crate::{Choice, Done, Failed, Item, Review, Saved, Step, plain};
 
 pub struct Engine {
     steps: Vec<Box<dyn Step>>,
     history: Option<History>,
+    /// The last apply stopped for want of a restore point.
+    held: bool,
 }
 
 /// What a finished apply did.
@@ -36,6 +38,10 @@ pub struct Report {
     pub notes: Vec<TextRef>,
     /// The person stopped before the end.
     pub stopped: bool,
+    /// Set if a restore point was ticked and none was made, and says why, in
+    /// words for the person. Nothing after it was run. The same review can be
+    /// applied again, with or without the restore point.
+    pub no_restore_point: Option<String>,
 }
 
 /// Rows plus what the estimates need, behind one lock.
@@ -84,7 +90,7 @@ impl Engine {
     /// The steps run in the order of [`StepId`].
     pub fn new(mut steps: Vec<Box<dyn Step>>, history: Option<History>) -> Self {
         steps.sort_by_key(|step| step.id());
-        Self { steps, history }
+        Self { steps, history, held: false }
     }
 
     pub fn files(&self, key: &str, from: usize, count: usize) -> Vec<hu_cleaner::junk::Line> {
@@ -99,6 +105,7 @@ impl Engine {
         tell: &(dyn Fn(&Progress) + Sync),
     ) -> Review {
         switches.reset();
+        self.held = false;
         let mut items = Vec::new();
         let mut incomplete = false;
         let ids: Vec<StepId> = self.steps.iter().map(|step| step.id()).collect();
@@ -143,6 +150,10 @@ impl Engine {
 
     /// Does what is ticked. Steps with nothing ticked are not run at all,
     /// except the health check, which looks at how the PC is now.
+    ///
+    /// The restore point comes first. If it was ticked and isn't made, nothing
+    /// else runs and [`Report::no_restore_point`] says why: going on without one
+    /// is for the person to choose, by applying again with it unticked.
     pub fn apply(
         &mut self,
         review: &Review,
@@ -178,6 +189,9 @@ impl Engine {
             (count > 0).then_some(count)
         };
 
+        let restore_wanted = units(StepId::RestorePoint).is_some();
+        // The person was told there is no restore point, and unticked it.
+        let went_without = std::mem::take(&mut self.held) && !restore_wanted;
         let mut done = Done::default();
         let mut batches = Vec::new();
         let rows = self.run(switches, Phase::Apply, &ids, units, tell, |step, ctx, row| {
@@ -194,11 +208,34 @@ impl Engine {
             done.left_alone += result.left_alone;
             batches.extend(result.batch);
             done.changes.extend(result.changes);
-            done.failed.extend(result.failed);
+            done.failed.extend(result.failed.into_iter().map(|failed| Failed {
+                reason: plain::reason(step.id(), Phase::Apply, failed.reason),
+                ..failed
+            }));
             done.after_restart.extend(result.after_restart);
             done.notes.extend(result.notes);
             Ok(())
         });
+        let no_restore_point = rows
+            .iter()
+            .find(|row| restore_wanted && row.step == StepId::RestorePoint && row.count == 0)
+            .filter(|_| !switches.stopped())
+            .map(|row| match (&row.state, done.failed.first()) {
+                (_, Some(failed)) => failed.reason.clone(),
+                (State::Failed { reason }, None) => reason.clone(),
+                _ => "It was skipped.".to_owned(),
+            });
+        self.held = no_restore_point.is_some();
+        let restore_point = review.items.iter().find(|item| item.step == StepId::RestorePoint);
+        if let (true, Some(item)) = (went_without, restore_point) {
+            done.failed.insert(
+                0,
+                Failed {
+                    text: item.text.clone(),
+                    reason: "It couldn't be made, and you chose to go on without one.".to_owned(),
+                },
+            );
+        }
         Report {
             rows,
             count: done.count,
@@ -210,6 +247,7 @@ impl Engine {
             after_restart: done.after_restart,
             notes: done.notes,
             stopped: switches.stopped(),
+            no_restore_point,
         }
     }
 
@@ -309,7 +347,9 @@ impl Engine {
                 row.done = board.rows[index].done;
                 row.total = board.rows[index].total;
                 row.state = match result {
-                    Err(reason) => State::Failed { reason },
+                    Err(reason) => {
+                        State::Failed { reason: plain::reason(step.id(), phase, reason) }
+                    }
                     Ok(()) if skipped => State::Skipped,
                     Ok(()) => State::Done,
                 };
@@ -318,8 +358,14 @@ impl Engine {
                 board.paused = None;
                 board.show();
             }
+            // A restore point was asked for and there is none, so nothing that
+            // comes after it may happen.
+            let without = phase == Phase::Apply
+                && row.step == StepId::RestorePoint
+                && units(row.step).is_some()
+                && row.count == 0;
             // A step that was cut short says nothing about how long it takes.
-            if let (Some(history), State::Done) = (&self.history, &row.state) {
+            if let (Some(history), State::Done, false) = (&self.history, &row.state, without) {
                 let _ = history.add(Timing {
                     step: row.step,
                     phase,
@@ -327,6 +373,9 @@ impl Engine {
                     units: units(step.id()).or(row.total).unwrap_or(row.count),
                     seconds: start.elapsed().as_secs_f64(),
                 });
+            }
+            if without {
+                break;
             }
         }
 

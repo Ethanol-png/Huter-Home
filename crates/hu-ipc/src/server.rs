@@ -22,6 +22,8 @@ const MAX_WAITING: usize = 8;
 const PROGRESS_TIME: Duration = Duration::from_millis(200);
 const SILENCE_TIME: Duration = Duration::from_secs(20);
 const MAX_HISTORY: usize = 500;
+/// The most changes one request puts back, which is more than one click makes.
+pub const MAX_AT_ONCE: usize = 200;
 const MAX_FINDING_ID: usize = 200;
 
 /// The service's side: the engine, and the requests that wait for approval.
@@ -172,6 +174,48 @@ async fn answer<S: AsyncRead + AsyncWrite + Unpin>(
                 }
             }
         }
+        Request::UndoMany { changes, .. } if changes.len() > MAX_AT_ONCE => {
+            Err(Problem::bad_request("too many changes at once"))
+        }
+        Request::UndoMany { changes, anyway } => {
+            let ids = changes.clone();
+            let found = service
+                .work(move |engine| {
+                    Ok(ids.iter().map(|id| engine.approval_to_undo(id)).collect::<Vec<_>>())
+                })
+                .await;
+            match found {
+                Err(problem) => Err(problem),
+                Ok(found) => {
+                    // One yes covers them all, so the strictest rule decides. There
+                    // is nothing to ask about if none of them can be undone.
+                    let strictest = found.iter().flatten().copied().max_by_key(|&a| strictness(a));
+                    let permitted = match strictest {
+                        Some(approval) => {
+                            permit(service, stream, caller, approval, Way::Undo).await?
+                        }
+                        None => Ok(()),
+                    };
+                    match permitted {
+                        Err(problem) => Err(problem),
+                        Ok(()) => service
+                            .work(move |engine| {
+                                Ok(changes
+                                    .iter()
+                                    .zip(found)
+                                    .map(|(id, found)| {
+                                        // Only what was looked at before the question.
+                                        found.and_then(|_| engine.undo(id, anyway))
+                                    })
+                                    .map(|done| done.map(|record| Box::new(without_state(record))))
+                                    .collect())
+                            })
+                            .await
+                            .map(Reply::UndoneMany),
+                    }
+                }
+            }
+        }
         Request::Undo { change, anyway } => {
             let id = change.clone();
             let approval = service.work(move |engine| engine.approval_to_undo(&id)).await;
@@ -187,6 +231,14 @@ async fn answer<S: AsyncRead + AsyncWrite + Unpin>(
             }
         }
     })
+}
+
+const fn strictness(approval: Approval) -> u8 {
+    match approval {
+        Approval::Never => 0,
+        Approval::ToUndo => 1,
+        Approval::Always => 2,
+    }
 }
 
 /// Makes a change and sends how far it is. If the app goes away, the change is

@@ -11,14 +11,16 @@ use hu_cleaner::holding::IfTaken;
 use hu_cleaner::junk::Line;
 use hu_cleaner::left_behind::{self, LeftFolder};
 use hu_cleaner::{BatchId, Control, Locations, rules};
-use hu_core::{Catalog, Finding, Overview, PlainWords};
+use hu_core::{Catalog, Finding, PlainWords, URGENT_CAP};
 use hu_deepclean::steps::{
     AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Leftovers, Moved, Orphaned,
     Pending, Ran, Sort, Startups, SystemUpdate, SystemUpdates, ThisBin, Threat, Threats,
 };
 use hu_deepclean::{
-    Choice, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step, StepId, Switches,
+    After, Choice, Compared, Engine, Failed, History, Item, Progress, Review, Row, Saved, Step,
+    StepId, Switches, compare,
 };
+use hu_fix::Problem;
 use hu_ipc::Client;
 use hu_maintenance::{FileCheck, RECENT_SECONDS};
 use hu_scan::{Kind, Report as ScanReport};
@@ -139,6 +141,53 @@ pub struct DeepReport {
     /// What was found out along the way, such as that Windows' files are fine.
     #[serde(default)]
     pub notes: Vec<String>,
+    /// What still needs fixing, if the checks ran again.
+    #[serde(default)]
+    pub left: Option<DeepLeft>,
+}
+
+/// What the score alone can't say about before and after.
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "deep/"))]
+pub struct DeepLeft {
+    /// How many checks said that something needs fixing.
+    pub to_fix_before: u32,
+    pub to_fix_after: u32,
+    /// Needed fixing before and couldn't be read afterwards.
+    pub unread: u32,
+    /// What is urgent still.
+    pub urgent: Vec<String>,
+    /// The score stays at this or below while anything is urgent.
+    pub cap: u8,
+}
+
+impl DeepLeft {
+    fn new(compared: &Compared, after: &After, catalog: &Catalog) -> Self {
+        Self {
+            to_fix_before: compared.to_fix_before,
+            to_fix_after: after.to_fix,
+            unread: after.unread,
+            urgent: after.urgent.iter().map(|text| catalog.words(text).title).collect(),
+            cap: URGENT_CAP,
+        }
+    }
+}
+
+/// How a click on "Apply selected" ended.
+#[derive(Serialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(export, export_to = "deep/"))]
+pub enum DeepApplied {
+    Finished {
+        report: Box<DeepReport>,
+    },
+    /// The restore point that was ticked couldn't be made, so nothing was
+    /// changed and the scan still holds.
+    NoRestorePoint {
+        reason: String,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -195,6 +244,16 @@ fn recent(restore_point: Option<i64>) -> Option<OffsetDateTime> {
     ((OffsetDateTime::now_utc() - made).whole_seconds() < RECENT_SECONDS).then_some(made)
 }
 
+/// Why a change didn't happen. For a restore point and for Defender's list of
+/// malware, the service's own sentence says what happened and what to do.
+fn why(action: &str, problem: Problem, catalog: &Catalog) -> String {
+    const SAYS_IT_ALL: [&str; 2] = ["windows.make-restore-point", "defender.update-definitions"];
+    match problem {
+        Problem::Failed { detail } if SAYS_IT_ALL.contains(&action) => detail,
+        problem => Trouble::new(&problem, catalog).means,
+    }
+}
+
 fn chore(key: &str, text: &str, action: &str, ticked: bool) -> Option<Chore> {
     let fix = fixes::offer(action, &Value::Null)?;
     Some(Chore { key: key.to_owned(), text: text.into(), fix, ticked })
@@ -221,7 +280,7 @@ fn upkeep_steps(upkeep: &Upkeep, catalog: &Arc<Catalog>) -> [Box<dyn Step>; 4] {
         let catalog = Arc::clone(catalog);
         let run = Box::new(move |chore: &Chore, tell: &dyn Fn(Option<f64>)| {
             fixes::apply(&chore.fix.id, &chore.fix.params, &chore.text.id, tell)
-                .map_err(|problem| Trouble::new(&problem, &catalog).means)?;
+                .map_err(|problem| why(&chore.fix.id, problem, &catalog))?;
             match chore.fix.id.as_str() {
                 "windows.check-files" => files_found(&catalog),
                 _ => Ok(Ran::default()),
@@ -318,7 +377,7 @@ fn engine(
         Box::new(move |finding, fix| {
             fixes::apply(&fix.id, &fix.params, &finding.text.id, &|_| ())
                 .map(|record| record.map(|record| record.id))
-                .map_err(|problem| Trouble::new(&problem, &words).means)
+                .map_err(|problem| why(&fix.id, problem, &words))
         }),
     );
     let mut steps: Vec<Box<dyn Step>> = vec![
@@ -571,10 +630,6 @@ fn app_updates(catalog: &Arc<Catalog>) -> AppUpdates {
     )
 }
 
-fn score(findings: &Mutex<Vec<Finding>>) -> Option<u8> {
-    Overview::from_findings(&findings.lock().unwrap_or_else(PoisonError::into_inner)).score
-}
-
 /// Scans. Changes nothing.
 #[tauri::command]
 pub async fn deep_find(
@@ -637,14 +692,15 @@ pub async fn deep_files(
     Ok(scan.engine.files(&key, from, PAGE))
 }
 
-/// Does what the person ticked, and nothing else.
+/// Does what the person ticked, and nothing else. A restore point that was
+/// ticked and can't be made ends the run before anything changes.
 #[tauri::command]
 pub async fn deep_apply(
     choices: Vec<Choice>,
     progress: Channel<Progress>,
     deep: State<'_, Deep>,
     jobs: State<'_, Jobs>,
-) -> Result<DeepReport, String> {
+) -> Result<DeepApplied, String> {
     let deep = deep.inner().clone();
     jobs.run(move |_| {
         // Taken, so that one scan can't be applied twice.
@@ -652,11 +708,20 @@ pub async fn deep_apply(
         if OffsetDateTime::now_utc() - scan.review.at > STALE {
             return Err("This scan is more than a day old. Scan again.".to_owned());
         }
-        let score_before = score(&scan.findings);
-        scan.findings.lock().unwrap_or_else(PoisonError::into_inner).clear();
+        // Empty until the checks run again at the end.
+        let before =
+            std::mem::take(&mut *scan.findings.lock().unwrap_or_else(PoisonError::into_inner));
         let done = scan.engine.apply(&scan.review, &choices, &deep.0.switches, &|now| {
             send(&progress, now.clone());
         });
+        if let Some(reason) = done.no_restore_point {
+            // Nothing was changed, so the person can apply the same scan again.
+            *scan.findings.lock().unwrap_or_else(PoisonError::into_inner) = before;
+            *deep.scan() = Some(scan);
+            return Ok(DeepApplied::NoRestorePoint { reason });
+        }
+        let compared =
+            compare(&before, &scan.findings.lock().unwrap_or_else(PoisonError::into_inner));
         let report = DeepReport {
             at: OffsetDateTime::now_utc(),
             rows: done.rows,
@@ -664,9 +729,8 @@ pub async fn deep_apply(
             bytes: done.bytes,
             left_alone: done.left_alone,
             stopped: done.stopped,
-            score_before,
-            // Empty, so `None`, if the checks didn't run again.
-            score_after: score(&scan.findings),
+            score_before: compared.score_before,
+            score_after: compared.after.as_ref().and_then(|after| after.score),
             batches: done.batches,
             changes: done.changes,
             failed: done.failed.iter().map(|f| DeepFailed::new(f, &scan.catalog)).collect(),
@@ -676,12 +740,16 @@ pub async fn deep_apply(
                 .map(|text| scan.catalog.words(text).title)
                 .collect(),
             notes: done.notes.iter().map(|text| scan.catalog.words(text).title).collect(),
+            left: compared
+                .after
+                .as_ref()
+                .map(|after| DeepLeft::new(&compared, after, &scan.catalog)),
         };
         // The files and settings have their own lines in the undo history, so
         // not keeping the report loses no way back.
         let _ = report_file().map(|file| file.write(std::slice::from_ref(&report)));
         let _ = saved_file().map(|file| file.clear());
-        Ok(report)
+        Ok(DeepApplied::Finished { report: Box::new(report) })
     })
     .await
 }
@@ -714,7 +782,7 @@ pub async fn deep_save(choices: Vec<Choice>, deep: State<'_, Deep>) -> Result<()
     background(move || {
         let saved = deep.scan().as_ref().ok_or("Scan first.")?.engine.save(&choices);
         saved_file()
-            .ok_or("This only works on Windows so far.")?
+            .ok_or(folders::NO_FOLDER)?
             .write(&[saved])
             .map_err(|error| format!("Hüter couldn't keep your choices: {error}"))
     })
@@ -747,7 +815,7 @@ pub async fn deep_report() -> Result<Option<DeepReport>, String> {
 #[tauri::command]
 pub async fn deep_undo_all(jobs: State<'_, Jobs>) -> Result<DeepUndone, String> {
     jobs.run(|_| {
-        let file = report_file().ok_or("This only works on Windows so far.")?;
+        let file = report_file().ok_or(folders::NO_FOLDER)?;
         let mut report = file
             .read()
             .map_err(|error| format!("Hüter can't read the last report: {error}"))?
@@ -765,13 +833,20 @@ pub async fn deep_undo_all(jobs: State<'_, Jobs>) -> Result<DeepUndone, String> 
                 Err(_) => undone.left += 1,
             }
         }
-        // The last change first, as each may build on the one before.
+        // The last change first, as each may build on the one before. The settings
+        // go together, so that Windows asks for permission once.
+        let mut settings = Vec::new();
         for change in report.changes.iter().rev() {
-            match super::undo::put_back_anywhere(change) {
-                Ok(()) => undone.settings += 1,
-                Err(_) => undone.left += 1,
+            match super::undo::is_listed(change) {
+                Ok(false) => settings.push(change.clone()),
+                Ok(true) if super::undo::undo_change(change).is_ok() => undone.settings += 1,
+                _ => undone.left += 1,
             }
         }
+        let asked = settings.len();
+        let back = fixes::undo_all(settings);
+        undone.settings += back as u64;
+        undone.left += (asked - back) as u64;
         // Keep only what can still be brought back, so that the report doesn't
         // offer to undo it a second time. If this fails, the offer just stays.
         if let Ok(held) = holding.batches() {
@@ -793,4 +868,23 @@ pub async fn deep_undo_all(jobs: State<'_, Jobs>) -> Result<DeepUndone, String> 
         Ok(undone)
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_restore_point_and_new_definitions_that_fail_are_told_in_one_piece() {
+        let catalog = Catalog::load("en").unwrap();
+        let said = "System Protection is off.";
+        for action in ["windows.make-restore-point", "defender.update-definitions"] {
+            assert_eq!(why(action, Problem::failed(said), &catalog), said);
+            // Other problems keep their own words.
+            let gone = why(action, Problem::NoService, &catalog);
+            assert!(gone.contains("Installing Hüter again"), "{gone}");
+        }
+        let other = why("firewall.turn-on", Problem::failed(said), &catalog);
+        assert!(other.starts_with("Nothing was changed."), "{other}");
+    }
 }

@@ -131,6 +131,23 @@ fn another_antivirus_is_left_alone() {
 }
 
 #[test]
+fn an_update_that_cannot_be_fetched_says_what_to_do_without_a_number() {
+    let bench = Bench::new(all_off());
+    bench.defender.go_offline();
+
+    let Err(Problem::Failed { detail }) =
+        bench.engine.apply(UpdateDefinitions::NAME, &Value::Null, "")
+    else {
+        panic!("it went through");
+    };
+
+    assert!(detail.contains("connected to the internet"), "{detail}");
+    assert!(!detail.contains("0x") && !detail.contains("HRESULT"), "{detail}");
+    assert_eq!(bench.defender.now().definitions_age, 9);
+    assert!(bench.engine.history().unwrap().is_empty());
+}
+
+#[test]
 fn what_opens_something_needs_approval() {
     let actions = list(&Arc::new(Fake::default()));
     for (name, params) in everything() {

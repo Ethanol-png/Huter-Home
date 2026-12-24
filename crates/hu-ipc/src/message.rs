@@ -26,6 +26,13 @@ pub enum Request {
         /// Also if the setting was changed again in the meantime.
         anyway: bool,
     },
+    /// Puts several back in the order given, so that an administrator is asked
+    /// once for all of them.
+    UndoMany {
+        changes: Vec<String>,
+        /// As in `Undo`.
+        anyway: bool,
+    },
     /// The changes the service made, newest first.
     History,
     /// Read something that needs administrator rights to read.
@@ -54,6 +61,8 @@ pub enum Reply {
     /// `None` if there was nothing to change.
     Applied(Option<Box<UndoRecord>>),
     Undone(Box<UndoRecord>),
+    /// One answer for each change asked about, in the same order.
+    UndoneMany(Vec<Result<Box<UndoRecord>, Problem>>),
     History(Vec<UndoRecord>),
     Answer(Value),
     Problem(Problem),

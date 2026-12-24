@@ -5,6 +5,7 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import { inApp } from '../backend';
 import type { About } from '../bindings/pc/About';
 import type { Battery } from '../bindings/pc/Battery';
+import type { DeepApplied } from '../bindings/deep/DeepApplied';
 import type { DeepChoice } from '../bindings/deep/DeepChoice';
 import type { DeepFound } from '../bindings/deep/DeepFound';
 import type { DeepProgress } from '../bindings/deep/DeepProgress';
@@ -43,7 +44,8 @@ export interface PcApi {
   deepFind(report: (progress: DeepProgress) => void): Promise<DeepFound>;
   /** Up to 100 files behind an item, biggest first, starting at `from`. */
   deepFiles(key: string, from: number): Promise<JunkLine[]>;
-  deepApply(choices: DeepChoice[], report: (progress: DeepProgress) => void): Promise<DeepReport>;
+  /** Changes nothing if a ticked restore point can't be made, and says so. */
+  deepApply(choices: DeepChoice[], report: (progress: DeepProgress) => void): Promise<DeepApplied>;
   deepPause(paused: boolean): Promise<void>;
   deepSkip(): Promise<void>;
   deepStop(): Promise<void>;

@@ -1,7 +1,7 @@
 //! The service's rules, on a pretend PC and a pretend pipe.
 #![allow(clippy::unwrap_used)]
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -198,6 +198,7 @@ async fn a_program_of_another_user_is_refused() {
         Request::History,
         apply("test.harmless"),
         undo(&record.id),
+        Request::UndoMany { changes: vec![record.id.clone()], anyway: false },
         Request::Look { name: "test.breaks".into(), params: Value::Null },
     ] {
         assert_eq!(pc.ask(SOMEONE_ELSE, request.clone()).await, Err(Problem::NotAllowed));
@@ -215,6 +216,37 @@ async fn switching_protection_off_again_needs_a_yes() {
     assert!(matches!(reply, Reply::Undone(undone) if undone.id == record.id));
     assert!(!pc.is_on());
     assert_eq!(pc.ask(APP, undo(&record.id)).await, Err(Problem::TooLate), "asks for nothing");
+}
+
+#[tokio::test]
+async fn several_changes_are_undone_with_one_question() {
+    let pc = Pc::new();
+    let first = pc.turned_on().await;
+    pc.on.store(false, Ordering::SeqCst);
+    let second = pc.turned_on().await;
+    let request = Request::UndoMany {
+        changes: vec![second.id.clone(), "no-such-change".into(), first.id.clone()],
+        anyway: true,
+    };
+
+    assert_eq!(pc.ask(APP, request.clone()).await, Err(Problem::NotApproved));
+    assert!(pc.is_on(), "a no undoes none of them");
+
+    let asked = AtomicUsize::new(0);
+    let approve = async |ticket| {
+        asked.fetch_add(1, Ordering::SeqCst);
+        pc.ask(PROMPT, Request::Approve { ticket }).await.map(drop)
+    };
+    let reply = ask(pc.connect(APP), &request, approve, &|_| ()).await.unwrap();
+    assert_eq!(asked.load(Ordering::SeqCst), 1);
+    let Reply::UndoneMany(done) = reply else { panic!("{reply:?}") };
+    let ids: Vec<_> = done.iter().map(|one| one.as_ref().map(|record| &record.id).ok()).collect();
+    assert_eq!(ids, [Some(&second.id), None, Some(&first.id)]);
+    assert!(!pc.is_on());
+
+    // Nothing is left to undo, so nobody is asked.
+    let reply = pc.ask(APP, request).await.unwrap();
+    assert!(matches!(reply, Reply::UndoneMany(done) if done.iter().all(Result::is_err)));
 }
 
 #[tokio::test]
