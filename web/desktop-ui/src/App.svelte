@@ -13,6 +13,7 @@
   import Settings from './screens/Settings.svelte';
   import ToFix from './screens/ToFix.svelte';
   import Undo from './screens/Undo.svelte';
+  import ScanOffers from './shell/ScanOffers.svelte';
   import SideBar from './shell/SideBar.svelte';
   import TitleBar from './shell/TitleBar.svelte';
 
@@ -33,7 +34,7 @@
 
   onMount(dashboard.refresh);
 
-  // Opened from the right-click menu: go to the scan it asked for.
+  // Asked for by the right-click menu or a drop: go to the scan it asked for.
   onMount(() => {
     const go = async () => {
       if (await scan.startAsked()) location.hash = href('scan');
@@ -59,6 +60,7 @@
 <div class="app">
   <TitleBar />
   <SideBar />
+  <ScanOffers />
   <main bind:this={main} tabindex="-1">
     {#if module}
       {#key module.id}<Module {module} />{/key}

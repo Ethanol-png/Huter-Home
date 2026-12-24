@@ -1,13 +1,13 @@
 //! A pretend Defender for tests, here and in other crates.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use hu_fix::Problem;
 
 use crate::{Defender, Protection, Settings};
 
-pub struct Fake(Mutex<Settings>, AtomicBool);
+pub struct Fake(Mutex<Settings>, AtomicBool, AtomicUsize);
 
 impl Default for Fake {
     /// As on a new PC.
@@ -18,7 +18,12 @@ impl Default for Fake {
 
 impl Fake {
     pub fn new(settings: Settings) -> Self {
-        Self(Mutex::new(settings), AtomicBool::new(false))
+        Self(Mutex::new(settings), AtomicBool::new(false), AtomicUsize::new(0))
+    }
+
+    /// How many offline scans were asked for.
+    pub fn offline_scans(&self) -> usize {
+        self.2.load(Ordering::SeqCst)
     }
 
     /// Cuts the PC off from Microsoft, so that no new definitions arrive.
@@ -74,6 +79,11 @@ impl Defender for Fake {
             return Err(Problem::failed("HRESULT Call failed with: 0x80041001"));
         }
         self.now().definitions_age = 0;
+        Ok(())
+    }
+
+    fn offline_scan(&self) -> Result<(), Problem> {
+        self.2.fetch_add(1, Ordering::SeqCst);
         Ok(())
     }
 }

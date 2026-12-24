@@ -18,7 +18,10 @@ use hu_apps::leftovers::Leftovers;
 use hu_cleaner::duplicates::Duplicates;
 use hu_cleaner::junk::Preview;
 use hu_cleaner::large::LargeFiles;
-use tauri::{Manager as _, PhysicalPosition, PhysicalRect, PhysicalSize};
+use tauri::{
+    DragDropEvent, Emitter as _, Manager as _, PhysicalPosition, PhysicalRect, PhysicalSize,
+    WindowEvent,
+};
 
 use modules::apps::Removing;
 use modules::clean::Shown;
@@ -67,7 +70,31 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(modules::watch::Watch::default())
         .manage(Shown::<hu_secrets::Search>::default())
         .manage(modules::trust::Shown::default())
+        .on_window_event(scan_what_is_dropped)
         .invoke_handler(command_handler())
+}
+
+/// Files and folders dropped on the window are scanned. The paths are taken here,
+/// from the system, so the screen never names one. The screen hears only that
+/// something is over the window, and that there is something to scan.
+fn scan_what_is_dropped<R: tauri::Runtime>(window: &tauri::Window<R>, event: &WindowEvent) {
+    let WindowEvent::DragDrop(drag) = event else { return };
+    match drag {
+        DragDropEvent::Enter { paths, .. } if !paths.is_empty() => {
+            let _ = window.emit("drop-over", true);
+        }
+        DragDropEvent::Leave => {
+            let _ = window.emit("drop-over", false);
+        }
+        DragDropEvent::Drop { paths, .. } => {
+            let _ = window.emit("drop-over", false);
+            if !paths.is_empty() {
+                window.state::<modules::scan::Asked>().set_dropped(paths);
+                let _ = window.emit("scan-asked", ());
+            }
+        }
+        _ => {}
+    }
 }
 
 /// What has to happen even if nobody opens the screen it belongs to. Those
@@ -106,8 +133,6 @@ pub fn run() -> tauri::Result<()> {
 /// already there. This has to be the first plugin.
 #[cfg(windows)]
 fn one_window_only(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    use tauri::Emitter as _;
-
     builder
         .plugin(tauri_plugin_single_instance::init(|app, arguments, _| {
             let asked = modules::scan::asked_path(arguments.into_iter().map(Into::into));

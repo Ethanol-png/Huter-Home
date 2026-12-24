@@ -320,6 +320,39 @@ test('saved ticks come back, but never for what cannot be undone', async ({ page
   await expect(page.getByRole('checkbox', { name: 'Empty the recycle bin' })).not.toBeChecked();
 });
 
+test('the extension is described without claiming that it protects', async ({ page }) => {
+  await page.goto('/#/protect');
+  const card = page.getByRole('region', { name: 'Scam and phishing extension' });
+  await expect(card).toContainText('in no browser store yet');
+  await expect(card).toContainText("Hüter can't tell whether it is in one of your browsers.");
+  await expect(card).toContainText('gives no protection');
+  await card.getByRole('button', { name: 'Read how to try it' }).click();
+  await expect(card.getByRole('alert')).toHaveCount(0);
+
+  await page.goto('/');
+  await expect(page.getByRole('listitem').filter({ hasText: /^Scam and phishing extension/ })).toContainText('Not in stores yet');
+});
+
+test('browser extensions are listed with what they can reach, and nothing unread is hidden', async ({ page }) => {
+  await page.goto('/#/protect');
+  const card = page.getByRole('region', { name: 'Browser extensions' });
+  const list = card.getByRole('list', { name: 'Installed extensions' });
+  await expect(list.getByRole('listitem').filter({ hasText: 'Coupon Finder' })).toContainText('Can read and change every website');
+  await expect(list.getByRole('listitem').filter({ hasText: "Name couldn't be read" })).toContainText("Couldn't tell if it is on");
+  await expect(list.getByRole('listitem').filter({ hasText: 'Page Notes' })).toContainText('Off.');
+  await expect(card).toContainText("Edge, Profile 1: couldn't be read");
+  await expect(card).not.toContainText(/risky|safe\b|dangerous/i);
+});
+
+test('the offline scan restarts the PC only after a second click', async ({ page }) => {
+  await page.goto('/#/protect');
+  await page.getByRole('button', { name: 'Scan before Windows starts' }).click();
+  await expect(page.getByText('Save your work first.')).toBeVisible();
+  await expect(page.getByText('Windows accepted the request.')).toBeHidden();
+  await page.getByRole('button', { name: 'Restart and scan' }).click();
+  await expect(page.getByText('Windows accepted the request.')).toBeVisible();
+});
+
 /**
  * Stands in for the app on a PC where no restore point can be made: applying with it ticked changes
  * nothing and says so. Every apply is written down, as each is a request to change the PC.

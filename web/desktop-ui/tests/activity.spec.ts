@@ -34,3 +34,39 @@ test('starting with Windows is off until the person switches it on', async ({ pa
   await page.getByRole('button', { name: "Don't start with Windows" }).click();
   await expect(page.getByText('Off. Hüter only runs')).toBeVisible();
 });
+
+test('a new USB drive is scanned only after a click', async ({ page }) => {
+  await page.goto('/#/scan/activity');
+  const stick = page.getByRole('listitem').filter({ hasText: 'New USB drive: PHOTOS' });
+  await stick.getByRole('button', { name: 'Scan it' }).click();
+  await expect(page.getByRole('heading', { name: '3 files to look at' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/scan$/);
+});
+
+const arrive = (about: string) => [
+  (offer: { about: string; title: string }) =>
+    window.dispatchEvent(new CustomEvent('hu-sample-stick-arrived', { detail: offer })),
+  { about, title: 'New USB drive: PHOTOS' },
+] as const;
+
+test('the offer for a new USB drive can be turned down or taken', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.evaluate(...arrive('stick:1A2B3C4D'));
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(page.getByText('New USB drive: PHOTOS')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/scan/);
+
+  await page.evaluate(...arrive('stick:1A2B3C4D'));
+  await page.getByRole('button', { name: 'Scan it' }).click();
+  await expect(page.getByRole('heading', { name: '3 files to look at' })).toBeVisible();
+});
+
+test('a USB drive that was pulled out is not scanned', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.evaluate(...arrive('stick:00000000'));
+  await page.getByRole('button', { name: 'Scan it' }).click();
+  await expect(page.getByText("That USB drive isn't plugged in any more.")).toBeVisible();
+  await expect(page).not.toHaveURL(/scan/);
+});

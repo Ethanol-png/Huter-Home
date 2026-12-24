@@ -7,7 +7,7 @@ export default {
   features: [
     { label: 'Security checkup', ready: true },
     { label: 'Ransomware shield', ready: true },
-    { label: 'Scam and phishing filter', ready: false },
+    { label: 'Scam and phishing extension', ready: false, pill: 'Not in stores yet' },
     { label: 'Exploit hardening', ready: true },
   ],
 } satisfies ModuleInfo;

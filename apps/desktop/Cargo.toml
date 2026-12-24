@@ -35,6 +35,7 @@ bindings = [
   "hu-deepclean/bindings",
   "hu-defender/bindings",
   "hu-dns/bindings",
+  "hu-extensions/bindings",
   "hu-quarantine/bindings",
   "hu-router/bindings",
   "hu-scan/bindings",
@@ -56,6 +57,7 @@ hu-core.workspace = true
 hu-deepclean = { path = "../../crates/hu-deepclean" }
 hu-defender.workspace = true
 hu-dns.workspace = true
+hu-extensions = { path = "../../crates/hu-extensions" }
 hu-firewall = { path = "../../crates/hu-firewall" }
 hu-fix.workspace = true
 hu-hijack = { path = "../../crates/hu-hijack" }

@@ -10,6 +10,7 @@
   import { href } from '../../lib/route.svelte';
   import { watcher, type WatchApi } from '../../lib/watch/api';
   import Confirm from '../clean/Confirm.svelte';
+  import { scan } from './store.svelte';
 
   let view = $state.raw<WatchView | null>(null);
   let message = $state<string | null>(null);
@@ -29,7 +30,6 @@
   /** Events that are dealt with inside Hüter. */
   const inside: Record<string, { to: string; label: string } | undefined> = {
     'watch.startup.new': { to: href('clean', 'startup'), label: 'See startup items' },
-    'watch.stick.new': { to: href('scan'), label: 'Scan it' },
     'watch.busy': { to: href('scan'), label: 'Scan it' },
     'watch.download.harmful': { to: href('scan'), label: 'Scan and remove it' },
   };
@@ -61,6 +61,18 @@
     message = null;
     try {
       await (await pc()).openSettings(check);
+    } catch (reason) {
+      error = String(reason);
+    }
+  }
+
+  async function scanStick(about: string, from: string) {
+    at = from;
+    error = null;
+    message = null;
+    try {
+      await scan.startStick(about);
+      location.hash = href('scan');
     } catch (reason) {
       error = String(reason);
     }
@@ -136,6 +148,7 @@
           {#if event.level !== 'record'}
             <div class="actions">
               {#if go}<a href={go.to}>{go.label}</a>{/if}
+              {#if event.kind === 'watch.stick.new'}<Button onclick={() => scanStick(event.about, keyOf(event))}>Scan it</Button>{/if}
               {#if setting}<Button onclick={() => open(setting.check, keyOf(event))}>{setting.label}</Button>{/if}
               <Button kind="quiet" onclick={() => mute(event)} disabled={busy}>Don't tell me about this again</Button>
             </div>

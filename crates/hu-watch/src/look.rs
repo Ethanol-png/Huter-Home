@@ -137,7 +137,8 @@ fn account(reference: &str) -> Option<String> {
     name.strip_suffix('"').map(str::to_owned)
 }
 
-fn sticks(probe: &dyn Probe) -> Read<Vec<Stick>> {
+/// The removable drives plugged in now.
+pub fn sticks(probe: &dyn Probe) -> Read<Vec<Stick>> {
     let rows = probe.query(
         CIMV2,
         "SELECT DeviceID, VolumeName, VolumeSerialNumber FROM Win32_LogicalDisk WHERE DriveType = 2",

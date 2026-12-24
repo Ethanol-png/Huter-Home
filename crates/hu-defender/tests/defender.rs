@@ -6,7 +6,8 @@ use std::sync::Arc;
 use hu_core::{Catalog, UndoState};
 use hu_defender::fake::Fake;
 use hu_defender::{
-    AllowApp, ChangeRule, Defender, Protection, Rule, Settings, TurnOn, UpdateDefinitions, actions,
+    AllowApp, ChangeRule, Defender, OfflineScan, Protection, Rule, Settings, TurnOn,
+    UpdateDefinitions, actions,
 };
 use hu_fix::{Action, Actions, Applied, Approval, Engine, Journal, Problem};
 use serde_json::{Value, json};
@@ -209,4 +210,29 @@ fn everything_has_words() {
         let id = named("rule", json!(rule));
         assert!(catalog.contains(&id), "{id}");
     }
+}
+
+#[test]
+fn an_offline_scan_is_asked_for_each_time_and_cant_be_taken_back() {
+    let bench = Bench::new(all_off());
+    let about = list(&bench.defender).about(OfflineScan::NAME, &Value::Null).unwrap();
+    assert_eq!(about.approval, Approval::Always);
+    assert!(Catalog::load("en").unwrap().contains(&about.done.id));
+    for times in 1..=2 {
+        let Ok(Applied::Changed(record)) = bench.engine.apply(OfflineScan::NAME, &Value::Null, "")
+        else {
+            panic!("Windows wasn't asked");
+        };
+        assert_eq!(bench.defender.offline_scans(), times);
+        assert_eq!(bench.engine.undo(&record.id, true), Err(Problem::TooLate));
+    }
+    assert_eq!(*bench.defender.now(), all_off());
+}
+
+#[test]
+fn another_antivirus_is_not_asked_to_scan_offline() {
+    let bench = Bench::new(Settings { in_use: false, ..all_off() });
+    let answer = bench.engine.apply(OfflineScan::NAME, &Value::Null, "");
+    assert_eq!(answer, Err(Problem::Unsupported));
+    assert_eq!(bench.defender.offline_scans(), 0);
 }

@@ -65,10 +65,17 @@ export const sampleScanner: ScanApi = {
   // A browser has no right-click menu, so tests say what it asked for.
   asked: async () => {
     const name = sessionStorage.getItem('hu-sample-asked');
+    const skipped = Number(sessionStorage.getItem('hu-sample-skipped') ?? 0);
     sessionStorage.removeItem('hu-sample-asked');
-    return name;
+    sessionStorage.removeItem('hu-sample-skipped');
+    // An empty name stands for a drop of which nothing could be used.
+    return name === null ? null : { count: name ? 1 : 0, skipped };
   },
   pick: async (folder) => (folder ? `${HOME}\\Downloads` : `${HOME}\\Downloads\\free-video-converter-setup.exe`),
+  stick: async (about) => {
+    if (about !== 'stick:1A2B3C4D') throw 'That USB drive isn\'t plugged in any more.';
+    return 'PHOTOS';
+  },
   start: async (place, withClamav, onProgress) => {
     const stopped = stopSignal();
     let checked = 0;

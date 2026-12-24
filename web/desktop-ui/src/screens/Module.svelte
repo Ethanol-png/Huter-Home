@@ -38,7 +38,7 @@
           <li>
             <StatusIcon status={feature.ready ? 'good' : 'off'} size={18} />
             {feature.label}
-            {#if !feature.ready}<Pill>Soon</Pill>{/if}
+            {#if !feature.ready}<Pill>{feature.pill ?? 'Soon'}</Pill>{/if}
           </li>
         {/each}
       </ul>

@@ -15,6 +15,7 @@ crates/hu-crypto        all other cryptography
 crates/hu-vault         encrypted drives
 crates/hu-backup        encrypted backups, kept in an encrypted drive
 crates/hu-shred         the file shredder
+crates/hu-extensions    lists the browsers' extensions and what they can reach
 crates/hu-maintenance   restore point, Windows' own clean-up and file check, drive optimisation
 crates/hu-windows-update  Windows updates and drivers: the list, and installing the chosen ones
 crates/hu-photo         copies of pictures without their hidden details
@@ -61,6 +62,19 @@ Protection check has an answer and nothing is urgent.
 There is no way to ask for anything that isn't in the engine's list of actions.
 Each action reads its parameters strictly, and none runs a command that it is
 given. [The service](adr/0004-service.md) says who may ask for what.
+
+## Defender's offline scan
+
+The change `defender.offline-scan` asks Defender to restart the PC and scan before
+Windows is fully running. It is asked for every time and can't be undone. Hüter only
+knows that Windows accepted the request; the result shows in Windows Security.
+
+## Browser extensions
+
+`hu-extensions` reads the profiles of Chrome, Edge, Brave and Firefox as the signed-in
+user and lists what is installed. It states facts only: no verdict, and nothing in the
+health score. What can't be read is reported as not read. Names and manifests are
+treated as hostile text.
 
 ## Encrypted drives
 
@@ -109,6 +123,14 @@ name. If a file makes it crash or hang, that file is reported as not checked and
 worker takes over. On Windows the installer also gives the worker's program no network, with
 one Windows Firewall rule that the uninstaller removes.
 
+Files and folders dropped on the window are scanned too. The app takes their paths from the
+system's drop event, keeps the full ones that exist (100 at most) and tells the screen only
+how many there are.
+
+A USB drive that is new to this PC gets an offer to scan it, and nothing more. The screen
+names it by the serial number in the watch timeline; the app looks up its letter again
+before it scans.
+
 Files the person picks go to `hu-quarantine`, which stores them encrypted and can put
 them back. Both run as the signed-in user.
 
@@ -138,7 +160,9 @@ gets a list and its number, never names a file, and originals are only read.
 The guides are in `docs/copy/en/guides/` and ship with the app: the opt-out and leak
 guides on the Privacy screen, the rest on "Help and guides". A screen can name a step, never an address. Ticks are kept in `guides.json` in the
 app's data folder. Opening a link hands the address to the browser; Hüter itself
-makes no request.
+makes no request. The same goes for the page about the browser extension (`extension/`)
+on the Protect screen, whose address the app holds. Hüter can't tell whether the
+extension is installed.
 
 ## The screens
 

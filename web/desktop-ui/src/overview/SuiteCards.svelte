@@ -45,7 +45,7 @@
           {#each module.features as feature (feature.label)}
             <li class={{ soon: !feature.ready }}>
               {feature.label}
-              {#if !feature.ready}<Pill>Soon</Pill>{/if}
+              {#if !feature.ready}<Pill>{feature.pill ?? 'Soon'}</Pill>{/if}
             </li>
           {/each}
         </ul>

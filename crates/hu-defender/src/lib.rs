@@ -21,8 +21,8 @@ use hu_fix::{Actions, Look, Problem};
 use serde::{Deserialize, Serialize};
 
 pub use actions::{
-    AllowApp, ChangeRule, Protection, TurnOn, UpdateDefinitions, WhichApp, WhichProtection,
-    WhichRule,
+    AllowApp, ChangeRule, OfflineScan, Protection, TurnOn, UpdateDefinitions, WhichApp,
+    WhichProtection, WhichRule,
 };
 pub use rule::Rule;
 pub use this_pc::this_pc;
@@ -62,6 +62,8 @@ pub trait Defender: Send + Sync {
     fn forbid_app(&self, path: &str) -> Result<(), Problem>;
     /// Can take minutes.
     fn update_definitions(&self) -> Result<(), Problem>;
+    /// Asks Windows to restart and scan. Returns once Windows has accepted.
+    fn offline_scan(&self) -> Result<(), Problem>;
 }
 
 /// Everything in this crate, for the service.
@@ -71,6 +73,7 @@ pub fn actions(defender: &Arc<dyn Defender>) -> Actions {
         .with(ChangeRule(Arc::clone(defender)))
         .with(AllowApp(Arc::clone(defender)))
         .with(UpdateDefinitions(Arc::clone(defender)))
+        .with(OfflineScan::new(Arc::clone(defender)))
         .with_look(Overview(Arc::clone(defender)))
 }
 

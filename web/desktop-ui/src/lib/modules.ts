@@ -8,6 +8,8 @@ export interface Feature {
   label: string;
   /** False until the feature works in the app. It is then marked "Soon". */
   ready: boolean;
+  /** Said instead of "Soon" about a feature that isn't ready. */
+  pill?: string;
 }
 
 export interface ModuleInfo {

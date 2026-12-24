@@ -16,7 +16,8 @@ const RESULTS = [
   { path: 'scan/secrets', button: 'Find secret files', shows: 'wallet backup.txt' },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
   { path: 'clean/updates', button: null, shows: 'Notes' },
-  { path: 'protect', button: null, shows: 'Safe DNS' },
+  // The second name is from the list of browser extensions, which loads on its own.
+  { path: 'protect', button: null, shows: ['Safe DNS', 'Coupon Finder'] },
   { path: 'settings/data', button: null, shows: 'Which folders to back up' },
   { path: 'settings/report', button: 'Write the report', shows: 'This is all of it' },
 ];
@@ -43,10 +44,32 @@ for (const theme of ['night', 'paper']) {
       await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
       await tab.goto(`/#/${path}`);
       if (button) await tab.getByRole('button', { name: button, exact: true }).click();
-      await expect(tab.getByText(shows).first()).toBeVisible();
+      for (const text of [shows].flat()) await expect(tab.getByText(text).first()).toBeVisible();
       await expectNoProblems(tab);
     });
   }
+
+  test(`the offer to scan a drop has no accessibility problems in ${theme}`, async ({ page: tab }) => {
+    await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
+    await tab.goto('/');
+    await expect(tab.getByRole('heading', { level: 1 })).toBeVisible();
+    await tab.evaluate(() => window.dispatchEvent(new CustomEvent('hu-sample-drop-over', { detail: true })));
+    await expect(tab.getByText('Drop to scan')).toBeVisible();
+    await expectNoProblems(tab);
+  });
+
+  test(`the offer to scan a USB drive has no accessibility problems in ${theme}`, async ({ page: tab }) => {
+    await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);
+    await tab.goto('/');
+    await expect(tab.getByRole('heading', { level: 1 })).toBeVisible();
+    await tab.evaluate(() =>
+      window.dispatchEvent(
+        new CustomEvent('hu-sample-stick-arrived', { detail: { about: 'stick:1A2B3C4D', title: 'New USB drive: PHOTOS' } }),
+      ),
+    );
+    await expect(tab.getByRole('button', { name: 'Not now' })).toBeVisible();
+    await expectNoProblems(tab);
+  });
 
   test(`the report of a Deep Clean has no accessibility problems in ${theme}`, async ({ page: tab }) => {
     await tab.addInitScript((value) => localStorage.setItem('hu-theme', value), theme);

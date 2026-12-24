@@ -103,6 +103,10 @@ means = "Only apps that Defender trusts can change files in your personal folder
 title = "Let {app} through the ransomware shield"
 means = "The app can save in your personal folders. Defender still scans it."
 
+["defender.done.offline-scan"]
+title = "Asked for a Defender offline scan"
+means = "Windows accepted the request. The result shows in Windows Security, not in Hüter."
+
 ["defender.done.definitions"]
 title = "Updated the list of known malware"
 means = "Defender got the newest list from Microsoft."
