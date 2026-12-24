@@ -239,6 +239,23 @@ fn a_stick_is_only_scanned_if_it_is_plugged_in() {
     assert!(call("other", "scan_stick", json!({ "about": "stick:1" })).is_err());
 }
 
+/// The sandbox gets only what was picked in the system's dialog, which isn't
+/// opened here.
+#[test]
+fn the_screen_cannot_name_a_file_for_the_sandbox() {
+    for body in [json!({}), json!({ "path": r"C:\Windows\System32\config\SAM" })] {
+        let problem = call("main", "sandbox_open", body).unwrap_err();
+        assert_eq!(problem["code"], "nothing-picked", "{problem}");
+    }
+    match call("main", "sandbox_state", json!({})) {
+        Ok(state) => assert_eq!(state["picked"], Value::Null),
+        Err(problem) => assert_eq!(problem["code"], "only-on-windows", "{problem}"),
+    }
+    for command in ["sandbox_state", "sandbox_pick", "sandbox_open"] {
+        assert!(call("other", command, json!({})).is_err(), "{command}");
+    }
+}
+
 /// It opens a page in the browser, so it isn't run here: only the refusal is.
 #[test]
 fn only_the_app_may_open_the_page_about_the_extension() {

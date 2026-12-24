@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "sandbox",
+  "description": "Open in Windows Sandbox: the person picks one file, and a sandbox without network sees a copy of it.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-sandbox-state",
+    "allow-sandbox-pick",
+    "allow-sandbox-open"
+  ]
+}

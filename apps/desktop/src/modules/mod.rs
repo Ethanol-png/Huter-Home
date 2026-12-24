@@ -17,6 +17,7 @@ pub mod permissions;
 pub mod photo;
 pub mod protect;
 pub mod router;
+pub mod sandbox;
 pub mod scan;
 pub mod secrets;
 pub mod settings_views;

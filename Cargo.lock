@@ -4398,7 +4398,9 @@ name = "hu-secrets"
 version = "0.1.0"
 dependencies = [
  "bip39",
+ "hu-sysinfo",
  "serde",
+ "serde_json",
  "tempfile",
  "ts-rs",
 ]

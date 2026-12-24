@@ -7,6 +7,7 @@
   import Tick from '../clean/Tick.svelte';
   import Working from '../clean/Working.svelte';
   import Results from './Results.svelte';
+  import Sandbox from './Sandbox.svelte';
   import { scan } from './store.svelte';
   import Tiles from './Tiles.svelte';
 
@@ -90,6 +91,10 @@
       </div>
     {/if}
   {/if}
+{/if}
+
+{#if !scan.scanning && !scan.report}
+  <Sandbox />
 {/if}
 
 <style>

@@ -13,6 +13,7 @@ const RESULTS = [
   { path: 'clean/apps', button: 'Remove Text Editor', shows: "Hüter can't bring the app back" },
   { path: 'clean/apps', button: 'Look', shows: 'OldRecorder' },
   { path: 'scan', button: 'Start the scan', shows: 'invoice.pdf.exe' },
+  { path: 'scan', button: 'Pick a file', shows: 'free-video-converter-setup.exe' },
   { path: 'scan/secrets', button: 'Find secret files', shows: 'wallet backup.txt' },
   { path: 'clean/startup', button: null, shows: 'Teams.exe' },
   { path: 'clean/updates', button: null, shows: 'Notes' },
