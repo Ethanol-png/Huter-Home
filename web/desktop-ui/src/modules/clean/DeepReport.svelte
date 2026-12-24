@@ -2,6 +2,7 @@
   import { Button, StatusIcon } from '@huter/design-system';
 
   import { files, moment, number, size } from '../../lib/pc/words';
+  import { reveal } from '../../lib/reveal';
   import { href } from '../../lib/route.svelte';
   import { outcome, stepNames } from './deep-words';
   import { deep } from './deep.svelte';
@@ -97,6 +98,7 @@
       </p>
     {/if}
 
+    {#if deep.error && deep.at === 'undo'}<p role="alert" {@attach reveal}>{deep.error}</p>{/if}
     <div class="actions">
       {#if wayBack && !deep.undone}<Button icon="undo" onclick={deep.undoAll}>Undo all</Button>{/if}
       <Button kind="quiet" onclick={deep.home}>Done</Button>

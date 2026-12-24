@@ -68,6 +68,7 @@
     count={apps.ticks.size}
     {bytes}
     what="{apps.ticks.size} of {found.items.length} ticked{bytes > 0 ? `, ${size(bytes)}` : ''}"
+    error={apps.error}
     action="Clear them up"
     onmove={apps.removeLeftovers}
     onagain={apps.backToList}

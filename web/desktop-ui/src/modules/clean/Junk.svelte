@@ -3,6 +3,7 @@
 
   import type { JunkGroupView } from '../../lib/bindings/pc/JunkGroupView';
   import { browserNames, cautions, files, size, splitPath, why } from '../../lib/pc/words';
+  import { reveal } from '../../lib/reveal';
   import ActionBar from './ActionBar.svelte';
   import Confirm from './Confirm.svelte';
   import Done from './Done.svelte';
@@ -36,7 +37,11 @@
   };
 </script>
 
-{#if junk.error}<p class="problem" role="alert">{junk.error}</p>{/if}
+{#snippet wentWrong()}
+  <p class="problem" role="alert" {@attach reveal}>{junk.error}</p>
+{/snippet}
+
+{#if junk.error && !junk.found}{@render wentWrong()}{/if}
 
 {#if junk.busy}
   <Working />
@@ -94,6 +99,7 @@
                   {/if}
                 </details>
               {/if}
+              {#if junk.error && junk.at === group.key}{@render wentWrong()}{/if}
             </div>
             <span class="size">{size(group.bytes)}</span>
           </li>
@@ -115,13 +121,20 @@
         confirm="Empty it for good"
         onconfirm={junk.emptyRecycleBin}
       />
+      {#if junk.error && junk.at === 'bin'}{@render wentWrong()}{/if}
     </section>
   {/if}
   <p class="note">
     Hüter doesn't clean the registry: it frees nothing and can break Windows. Files that need administrator rights, such
     as old update logs, come later.
   </p>
-  <ActionBar count={junk.chosen.files} bytes={junk.chosen.bytes} onmove={junk.clean} onagain={again} />
+  <ActionBar
+    count={junk.chosen.files}
+    bytes={junk.chosen.bytes}
+    error={junk.at ? null : junk.error}
+    onmove={junk.clean}
+    onagain={again}
+  />
 {:else}
   <Start
     title="See what can go"
@@ -236,6 +249,13 @@
 
   .note {
     color: var(--hu-text-3);
+  }
+
+  .about .problem,
+  .bin .problem {
+    margin: var(--hu-space-2) 0 0;
+    /* Scrolled into view, it must not end up behind the bar at the bottom. */
+    scroll-margin-bottom: 120px;
   }
 
   .problem {

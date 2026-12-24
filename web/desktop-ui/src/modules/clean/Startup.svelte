@@ -7,12 +7,18 @@
   import { dashboard } from '../../lib/dashboard.svelte';
   import { pc } from '../../lib/pc/api';
   import { number } from '../../lib/pc/words';
+  import { reveal } from '../../lib/reveal';
 
   let startup = $state.raw<Startup | null>(null);
   let error = $state<string | null>(null);
   let busy = $state(false);
+  /** Which button the error belongs to. Without one, it is told at the top. */
+  let at = $state<string>();
 
-  async function act(work: () => Promise<Startup | void>) {
+  const keyOf = (item: StartupItem) => `${item.source}/${item.name}`;
+
+  async function act(work: () => Promise<Startup | void>, from?: string) {
+    at = from;
     busy = true;
     error = null;
     try {
@@ -31,9 +37,9 @@
       const changed = await (await pc()).startupSwitch(item.source, item.name, !item.enabled);
       void dashboard.refresh();
       return changed;
-    });
+    }, keyOf(item));
 
-  const openWindows = () => act(async () => (await pc()).openSettings('clean.startup'));
+  const openWindows = () => act(async () => (await pc()).openSettings('clean.startup'), 'windows');
 
   const own = $derived(startup?.items.filter((item) => !item.needs_admin) ?? []);
   const shared = $derived(startup?.items.filter((item) => item.needs_admin) ?? []);
@@ -51,7 +57,11 @@
   </div>
 {/snippet}
 
-{#if error}<p role="alert">{error}</p>{/if}
+{#snippet wentWrong()}
+  <p class="problem" role="alert" {@attach reveal}>{error}</p>
+{/snippet}
+
+{#if error && !at}{@render wentWrong()}{/if}
 
 {#if startup}
   <p>
@@ -65,7 +75,7 @@
   <section aria-label="Your apps">
     <h2>Your apps</h2>
     <ul>
-      {#each own as item (`${item.source}/${item.name}`)}
+      {#each own as item (keyOf(item))}
         <li>
           {@render about(item)}
           <button
@@ -79,6 +89,7 @@
             <span class="track"><span></span></span>
             {item.enabled ? 'On' : 'Off'}
           </button>
+          {#if error && at === keyOf(item)}{@render wentWrong()}{/if}
         </li>
       {:else}
         <li>None of your own apps start with Windows.</li>
@@ -91,7 +102,7 @@
       <h2>For everyone on this PC</h2>
       <p>These need administrator rights. Hüter can't switch them yet, but Windows can.</p>
       <ul>
-        {#each shared as item (`${item.source}/${item.name}`)}
+        {#each shared as item (keyOf(item))}
           <li>
             {@render about(item)}
             <span class="state">{item.enabled ? 'On' : 'Off'}</span>
@@ -99,6 +110,7 @@
         {/each}
       </ul>
       <Button onclick={openWindows} disabled={busy}>Open Windows' startup list</Button>
+      {#if error && at === 'windows'}{@render wentWrong()}{/if}
     </section>
   {/if}
 {:else if busy}
@@ -130,6 +142,7 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--hu-space-4);
     padding: var(--hu-space-3) var(--hu-space-5);
@@ -159,6 +172,11 @@
     color: var(--hu-text-3);
     font-size: var(--hu-size-14);
     overflow-wrap: anywhere;
+  }
+
+  .problem {
+    flex-basis: 100%;
+    margin: 0;
   }
 
   .state {

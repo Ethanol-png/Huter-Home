@@ -11,6 +11,7 @@ use zeroize::Zeroizing;
 
 use super::{Router, Routers, lock, overview};
 use crate::answer::{Answer, Problem, work};
+use crate::modules::drive::dialog;
 
 /// Every device the router has seen. Only reads.
 #[tauri::command]
@@ -239,7 +240,11 @@ pub async fn router_vpn_add<R: Runtime>(
 /// Saves the settings of the device that was added last, for a PC that can't
 /// scan. With `save` off, forgets them.
 #[tauri::command]
-pub async fn router_vpn_save<R: Runtime>(app: AppHandle<R>, save: bool) -> Answer<bool> {
+pub async fn router_vpn_save<R: Runtime>(
+    app: AppHandle<R>,
+    window: tauri::Window<R>,
+    save: bool,
+) -> Answer<bool> {
     let name = match &*lock(&app.state::<Routers>().profile) {
         Some(new) if save => file_name(&new.name),
         _ => String::new(),
@@ -248,7 +253,7 @@ pub async fn router_vpn_save<R: Runtime>(app: AppHandle<R>, save: bool) -> Answe
         *lock(&app.state::<Routers>().profile) = None;
         return Ok(false);
     }
-    let picked = rfd::AsyncFileDialog::new()
+    let picked = dialog(&window)
         .set_title("Save the VPN settings")
         .set_file_name(format!("{name}.conf"))
         .save_file()

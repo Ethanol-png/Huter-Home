@@ -83,7 +83,8 @@
   }
 </script>
 
-<form onsubmit={make}>
+<!-- It takes the place of a longer screen, which may be scrolled down. -->
+<form onsubmit={make} {@attach (form) => form.scrollIntoView()}>
   <Card title="How it's encrypted">
     <EncryptionPicker {menus} bind:method bind:cipher disabled={busy} />
   </Card>

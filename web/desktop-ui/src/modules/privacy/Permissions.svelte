@@ -3,6 +3,7 @@
   import { Button, Pill } from '@huter/design-system';
 
   import { pc } from '../../lib/pc/api';
+  import { reveal } from '../../lib/reveal';
   import { href } from '../../lib/route.svelte';
   import { privacyApi, why, type AppUse, type Permission, type Switch } from './api';
 
@@ -36,6 +37,8 @@
 
   let permissions = $state.raw<Permission[]>();
   let error = $state<string>();
+  /** A settings page that didn't open, said in its own section. */
+  let failed = $state.raw<{ id: string; text: string }>();
 
   async function load() {
     error = undefined;
@@ -48,11 +51,11 @@
   void load();
 
   async function open(id: string) {
-    error = undefined;
+    failed = undefined;
     try {
       await (await pc()).openSettings(`permission.${id}`);
     } catch (thrown) {
-      error = String(thrown);
+      failed = { id, text: String(thrown) };
     }
   }
 
@@ -82,6 +85,7 @@
         <Pill>{SWITCHES[permission.switch]}</Pill>
         <Button kind="quiet" onclick={() => open(permission.id)}>Open {title.toLowerCase()} settings</Button>
       </header>
+      {#if failed?.id === permission.id}<p role="alert" {@attach reveal}>{failed.text}</p>{/if}
       {#if permission.apps.length > 0}
         <ul>
           {#each permission.apps as app (app.id)}

@@ -3,6 +3,7 @@
 
   import type { Secret } from '../../lib/bindings/secrets/Secret';
   import { files, number } from '../../lib/pc/words';
+  import { reveal } from '../../lib/reveal';
   import { href } from '../../lib/route.svelte';
   import { secrets } from '../../lib/secrets/api';
   import FileName from '../clean/FileName.svelte';
@@ -41,7 +42,7 @@
   );
 </script>
 
-{#if search.error}<p role="alert">{search.error}</p>{/if}
+{#if search.error}<p role="alert" {@attach reveal}>{search.error}</p>{/if}
 
 {#if search.busy}
   <Working detail={search.lookedAt === null ? null : `${files(search.lookedAt)} looked at`} />
@@ -65,6 +66,7 @@
           <li>
             <div><FileName path={file.path} /></div>
             <Button onclick={() => search.show(file.id)}>Open its folder</Button>
+            {#if search.failed?.id === file.id}<p role="alert" {@attach reveal}>{search.failed.reason}</p>{/if}
           </li>
         {/each}
       </ul>
@@ -115,6 +117,11 @@
   li div {
     flex: 1 1 240px;
     min-width: 0;
+  }
+
+  li p {
+    flex-basis: 100%;
+    margin: 0;
   }
 
   .actions {

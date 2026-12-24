@@ -17,7 +17,7 @@ use hu_photo::{Detail, Preview};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime, State, ipc::Channel};
 
-use super::drive::lock;
+use super::drive::{dialog, lock};
 use crate::answer::{Answer, Problem, work};
 
 /// The pictures that are waiting for a yes.
@@ -85,8 +85,11 @@ pub struct Saved {
 
 /// Lets the person pick pictures and says what is in them. Writes nothing.
 #[tauri::command]
-pub async fn photo_pick<R: Runtime>(app: AppHandle<R>) -> Answer<Option<Pictures>> {
-    let picked = rfd::AsyncFileDialog::new()
+pub async fn photo_pick<R: Runtime>(
+    app: AppHandle<R>,
+    window: tauri::Window<R>,
+) -> Answer<Option<Pictures>> {
+    let picked = dialog(&window)
         .set_title("Choose pictures to clean")
         .add_filter("Pictures", &["jpg", "jpeg", "png", "webp", "heic"])
         .add_filter("All files", &["*"])
@@ -105,12 +108,13 @@ pub async fn photo_pick<R: Runtime>(app: AppHandle<R>) -> Answer<Option<Pictures
 #[tauri::command]
 pub async fn photo_clean<R: Runtime>(
     app: AppHandle<R>,
+    window: tauri::Window<R>,
     number: u32,
     elsewhere: bool,
     progress: Channel<Done>,
 ) -> Answer<Option<Saved>> {
     let folder = if elsewhere {
-        let dialog = rfd::AsyncFileDialog::new().set_title("Where to save the copies");
+        let dialog = dialog(&window).set_title("Where to save the copies");
         let Some(folder) = dialog.pick_folder().await else { return Ok(None) };
         Some(folder.path().to_path_buf())
     } else {

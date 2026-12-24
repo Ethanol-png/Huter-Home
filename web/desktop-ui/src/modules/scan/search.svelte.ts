@@ -7,12 +7,15 @@ class SecretSearch {
   found = $state.raw<SecretsFound | null>(null);
   lookedAt = $state<number | null>(null);
   error = $state<string | null>(null);
+  /** A folder that couldn't be opened, said in its own row. */
+  failed = $state.raw<{ id: number; reason: string }>();
   busy = $state(false);
 
   find = async () => {
     if (job.label !== null) return;
     this.busy = true;
     this.error = null;
+    this.failed = undefined;
     this.lookedAt = null;
     try {
       const api = await secrets();
@@ -30,10 +33,11 @@ class SecretSearch {
 
   show = async (id: number) => {
     this.error = null;
+    this.failed = undefined;
     try {
       await (await secrets()).show(id);
     } catch (reason) {
-      this.error = String(reason);
+      this.failed = { id, reason: String(reason) };
     }
   };
 }

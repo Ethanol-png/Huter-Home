@@ -2,12 +2,15 @@
 <script lang="ts">
   import { Button } from '@huter/design-system';
 
+  import { reveal } from '../../lib/reveal';
   import { privacyApi, why, type Guide } from './api';
 
   let { id }: { id: string } = $props();
 
   let guide = $state<Guide>();
   let error = $state<string>();
+  /** What went wrong with one step, said under it. */
+  let failed = $state.raw<{ step: string; text: string }>();
 
   async function load() {
     try {
@@ -18,19 +21,21 @@
   }
   void load();
 
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<unknown>, step?: string) {
     error = undefined;
+    failed = undefined;
     try {
       await action();
     } catch (thrown) {
-      error = why(thrown);
+      if (step) failed = { step, text: why(thrown) };
+      else error = why(thrown);
     }
     await load();
   }
 
-  const tick = (step: string, done: boolean) => run(async () => (await privacyApi()).tick(id, step, done));
+  const tick = (step: string, done: boolean) => run(async () => (await privacyApi()).tick(id, step, done), step);
   const clear = () => run(async () => (await privacyApi()).clear(id));
-  const open = (step: string) => run(async () => (await privacyApi()).open(id, step));
+  const open = (step: string) => run(async () => (await privacyApi()).open(id, step), step);
 
   const ticked = $derived(guide?.sections.some((s) => s.steps.some((step) => step.done)));
 </script>
@@ -57,6 +62,7 @@
                   <Button kind="quiet" onclick={() => open(step.id)}>Open {step.link_label}</Button>
                   <span>{step.link}</span>
                 {/if}
+                {#if failed?.step === step.id}<p role="alert" {@attach reveal}>{failed.text}</p>{/if}
               </div>
             </li>
           {/each}

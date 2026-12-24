@@ -83,7 +83,8 @@
   }
 </script>
 
-<form onsubmit={open}>
+<!-- It takes the place of a longer screen, which may be scrolled down. -->
+<form onsubmit={open} {@attach (form) => form.scrollIntoView()}>
   <Card title="Open {info.name}">
     <p>{type}. Opening takes a moment, on purpose: it slows down anyone who tries to guess.</p>
     {#if recovering}

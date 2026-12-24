@@ -8,6 +8,7 @@
   import { dashboard } from '../../lib/dashboard.svelte';
   import { pc } from '../../lib/pc/api';
   import { moment, number } from '../../lib/pc/words';
+  import { reveal } from '../../lib/reveal';
   import Confirm from './Confirm.svelte';
   import { job } from './job.svelte';
   import Start from './Start.svelte';
@@ -97,7 +98,7 @@
   }
 </script>
 
-{#if error}<p role="alert">{error}</p>{/if}
+{#if error && (testing || !latest)}<p role="alert">{error}</p>{/if}
 
 {#if testing}
   <section class="testing" aria-busy="true">
@@ -133,6 +134,7 @@
     {results?.runs.length === 1 ? 'One result is' : `${results?.runs.length} results are`} kept on this PC. Hüter never compares
     you with other people and sends nothing anywhere.
   </p>
+  {#if error}<p role="alert" {@attach reveal}>{error}</p>{/if}
   <div class="actions">
     <Button kind="primary" onclick={test} disabled={job.label !== null}>Test again</Button>
     <Confirm

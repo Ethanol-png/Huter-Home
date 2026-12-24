@@ -21,6 +21,8 @@ class Apps extends Search<LeftoversFound> {
   ticks = new SvelteSet<number>();
   keys = $state(0);
   keysLeft = $state.raw<LeftoverStays[]>([]);
+  /** The app in the list whose button the error belongs to. */
+  at = $state<string>();
 
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -28,8 +30,9 @@ class Apps extends Search<LeftoversFound> {
     this.ticks.clear();
   }
 
-  private async attempt(work: () => Promise<void>) {
+  private async attempt(work: () => Promise<void>, at?: string) {
     this.error = null;
+    this.at = at;
     try {
       await work();
     } catch (reason) {
@@ -48,7 +51,7 @@ class Apps extends Search<LeftoversFound> {
       this.removing = app;
       this.waiting = true;
       this.poll();
-    });
+    }, app.id);
 
   private poll() {
     this.timer = setTimeout(async () => {

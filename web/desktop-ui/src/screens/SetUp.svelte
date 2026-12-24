@@ -5,6 +5,7 @@
   import { dashboard } from '../lib/dashboard.svelte';
   import { fixes, trouble } from '../lib/fixes/api';
   import { needsAction, preselected } from '../lib/findings';
+  import { reveal } from '../lib/reveal';
 
   /** Fixes that are safe to tick for the person. */
   const ready = $derived(dashboard.findings.filter((f) => needsAction(f) && preselected(f)));
@@ -40,7 +41,8 @@
   <section aria-labelledby="setup-title">
     <h2 id="setup-title">Set it up for me</h2>
     {#if results.length > 0}
-      <ul role="status">
+      <!-- Above the button that made them, which a long list can push out of sight. -->
+      <ul role="status" {@attach reveal}>
         {#each results as result (result.title)}
           <li>{result.title}: {result.ok ? 'done' : `not done. ${result.reason}`}</li>
         {/each}

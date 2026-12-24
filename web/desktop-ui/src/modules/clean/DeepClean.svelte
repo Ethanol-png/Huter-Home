@@ -11,7 +11,7 @@
   void deep.load();
 </script>
 
-{#if deep.error}<p class="problem" role="alert">{deep.error}</p>{/if}
+{#if deep.error && !deep.at}<p class="problem" role="alert">{deep.error}</p>{/if}
 
 {#if deep.stage === 'scanning' || deep.stage === 'applying'}
   <DeepProgress />
