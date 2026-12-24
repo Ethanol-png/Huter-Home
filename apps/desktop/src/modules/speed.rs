@@ -24,7 +24,7 @@ pub struct SpeedView {
 }
 
 fn history() -> Result<History, String> {
-    folders::speed_history().ok_or_else(|| "This only works on Windows so far.".to_owned())
+    folders::speed_history().ok_or_else(|| folders::NO_FOLDER.to_owned())
 }
 
 fn view(history: &History, not_tested: Vec<NoResult>) -> Result<SpeedView, String> {
@@ -48,7 +48,7 @@ pub async fn speed_test(
         let history = history()?;
         // Read them first: a test whose result can't be kept is a waste of time.
         view(&history, Vec::new())?;
-        let folder = folders::data().ok_or("This only works on Windows so far.")?;
+        let folder = folders::data().ok_or(folders::NO_FOLDER)?;
         std::fs::create_dir_all(&folder)
             .map_err(|error| format!("Hüter can't write to its own folder: {error}"))?;
         let probe = hu_sysinfo::probe::this_pc();

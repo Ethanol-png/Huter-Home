@@ -20,7 +20,14 @@ const WAIT: Duration = Duration::from_secs(3);
 
 impl From<UpnpError> for Problem {
     fn from(error: UpnpError) -> Self {
-        Self::from_error("ports", &error)
+        match error {
+            // Its own words are a number from Windows.
+            UpnpError::Network(_) => Self::new(
+                "ports",
+                "Hüter couldn't reach your router. Check that this PC is connected to your home network and try again.",
+            ),
+            other => Self::from_error("ports", &other),
+        }
     }
 }
 
@@ -206,4 +213,17 @@ pub async fn router_fritzbox<R: Runtime>(
         Ok(status)
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Problem, UpnpError};
+
+    #[test]
+    fn a_home_network_that_fails_is_said_in_plain_words() {
+        let error = UpnpError::Network(std::io::Error::from_raw_os_error(10051));
+        let problem = Problem::from(error);
+        assert!(problem.text.starts_with("Hüter couldn't reach your router."), "{}", problem.text);
+        assert!(!problem.text.contains("10051"), "{}", problem.text);
+    }
 }

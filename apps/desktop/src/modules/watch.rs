@@ -313,7 +313,7 @@ pub async fn watch_forget(watch: State<'_, Watch>) -> Result<WatchView, String> 
 }
 
 fn files() -> Result<Files, String> {
-    Files::of_this_pc().ok_or_else(|| folders::ONLY_ON_WINDOWS.to_owned())
+    Files::of_this_pc().ok_or_else(|| folders::NO_FOLDER.to_owned())
 }
 
 fn view(watch: &Watch) -> Result<WatchView, String> {

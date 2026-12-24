@@ -77,27 +77,26 @@ pub fn download() -> Result<Catalog, LookError> {
 }
 
 fn download_from(url: &str) -> Result<Catalog, LookError> {
-    let failed = |e: reqwest::Error| LookError::Failed(e.without_url().to_string());
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(60))
         .user_agent("hueter")
         .build()
-        .map_err(failed)?;
-    let answer = client.get(url).send().and_then(|a| a.error_for_status()).map_err(failed)?;
+        .map_err(LookError::from_web)?;
+    let answer =
+        client.get(url).send().and_then(|a| a.error_for_status()).map_err(LookError::from_web)?;
     let mut bytes = Vec::new();
-    answer.take(LARGEST + 1).read_to_end(&mut bytes)?;
+    answer.take(LARGEST + 1).read_to_end(&mut bytes).map_err(LookError::from_body)?;
     Catalog::read(&bytes)
 }
 
 impl Catalog {
     pub fn read(bytes: &[u8]) -> Result<Self, LookError> {
-        let odd = || LookError::Failed("the list of known flaws made no sense".to_owned());
         if bytes.len() as u64 > LARGEST {
-            return Err(odd());
+            return Err(LookError::BadAnswer);
         }
-        let catalog: Self = serde_json::from_slice(bytes).map_err(|_| odd())?;
+        let catalog: Self = serde_json::from_slice(bytes).map_err(|_| LookError::BadAnswer)?;
         if catalog.vulnerabilities.is_empty() {
-            return Err(odd());
+            return Err(LookError::BadAnswer);
         }
         Ok(catalog)
     }
@@ -195,6 +194,8 @@ fn compact(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
     use time::OffsetDateTime;
 
     fn device(maker: &str, model: Option<&str>, kind: Kind) -> Device {
@@ -266,7 +267,36 @@ mod tests {
     fn a_broken_or_empty_list_is_an_error() {
         assert!(Catalog::read(b"<html>").is_err());
         assert!(Catalog::read(br#"{"vulnerabilities":[]}"#).is_err());
-        assert!(download_from("http://127.0.0.1:9/list").is_err());
+    }
+
+    /// A web server that answers once with exactly `answer`, then hangs up.
+    fn server(answer: &'static str) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/list", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let lines = BufReader::new(stream.try_clone().unwrap()).lines();
+            for line in lines {
+                if line.unwrap().is_empty() {
+                    break;
+                }
+            }
+            stream.write_all(answer.as_bytes()).unwrap();
+        });
+        url
+    }
+
+    #[test]
+    fn being_offline_is_told_apart_from_a_strange_answer() {
+        let of = |url: &str| download_from(url).unwrap_err();
+        // Nothing listens there, as when there is no connection.
+        assert_eq!(of("http://127.0.0.1:9/list"), LookError::NoConnection);
+        let cut_off = "HTTP/1.1 200 OK\r\ncontent-length: 99\r\nconnection: close\r\n\r\n{";
+        assert_eq!(of(&server(cut_off)), LookError::NoConnection);
+        let busy = "HTTP/1.1 503 X\r\ncontent-length: 0\r\nconnection: close\r\n\r\n";
+        assert_eq!(of(&server(busy)), LookError::BadAnswer);
+        let page = "HTTP/1.1 200 OK\r\ncontent-length: 6\r\nconnection: close\r\n\r\n<html>";
+        assert_eq!(of(&server(page)), LookError::BadAnswer);
     }
 
     /// Run in CI, where the network is open.

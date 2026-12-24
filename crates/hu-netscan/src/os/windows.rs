@@ -9,8 +9,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ACCESS_DENIED, ERROR_INSUFFICIENT_BUFFER, ERROR_SERVICE_NOT_ACTIVE, HANDLE,
-    WIN32_ERROR,
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_INSUFFICIENT_BUFFER, HANDLE, WIN32_ERROR,
 };
 use windows::Win32::NetworkManagement::IpHelper::{
     DNS_DOH_SERVER_SETTINGS_ENABLE, DNS_DOH_SERVER_SETTINGS_ENABLE_AUTO,
@@ -43,7 +42,7 @@ use windows::core::{GUID, HSTRING, PCWSTR, PWSTR};
 use super::{Program, Socket};
 use crate::dns::Encryption;
 use crate::doors::Share;
-use crate::wifi::{AccessPoint, Joined, Nearby};
+use crate::wifi::{AccessPoint, Joined, Nearby, why_no_wifi};
 use crate::{Home, LookError, Mac, plain};
 
 /// Something Windows made for us and wants back, whatever happens in between.
@@ -59,9 +58,14 @@ fn check(code: WIN32_ERROR) -> Result<(), LookError> {
     match code {
         WIN32_ERROR(0) => Ok(()),
         ERROR_ACCESS_DENIED => Err(LookError::NeedsPermission),
-        ERROR_SERVICE_NOT_ACTIVE => Err(LookError::Unsupported),
         code => Err(failed(code.to_hresult().into())),
     }
+}
+
+/// [`check`] for the Wi-Fi functions, which also say when there is no Wi-Fi to
+/// look at.
+fn check_wifi(code: WIN32_ERROR) -> Result<(), LookError> {
+    why_no_wifi(code.0).map_or_else(|| check(code), Err)
 }
 
 fn failed(error: windows::core::Error) -> LookError {
@@ -213,7 +217,8 @@ fn description(path: &Path) -> Option<String> {
 
 pub(crate) fn dns_encryption(home: &Home) -> Result<Encryption, LookError> {
     let card = home.card_id.trim_matches(['{', '}']);
-    let card = GUID::try_from(card).map_err(|_| LookError::Unsupported)?;
+    let card = GUID::try_from(card)
+        .map_err(|_| LookError::Failed("the network card has no id".to_owned()))?;
     let mut settings = DNS_INTERFACE_SETTINGS3 { Version: 3, ..Default::default() };
     let pointer = (&raw mut settings).cast::<DNS_INTERFACE_SETTINGS>();
     // SAFETY: `Version` says which structure this is, so Windows fills in all
@@ -300,13 +305,13 @@ pub(crate) fn online() -> Result<bool, LookError> {
 pub(crate) fn nearby_wifi() -> Result<Nearby, LookError> {
     let (mut version, mut wlan) = (0, HANDLE::default());
     // SAFETY: Windows writes a handle or an error. It is closed once.
-    check(WIN32_ERROR(unsafe { WlanOpenHandle(2, None, &mut version, &mut wlan) }))?;
+    check_wifi(WIN32_ERROR(unsafe { WlanOpenHandle(2, None, &mut version, &mut wlan) }))?;
     let _wlan = Owned(move || {
         unsafe { WlanCloseHandle(wlan, None) };
     });
     let mut cards: *mut WLAN_INTERFACE_INFO_LIST = null_mut();
     // SAFETY: as above, with a list that is freed once.
-    check(WIN32_ERROR(unsafe { WlanEnumInterfaces(wlan, None, &mut cards) }))?;
+    check_wifi(WIN32_ERROR(unsafe { WlanEnumInterfaces(wlan, None, &mut cards) }))?;
     let _cards = Owned(move || unsafe { WlanFreeMemory(cards.cast()) });
     // SAFETY: the list has `dwNumberOfItems` entries.
     let cards = unsafe {
@@ -316,10 +321,10 @@ pub(crate) fn nearby_wifi() -> Result<Nearby, LookError> {
             (*cards).dwNumberOfItems as usize,
         )
     };
-    let card = cards.first().ok_or(LookError::Unsupported)?.InterfaceGuid;
+    let card = cards.first().ok_or(LookError::NoWifi)?.InterfaceGuid;
 
     // SAFETY: the handle is open and `card` is one of its cards.
-    check(WIN32_ERROR(unsafe { WlanScan(wlan, &card, None, None, None) }))?;
+    check_wifi(WIN32_ERROR(unsafe { WlanScan(wlan, &card, None, None, None) }))?;
     // Windows promises to be done after four seconds.
     std::thread::sleep(Duration::from_secs(4));
 
@@ -328,7 +333,7 @@ pub(crate) fn nearby_wifi() -> Result<Nearby, LookError> {
     let code = unsafe {
         WlanGetNetworkBssList(wlan, &card, None, dot11_BSS_type_any, false, None, &mut list)
     };
-    check(WIN32_ERROR(code))?;
+    check_wifi(WIN32_ERROR(code))?;
     let _list = Owned(move || unsafe { WlanFreeMemory(list.cast()) });
     // SAFETY: the list has `dwNumberOfItems` entries.
     let found: &[WLAN_BSS_ENTRY] = unsafe {
@@ -373,7 +378,7 @@ fn joined(wlan: HANDLE, card: &GUID) -> Result<Option<Joined>, LookError> {
     if code == NOT_JOINED {
         return Ok(None);
     }
-    check(code)?;
+    check_wifi(code)?;
     let _data = Owned(move || unsafe { WlanFreeMemory(data) });
     if (size as usize) < size_of::<WLAN_CONNECTION_ATTRIBUTES>() {
         return Err(LookError::Failed("Windows gave an unexpected answer".to_owned()));
