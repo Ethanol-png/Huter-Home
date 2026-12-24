@@ -1,5 +1,5 @@
 //! Finds files that would hurt if someone else got them: wallet seed phrases,
-//! private keys, lists of passwords and scans of identity papers.
+//! private keys, lists of passwords, scans of identity papers and tax papers.
 //!
 //! It only reads, and it reports which file and why, never what is in it.
 
@@ -9,6 +9,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
+
+mod places;
+
+pub use places::{Cloud, Encryption, Places, Service, drive_of, encryption};
 
 /// Only files up to this size are read. Keys and word lists are small.
 const READ_UP_TO: u64 = 256 * 1024;
@@ -25,6 +29,8 @@ pub enum Secret {
     PrivateKey,
     PasswordList,
     IdentityPaper,
+    /// Known by its name alone.
+    TaxPaper,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -136,8 +142,46 @@ fn judge(path: &Path, readable: bool) -> Option<Secret> {
         "medicare card",
         "birth certificate",
     ];
-    (is(&["jpg", "jpeg", "png", "heic", "tif", "tiff", "pdf"]) && has(&papers))
-        .then_some(Secret::IdentityPaper)
+    if is(&["jpg", "jpeg", "png", "heic", "tif", "tiff", "pdf"]) && has(&papers) {
+        return Some(Secret::IdentityPaper);
+    }
+    let paper = ["pdf", "jpg", "jpeg", "png", "heic", "tif", "tiff"];
+    let office = ["doc", "docx", "xls", "xlsx", "ods", "odt", "csv", "txt", "rtf"];
+    (is(&paper) || is(&office))
+        .then(|| is_tax_paper(&name))
+        .and_then(|tax| tax.then_some(Secret::TaxPaper))
+}
+
+/// Only names that can hardly mean anything else: a lone "tax" or a lone
+/// number is in too many other names.
+fn is_tax_paper(name: &str) -> bool {
+    // Digits stay, for the names of forms.
+    let words = name.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
+    let words = format!(" {} ", words.collect::<Vec<_>>().join(" "));
+    [
+        "tax return",
+        "tax returns",
+        "tax assessment",
+        "notice of assessment",
+        "steuererklärung",
+        "steuererklaerung",
+        "steuerbescheid",
+        "einkommensteuererklärung",
+        "einkommensteuerbescheid",
+        "lohnsteuerbescheinigung",
+        "form w2",
+        "form w 2",
+        "w2 form",
+        "w 2 form",
+        "form 1040",
+        "form 1099",
+        "1099 misc",
+        "1099 nec",
+        "1099 int",
+        "1099 div",
+    ]
+    .iter()
+    .any(|phrase| words.contains(&format!(" {phrase} ")))
 }
 
 fn has_private_key(text: &str) -> bool {
@@ -242,6 +286,49 @@ mod tests {
             ]),
             []
         );
+    }
+
+    #[test]
+    fn tax_papers_are_known_by_their_name() {
+        let names = [
+            "Tax Return 2025.pdf",
+            "2025_tax-returns.xlsx",
+            "Notice of Assessment.pdf",
+            "Steuerbescheid 2024.PDF",
+            "Form W-2.pdf",
+            "1099-MISC.jpg",
+        ];
+        for name in names {
+            assert_eq!(judge(Path::new(name), false), Some(Secret::TaxPaper), "{name}");
+        }
+    }
+
+    #[test]
+    fn ordinary_names_are_not_tax_papers() {
+        let names = [
+            "IMG_1099.jpg",
+            "W2.jpg",
+            "syntax return.pdf",
+            "taxi returns.pdf",
+            "return policy.pdf",
+            "carpet tax.docx",
+            "tax tips.txt",
+            "taxonomy assessment.pdf",
+            "tax return calculator.exe",
+        ];
+        for name in names {
+            assert_eq!(judge(Path::new(name), false), None, "{name}");
+        }
+    }
+
+    /// A file that is only in the cloud is passed as not readable.
+    #[test]
+    fn a_file_that_must_not_be_opened_is_judged_by_its_name_alone() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("tax return.txt");
+        fs::write(&path, phrase(" ")).unwrap();
+        assert_eq!(judge(&path, false), Some(Secret::TaxPaper));
+        assert_eq!(judge(&path, true), Some(Secret::SeedPhrase));
     }
 
     #[test]

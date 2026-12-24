@@ -13,5 +13,6 @@ export default {
     { label: 'Switched-off protection alerts', ready: true },
     { label: 'Quiet during games and presentations', ready: true },
     { label: 'Secret file finder', ready: true },
+    { label: 'Where personal files are: cloud folders and drive encryption', ready: true },
   ],
 } satisfies ModuleInfo;

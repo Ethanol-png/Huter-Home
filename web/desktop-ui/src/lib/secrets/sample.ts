@@ -14,17 +14,20 @@ export const sampleSecrets: SecretsApi = {
       looked = step * 700;
       onProgress(looked);
     }
+    const c = { drive: 'C:', encryption: 'on' } as const;
     return {
       files: [
-        { id: 0, path: `${HOME}\\Documents\\wallet backup.txt`, secret: 'seed-phrase' },
-        { id: 1, path: `${HOME}\\Downloads\\server.pem`, secret: 'private-key' },
-        { id: 2, path: `${HOME}\\Desktop\\passwords.xlsx`, secret: 'password-list' },
-        { id: 3, path: `${HOME}\\Pictures\\Scans\\passport.jpg`, secret: 'identity-paper' },
+        { id: 0, path: `${HOME}\\Documents\\wallet backup.txt`, secret: 'seed-phrase', cloud: null, ...c },
+        { id: 1, path: `${HOME}\\Downloads\\server.pem`, secret: 'private-key', cloud: null, ...c },
+        { id: 2, path: `${HOME}\\OneDrive\\Desktop\\passwords.xlsx`, secret: 'password-list', cloud: 'onedrive', ...c },
+        { id: 3, path: `${HOME}\\OneDrive\\Pictures\\passport.jpg`, secret: 'identity-paper', cloud: 'onedrive', ...c },
+        { id: 4, path: 'D:\\Papers\\Tax Return 2025.pdf', secret: 'tax-paper', cloud: null, drive: 'D:', encryption: 'unknown' },
       ],
-      total: 4,
+      total: 5,
       looked_at: looked,
       unreadable_folders: 1,
       stopped: stopped(),
+      unread: ['dropbox'],
     };
   },
   show: async () => {

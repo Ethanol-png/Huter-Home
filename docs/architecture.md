@@ -162,6 +162,16 @@ them back. Both run as the signed-in user.
 maintainers and isn't part of the app. `docs/adr/0004-threat-data.md` says which sources
 are used, and why others aren't.
 
+## The secret file finder
+
+`hu-secrets` looks through the person's own folders. It reads small text files to
+recognise keys and wallet words; everything else is judged by its name, and files that
+are only in the cloud are never opened. For each file it says whether it is inside a
+OneDrive folder (from the user's registry entries) or a Dropbox folder (from Dropbox's
+`info.json`), comparing whole folder names, and what Windows says about the drive's
+encryption. Unknown stays unknown. The screen gets paths and places, never contents,
+and nothing is saved.
+
 ## Backups and the shredder
 
 A backup is an encrypted drive with a fixed layout inside, so it opens the same way.

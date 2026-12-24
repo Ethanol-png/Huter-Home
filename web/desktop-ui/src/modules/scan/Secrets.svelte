@@ -1,7 +1,11 @@
 <script lang="ts">
   import { Button } from '@huter/design-system';
 
+  import type { Cloud } from '../../lib/bindings/secrets/Cloud';
+  import type { Encryption } from '../../lib/bindings/secrets/Encryption';
   import type { Secret } from '../../lib/bindings/secrets/Secret';
+  import type { SecretFile } from '../../lib/bindings/secrets/SecretFile';
+  import type { Service } from '../../lib/bindings/secrets/Service';
   import { files, number } from '../../lib/pc/words';
   import { reveal } from '../../lib/reveal';
   import { href } from '../../lib/route.svelte';
@@ -29,17 +33,57 @@
       title: 'Identity papers',
       means: 'A scan of a passport or licence is enough for someone to pretend to be you. Keep it in an encrypted drive.',
     },
+    'tax-paper': {
+      title: 'Tax papers',
+      means: 'They hold what someone needs to claim money or borrow in your name. Keep them in an encrypted drive.',
+    },
   };
 
-  const groups = $derived(
+  const CLOUDS: Record<Cloud, string> = {
+    onedrive: 'Inside your OneDrive folder',
+    'onedrive-work': 'Inside your OneDrive work or school folder',
+    dropbox: 'Inside your Dropbox folder',
+    'dropbox-work': 'Inside your Dropbox work folder',
+  };
+
+  const SERVICES: Record<Service, string> = { onedrive: 'OneDrive', dropbox: 'Dropbox' };
+
+  function encrypted(state: Encryption, drive: string | null): string {
+    if (state === 'on') {
+      return `Windows' drive encryption is on for ${drive}. It protects these files while the PC is switched off, not while you are signed in.`;
+    }
+    if (state === 'off') {
+      return `Windows' drive encryption is off for ${drive}. Whoever gets the PC or its drive could read these files.`;
+    }
+    return `Hüter couldn't tell whether ${drive ? `drive ${drive}` : 'their drive'} is encrypted.`;
+  }
+
+  const byKind = (files: SecretFile[]) =>
     Object.entries(KINDS)
-      .map(([secret, words]) => ({
-        secret,
-        ...words,
-        files: search.found?.files.filter((file) => file.secret === secret) ?? [],
-      }))
-      .filter((group) => group.files.length > 0),
-  );
+      .map(([secret, words]) => ({ secret, ...words, files: files.filter((file) => file.secret === secret) }))
+      .filter((kind) => kind.files.length > 0);
+
+  /** Cloud folders first, then by drive. */
+  const places = $derived.by(() => {
+    const files = search.found?.files ?? [];
+    const found = new Map<string, SecretFile[]>();
+    for (const file of files) {
+      const key = `${file.cloud ?? '~'}|${file.drive ?? ''}`;
+      found.set(key, [...(found.get(key) ?? []), file]);
+    }
+    return [...found.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, 'en'))
+      .map(([key, files]) => {
+        const [{ cloud, drive, encryption }] = files as [SecretFile, ...SecretFile[]];
+        const where = cloud ? CLOUDS[cloud] : 'Not in a cloud folder Hüter knows';
+        return {
+          key,
+          title: `${where}, ${drive ? `on drive ${drive}` : 'drive not known'}`,
+          encryption: encrypted(encryption, drive),
+          kinds: byKind(files),
+        };
+      });
+  });
 </script>
 
 {#if search.error}<p role="alert" {@attach reveal}>{search.error}</p>{/if}
@@ -57,29 +101,42 @@
       {#if found.total === 0}That doesn't prove there are none: Hüter reads only small text files.{/if}
     {/if}
   </p>
-  {#each groups as group (group.secret)}
-    <section aria-label={group.title}>
-      <h2>{group.title}</h2>
-      <p>{group.means}</p>
-      <ul>
-        {#each group.files as file (file.id)}
-          <li>
-            <div><FileName path={file.path} /></div>
-            <Button onclick={() => search.show(file.id)}>Open its folder</Button>
-            {#if search.failed?.id === file.id}<p role="alert" {@attach reveal}>{search.failed.reason}</p>{/if}
-          </li>
-        {/each}
-      </ul>
+  {#if found && found.unread.length > 0}
+    <p>
+      Hüter couldn't read where {found.unread.map((service) => SERVICES[service]).join(' and ')} keeps its files, so
+      files there aren't shown as inside it.
+    </p>
+  {/if}
+  {#if places.length > 0}
+    <p>Hüter only knows the folders of OneDrive and Dropbox. Another service may copy files too.</p>
+  {/if}
+  {#each places as place (place.key)}
+    <section aria-label={place.title}>
+      <h2>{place.title}</h2>
+      <p>{place.encryption}</p>
+      {#each place.kinds as kind (kind.secret)}
+        <h3>{kind.title}</h3>
+        <p>{kind.means}</p>
+        <ul>
+          {#each kind.files as file (file.id)}
+            <li>
+              <div><FileName path={file.path} /></div>
+              <Button onclick={() => search.show(file.id)}>Open its folder</Button>
+              {#if search.failed?.id === file.id}<p role="alert" {@attach reveal}>{search.failed.reason}</p>{/if}
+            </li>
+          {/each}
+        </ul>
+      {/each}
+      <p class="drive"><a href={href('drive')}>Make an encrypted drive</a></p>
     </section>
   {/each}
   <div class="actions">
-    <a href={href('drive')}>Make an encrypted drive</a>
     <Button onclick={search.find} disabled={job.label !== null}>Look again</Button>
   </div>
 {:else}
   <Start
     title="Find files that others shouldn't get"
-    text="Looks through your own folders for wallet recovery words, private keys, lists of passwords and scans of identity papers. It only looks, on this PC, and saves nothing."
+    text="Looks through your own folders for wallet recovery words, private keys, lists of passwords, scans of identity papers and tax papers, and says where each one is. It only looks, on this PC, and saves nothing."
     action="Find secret files"
     onstart={search.find}
   />
@@ -103,6 +160,15 @@
   h2 {
     margin-bottom: var(--hu-space-2);
     font: 700 1.125rem / 1.35 var(--hu-font-display);
+  }
+
+  h3 {
+    margin: var(--hu-space-4) 0 var(--hu-space-2);
+    font-weight: 700;
+  }
+
+  .drive {
+    margin: var(--hu-space-3) 0 0;
   }
 
   li {
