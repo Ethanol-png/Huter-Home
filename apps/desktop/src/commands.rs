@@ -115,6 +115,7 @@ commands! {
     protect::open_settings,
     protect::guard_open,
     protect::browser_extensions,
+    protect::root_certificates,
     settings_views::defender_overview,
     settings_views::dns_overview,
     shred::shred_pick,

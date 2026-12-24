@@ -469,3 +469,18 @@ test('without a restore point nothing more happens until the person chooses', as
     "The score can't go above 49 while something is urgent. Still urgent: Virus definitions were never updated.",
   );
 });
+
+test('added root certificates are listed as facts, and an unread store is said', async ({ page }) => {
+  await page.goto('/#/protect');
+  const card = page.getByRole('region', { name: 'Trusted root certificates' });
+  const list = card.getByRole('list', { name: 'Added or not recognised certificates' });
+  const filter = list.getByRole('listitem').filter({ hasText: 'Example Web Filter Root' });
+  await expect(filter).toContainText('This PC, Your account');
+  await expect(filter).toContainText('3F9A0C6E');
+  await expect(list.getByRole('listitem').filter({ hasText: "Name couldn't be read" })).toContainText("Expiry couldn't be read.");
+  await expect(card).toContainText('Your organisation: not read in full');
+  await expect(card).toContainText('added to this PC or are not recognised by Hüter');
+  await expect(card).not.toContainText(/malicious|dangerous|risky/i);
+  await card.getByRole('button', { name: 'Check the list again' }).click();
+  await expect(filter).toBeVisible();
+});

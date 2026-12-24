@@ -1,6 +1,7 @@
-//! The security checkup, whose results come with the dashboard, and the browser
-//! extensions.
+//! The security checkup, whose results come with the dashboard, the browser
+//! extensions and the trusted root certificates.
 
+use hu_certificates::Roots;
 use hu_cleaner::Locations;
 use hu_extensions::{Installed, Places};
 
@@ -21,6 +22,22 @@ pub async fn browser_extensions() -> Result<Installed, String> {
         }))
     })
     .await
+}
+
+/// The trusted root certificates that are not Windows' own. Only reads.
+#[tauri::command]
+pub async fn root_certificates() -> Result<Roots, String> {
+    background(read_roots).await
+}
+
+#[cfg(windows)]
+fn read_roots() -> Result<Roots, String> {
+    Ok(hu_certificates::list(&hu_certificates::ThisPc))
+}
+
+#[cfg(not(windows))]
+fn read_roots() -> Result<Roots, String> {
+    Err(folders::ONLY_ON_WINDOWS.to_owned())
 }
 
 /// Opens the page of Windows' Settings app that belongs to a check. The screen

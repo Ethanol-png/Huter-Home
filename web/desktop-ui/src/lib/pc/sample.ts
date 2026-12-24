@@ -1,5 +1,6 @@
 // A made-up PC for looking at the screens in a browser. The app never loads
 // this file. Nothing here touches a real file.
+import type { Roots } from '../bindings/certificates/Roots';
 import type { Installed } from '../bindings/extensions/Installed';
 import type { DeepItemView } from '../bindings/deep/DeepItemView';
 import type { DeepProgress } from '../bindings/deep/DeepProgress';
@@ -561,6 +562,21 @@ const extensions: Installed = {
   unread: [{ browser: 'Edge', profile: 'Profile 1' }],
 };
 
+const roots: Roots = {
+  windows_own: 46,
+  certificates: [
+    {
+      name: 'Example Web Filter Root',
+      issuer: 'Example Web Filter Root',
+      expires: '2031-05-04T00:00:00Z',
+      thumbprint: '3F9A0C6E5B1D4A7282C0E94F17B6D3A85E2C4F01',
+      found: ['This PC', 'Your account'],
+    },
+    { name: null, issuer: null, expires: null, thumbprint: null, found: ['Group policy for this PC'] },
+  ],
+  not_read: ['Your organisation'],
+};
+
 export const samplePc: PcApi = {
   deepFind: async (report) => {
     const items = deepItems();
@@ -661,6 +677,7 @@ export const samplePc: PcApi = {
 
   openGuard: async () => {},
   browserExtensions: async () => extensions,
+  rootCertificates: async () => roots,
   openSettings: async () => {
     throw 'The sample can’t open Windows settings.';
   },

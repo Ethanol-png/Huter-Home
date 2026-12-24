@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::{Extension, Installed, files, is_every_site, text};
+use crate::{Extension, Installed, files, is_every_site};
+use hu_core::plain_line;
 
 const BROWSERS: &[(&str, &[&str])] = &[
     ("Chrome", &["Google", "Chrome", "User Data"]),
@@ -49,7 +50,7 @@ fn is_there(path: &Path) -> io::Result<bool> {
 }
 
 fn profile(browser: &str, folder_name: &str, folder: &Path, all: &mut Installed) {
-    let shown = text::clean(folder_name).unwrap_or_default();
+    let shown = plain_line(folder_name).unwrap_or_default();
     // The browser keeps other folders beside its profiles.
     let parts = ["Preferences", "Secure Preferences", "Extensions"];
     let there: io::Result<Vec<bool>> = parts.iter().map(|p| is_there(&folder.join(p))).collect();
@@ -143,7 +144,7 @@ fn reaches_every_site(manifest: &Value) -> bool {
 fn name(version: &Path, manifest: &Value) -> Option<String> {
     let name = manifest.get("name")?.as_str()?;
     let Some(key) = name.strip_prefix("__MSG_").and_then(|rest| rest.strip_suffix("__")) else {
-        return text::clean(name);
+        return plain_line(name);
     };
     // The one thing from a manifest that becomes part of a path, so only what
     // can't lead anywhere else is taken.
@@ -155,6 +156,6 @@ fn name(version: &Path, manifest: &Value) -> Option<String> {
         let file = version.join("_locales").join(locale).join("messages.json");
         let words = files::json(&file, WORDS_SIZE).ok().flatten()?;
         let (_, word) = words.as_object()?.iter().find(|(k, _)| k.eq_ignore_ascii_case(key))?;
-        text::clean(word.get("message")?.as_str()?)
+        plain_line(word.get("message")?.as_str()?)
     })
 }

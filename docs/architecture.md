@@ -16,6 +16,7 @@ crates/hu-vault         encrypted drives
 crates/hu-backup        encrypted backups, kept in an encrypted drive
 crates/hu-shred         the file shredder
 crates/hu-extensions    lists the browsers' extensions and what they can reach
+crates/hu-certificates  lists the trusted root certificates that aren't Windows' own
 crates/hu-maintenance   restore point, Windows' own clean-up and file check, drive optimisation
 crates/hu-windows-update  Windows updates and drivers: the list, and installing the chosen ones
 crates/hu-photo         copies of pictures without their hidden details
@@ -75,6 +76,16 @@ knows that Windows accepted the request; the result shows in Windows Security.
 user and lists what is installed. It states facts only: no verdict, and nothing in the
 health score. What can't be read is reported as not read. Names and manifests are
 treated as hostile text.
+
+## Trusted root certificates
+
+`hu-certificates` opens the root stores of the PC and the account, both group policy
+stores and the organisation's store with Windows' certificate functions, read-only and
+only if they exist. It leaves out what chains to a Microsoft root by Windows' own
+policy check and what is in the PC's store of third-party authorities, and lists the
+rest as facts. Nothing is fetched, parsed or removed, and nothing counts in the health
+score. A store that can't be read is reported as not read. Someone with administrator
+rights could hide a certificate, which the screen says.
 
 ## Encrypted drives
 

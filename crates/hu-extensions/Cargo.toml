@@ -14,6 +14,7 @@ publish.workspace = true
 bindings = ["dep:ts-rs"]
 
 [dependencies]
+hu-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }

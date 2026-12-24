@@ -9,5 +9,6 @@ export default {
     { label: 'Ransomware shield', ready: true },
     { label: 'Scam and phishing extension', ready: false, pill: 'Not in stores yet' },
     { label: 'Exploit hardening', ready: true },
+    { label: 'Trusted root certificates', ready: true },
   ],
 } satisfies ModuleInfo;

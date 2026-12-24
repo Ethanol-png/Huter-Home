@@ -6,7 +6,6 @@
 mod chromium;
 mod files;
 mod firefox;
-mod text;
 
 use std::path::PathBuf;
 
