@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used)]
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use hu_extensions::{Extension, Installed, Places, Unread, list};
 use serde_json::{Value, json};
@@ -210,7 +210,7 @@ fn a_link_is_not_followed() {
         pc.json("elsewhere.json", &json!({ "name": "followed" }));
         let version = pc.0.path().join(PROFILE).join("Extensions").join(A).join("1_0");
         fs::create_dir_all(&version).unwrap();
-        let target: &Path = &pc.0.path().join("elsewhere.json");
+        let target: &std::path::Path = &pc.0.path().join("elsewhere.json");
         std::os::unix::fs::symlink(target, version.join("manifest.json")).unwrap();
         assert_eq!(one(&pc.look(), A).name, None);
     }
