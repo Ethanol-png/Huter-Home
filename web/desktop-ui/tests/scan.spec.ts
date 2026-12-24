@@ -118,3 +118,17 @@ test('a drop with nothing that can be scanned says so', async ({ page }) => {
   await expect(page.getByText('Nothing was scanned. 1 item was left out')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start the scan' })).toBeVisible();
 });
+
+test('a picked file is opened in the sandbox, also in a narrow window with large text', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 800 });
+  await page.goto('/#/scan');
+  await page.addStyleTag({ content: 'html { font-size: 32px }' });
+  const card = page.getByRole('region', { name: 'Open a file in Windows Sandbox' });
+  await expect(card.getByRole('button', { name: 'Open in Windows Sandbox' })).toHaveCount(0);
+  await card.getByRole('button', { name: 'Pick a file' }).click();
+  await expect(card).toContainText('free-video-converter-setup.exe');
+  await card.getByRole('button', { name: 'Open in Windows Sandbox' }).click();
+  await expect(card.getByRole('status')).toContainText('asked Windows to open the sandbox');
+  await expect(card).toContainText("doesn't show that the file is safe");
+  expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});

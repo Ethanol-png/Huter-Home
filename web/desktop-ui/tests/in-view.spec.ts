@@ -271,3 +271,16 @@ test('a certificate list that could not be read says so under its button', async
   await expect(card.getByRole('alert')).toHaveText(DENIED);
   await expect(card.getByRole('alert')).toBeInViewport();
 });
+
+test('a sandbox that is not there is said under its button', async ({ page }) => {
+  await standIn(
+    page,
+    { sandbox_state: { installed: false, picked: 'C:\\Users\\sam\\Downloads\\a.pdf' } },
+    { sandbox_open: { code: 'missing', text: "Windows Sandbox isn't on this PC." } },
+  );
+  await page.goto('/#/scan');
+  await page.getByRole('button', { name: 'Open in Windows Sandbox' }).click();
+  const alert = page.getByRole('region', { name: 'Open a file in Windows Sandbox' }).getByRole('alert');
+  await expect(alert).toHaveText("Windows Sandbox isn't on this PC.");
+  await expect(alert).toBeInViewport();
+});

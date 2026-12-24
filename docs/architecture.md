@@ -172,6 +172,18 @@ OneDrive folder (from the user's registry entries) or a Dropbox folder (from Dro
 encryption. Unknown stays unknown. The screen gets paths and places, never contents,
 and nothing is saved.
 
+## Open in Windows Sandbox
+
+For a file the person picks in the system's own dialog. The app copies it into a fresh
+folder below `sandbox` in its data folder, keeps Windows' "downloaded from the internet"
+note on the copy, writes a `.wsb` beside that folder and starts
+`System32\WindowsSandbox.exe`. The sandbox sees only the copy's folder, read-only, and has
+no network, clipboard, printer, microphone, camera or graphics card sharing. Protected
+client is on, and nothing runs by itself. Defender isn't touched: if it blocks the copy,
+that is the end of it. Old copies are deleted at the next use, when the app starts and by
+the uninstaller. It keeps a file apart from the person's files; it doesn't show that the
+file is safe.
+
 ## Backups and the shredder
 
 A backup is an encrypted drive with a fixed layout inside, so it opens the same way.

@@ -61,6 +61,12 @@
   ${Else}
     ; "Start Hüter with Windows", if the person switched it on.
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "HueterHome"
+    ; Copies made for Windows Sandbox. `rd` removes a link without following it,
+    ; which matters because this runs as an administrator.
+    SetShellVarContext current
+    nsExec::Exec '"$SYSDIR\cmd.exe" /c rd /s /q "$LOCALAPPDATA\${BUNDLEID}\sandbox"'
+    Pop $0
+    SetShellVarContext all
     !insertmacro HUETERD remove
   ${EndIf}
 !macroend

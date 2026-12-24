@@ -66,6 +66,7 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(modules::router::Routers::default())
         .manage(Shown::<hu_scan::Report>::default())
         .manage(modules::scan::Picked::default())
+        .manage(modules::sandbox::SandboxPicked::default())
         .manage(modules::scan::Asked::default())
         .manage(modules::watch::Watch::default())
         .manage(Shown::<hu_secrets::Search>::default())
@@ -124,6 +125,8 @@ pub fn run() -> tauri::Result<()> {
             open_or_wait(app.handle());
             modules::watch::start(app.handle().clone());
             modules::network::watch(app.handle());
+            // Here, so that a second start doesn't tidy away what the first uses.
+            std::thread::spawn(modules::sandbox::forget_old);
             Ok(())
         })
         .run(tauri::generate_context!())
