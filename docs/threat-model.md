@@ -24,6 +24,7 @@ This is a first version. It grows with each module.
 | Someone could try to | What stops them today |
 | --- | --- |
 | Serve a fake or changed update | `hu-update` needs a signature from a built-in key, over the exact bytes. No key is built in yet, so every update is refused. |
+| Replace Hüter's own programs where they are installed | Setup always installs into Program Files, which only administrators can change, whatever folder was asked for or used before. |
 | Swap a downloaded installer before it is run | It is checked from the disk through a handle that stays open until it has started, so it can't be changed or replaced meanwhile. |
 | Serve an old release with a known flaw | Older versions are refused unless the person picks "Go back", and manifests expire. |
 | Run a script in the app's window | Only files that ship with the app load. A command has to be granted before a screen can call it. |
