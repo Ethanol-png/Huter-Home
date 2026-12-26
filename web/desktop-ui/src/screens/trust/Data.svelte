@@ -23,7 +23,7 @@
       holds: 'Devices and the names you gave them, apps that used the network, outages, internet speed results, your plan and your yes to M-Lab.',
       warning: 'Devices at home will look new again.',
     },
-    { id: 'pc-history', title: 'Drive health and PC speed tests', holds: 'How the drives and the PC did on earlier days.' },
+    { id: 'pc-history', title: 'Scores, drive health and PC speed tests', holds: 'How the drives and the PC did on earlier days.' },
     { id: 'guides', title: 'Ticks in the guides', holds: 'Which steps you ticked.' },
     {
       id: 'deep-clean',

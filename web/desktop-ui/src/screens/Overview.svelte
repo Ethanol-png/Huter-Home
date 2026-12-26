@@ -6,6 +6,7 @@
   import Hero from '../overview/Hero.svelte';
   import QuickActions from '../overview/QuickActions.svelte';
   import SuiteCards from '../overview/SuiteCards.svelte';
+  import Trend from '../overview/Trend.svelte';
   import ScreenHeader from '../shell/ScreenHeader.svelte';
   import Search from '../shell/Search.svelte';
 </script>
@@ -22,6 +23,7 @@
   </p>
 {/if}
 <Hero dashboard={dashboard.data} error={dashboard.error} busy={dashboard.busy} refresh={dashboard.refresh} />
+<Trend checked={dashboard.data} />
 <QuickActions />
 <SuiteCards findings={dashboard.findings} />
 <Areas areas={dashboard.data?.overview.areas ?? []} findings={dashboard.findings} />

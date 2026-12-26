@@ -102,6 +102,7 @@ commands! {
     network::network_travel,
     fixes::change_make,
     overview::dashboard,
+    overview::score_history,
     own_data::own_data_list,
     own_data::own_data_export,
     own_data::own_data_forget,

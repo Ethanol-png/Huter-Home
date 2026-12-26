@@ -89,7 +89,7 @@ fn files(places: &Places, group: Group) -> io::Result<Vec<PathBuf>> {
     Ok(match group {
         Group::Timeline => named(&["events.jsonl", "watch.json"]),
         Group::Network => matching(&places.data.join("network"), network::is_own_file)?,
-        Group::PcHistory => named(&["drives.json", "speed-tests.json"]),
+        Group::PcHistory => named(&["drives.json", "speed-tests.json", "scores.json"]),
         Group::Guides => named(&["guides.json"]),
         Group::DeepClean => {
             matching(&places.data, |name| name.starts_with("deep-") && name.ends_with(".json"))?
@@ -313,7 +313,7 @@ mod tests {
 
     use super::*;
 
-    const FORGETTABLE: [&str; 17] = [
+    const FORGETTABLE: [&str; 18] = [
         "events.jsonl",
         "watch.json",
         "network/devices.json",
@@ -323,6 +323,7 @@ mod tests {
         "network/known-flaws.json",
         "drives.json",
         "speed-tests.json",
+        "scores.json",
         "guides.json",
         "deep-saved.json",
         "deep-report.json",

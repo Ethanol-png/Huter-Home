@@ -80,3 +80,27 @@ means = "It only runs when you open it. Undo switches this on again."
 ["watch.setting.changed"]
 title = "{setting} was on and is now off"
 means = "If you changed this yourself, all is well. If not, look at it on the Protect screen. Hüter has not switched anything back."
+
+["watch.tools.none"]
+title = "No remote-control or spying tools found"
+label = "Remote control"
+short = "None found"
+means = "Hüter looked at the programs running now and the apps installed for tools on its list. It can't recognise every tool."
+
+["watch.tools.remote"]
+title = "This PC can be controlled from afar"
+label = "Remote control"
+short = "{tools}"
+means = "Found: {tools}. These are honest tools for helping from afar. Did you set them up? If someone on the phone or a website asked you to, hang up, disconnect from the internet and remove them in Windows' list of installed apps."
+
+["watch.tools.spying"]
+title = "A program made to watch people is on this PC"
+label = "Spying tools"
+short = "{tools}"
+means = "Found: {tools}. Programs like this can record what you type, see and say. If you didn't set it up, think about your safety first: the person who did may notice when it is removed. Ask for help from another device."
+
+["watch.tools.unknown"]
+title = "Hüter couldn't look for remote-control tools"
+label = "Remote control"
+short = "Couldn't be read"
+means = "Windows didn't list the running programs or the installed apps, so Hüter can't say what is here."

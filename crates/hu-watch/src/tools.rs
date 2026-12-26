@@ -1,9 +1,13 @@
 //! Remote-control and spying tools, by the names of their programs and apps.
 
 use std::collections::BTreeSet;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
+use hu_core::{Area, Check, Evidence, Finding, Module, Status, TextRef};
+use hu_sysinfo::probe::{Probe, Read};
 use serde::{Deserialize, Serialize};
+
+use crate::look;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -65,6 +69,57 @@ pub fn find<'a>(
         list.iter().filter(is_here).map(move |m| Tool { kind, name: m.name.clone() })
     };
     of(ToolKind::Remote, &KNOWN.remote).chain(of(ToolKind::Spying, &KNOWN.spying)).collect()
+}
+
+/// The tools that are running or installed now.
+fn on_this_pc(probe: &dyn Probe) -> Read<BTreeSet<Tool>> {
+    let programs = look::programs(probe)?;
+    let apps = look::installed_apps(probe)?;
+    let paths = programs.iter().map(|program| program.path.as_str());
+    Ok(find(paths, apps.iter().map(String::as_str)))
+}
+
+/// What is already here. The watcher only speaks of tools that are new, so
+/// without this a tool that came before Hüter would never be mentioned.
+pub struct ToolsCheck(pub Arc<dyn Probe>);
+
+impl Check for ToolsCheck {
+    fn id(&self) -> &str {
+        "watch.tools"
+    }
+
+    fn module(&self) -> Module {
+        Module::Scan
+    }
+
+    fn area(&self) -> Area {
+        Area::Protection
+    }
+
+    fn run(&self) -> Finding {
+        let finding = |status, text: TextRef| {
+            Finding::new(self.id(), self.module(), self.area(), status, text)
+        };
+        let Ok(found) = on_this_pc(&*self.0) else {
+            return finding(Status::Unknown, "watch.tools.unknown".into());
+        };
+        let names = |kind| {
+            let names =
+                found.iter().filter(|tool| tool.kind == kind).map(|tool| tool.name.as_str());
+            names.collect::<Vec<_>>().join(", ")
+        };
+        // A tool made to spy matters more than any made to help.
+        let (spying, remote) = (names(ToolKind::Spying), names(ToolKind::Remote));
+        let (status, id, tools) = if !spying.is_empty() {
+            (Status::Attention, "watch.tools.spying", spying)
+        } else if !remote.is_empty() {
+            (Status::Info, "watch.tools.remote", remote)
+        } else {
+            return finding(Status::Good, "watch.tools.none".into());
+        };
+        finding(status, TextRef::new(id).with("tools", &tools))
+            .with_evidence(Evidence::private("Found", tools))
+    }
 }
 
 /// "Syncro 1.2" starts with "Syncro", "Syncrotron" doesn't.
