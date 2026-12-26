@@ -704,11 +704,24 @@ mod tests {
         assert_eq!(vault.list().iter().filter(|e| !e.folder).count(), 2);
     }
 
-    #[cfg(unix)]
     #[test]
     fn nothing_is_locked_while_something_cannot_be() {
+        let (_dir, folder, mut vault) = papers();
+        // A drive kept inside the folder, which would be encrypted a second time.
+        fs::write(folder.join("header.huter"), b"").unwrap();
+        assert_eq!(look(&folder).blockers.len(), 1);
+        assert!(matches!(vault.lock_folder(false, &mut yes), Err(VaultError::CantLock(_))));
+        assert!(folder.join("note.txt").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_is_never_followed_or_locked() {
         let (dir, folder, mut vault) = papers();
-        std::os::unix::fs::symlink(dir.path(), folder.join("shortcut")).unwrap();
+        // USB stick formats have no links, so this may not be possible.
+        if std::os::unix::fs::symlink(dir.path(), folder.join("shortcut")).is_err() {
+            return;
+        }
         assert_eq!(look(&folder).blockers.len(), 1);
         assert!(matches!(vault.lock_folder(false, &mut yes), Err(VaultError::CantLock(_))));
         assert!(folder.join("note.txt").exists());
