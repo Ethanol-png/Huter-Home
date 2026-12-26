@@ -66,7 +66,7 @@ ${lines('', paper).join('\n')}
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-${lines('motion-', { fast: '0ms', calm: '0ms' }).map((l) => `  ${l}`).join('\n')}
+${lines('motion-', { fast: '0ms', screen: '0ms', calm: '0ms' }).map((l) => `  ${l}`).join('\n')}
   }
 }
 `;

@@ -49,6 +49,7 @@
     score={overview?.score ?? null}
     urgent={overview?.verdict === 'needs-you'}
     caption="Safety score"
+    {busy}
   />
   <div class="summary">
     <Pill kind={headline.kind}>{headline.badge}</Pill>
