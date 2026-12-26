@@ -18,6 +18,36 @@ use crate::{Result, VAULT_FOLDER, Vault, VaultError, files};
 /// Its name on the stick.
 pub const APP_NAME: &str = if cfg!(windows) { "Open Huter Drive.exe" } else { "Open Huter Drive" };
 
+/// Its name beside a locked folder.
+pub const LOCK_APP_NAME: &str = if cfg!(windows) { "HUTERLOCK.exe" } else { "HUTERLOCK" };
+
+/// Puts Huter's copy of the app beside the locked folder whose vault is at
+/// `store`, in place of one that may be there, and checks it.
+pub fn put_beside(own: &Path, store: &Path) -> Result<PathBuf> {
+    Vault::inspect(store)?;
+    let beside = store.parent().ok_or(VaultError::NotAVault)?;
+    copy_checked(own, beside, LOCK_APP_NAME)
+}
+
+/// Copies `own` to `name` in `dir` by way of a side file, and reads it back.
+fn copy_checked(own: &Path, dir: &Path, name: &str) -> Result<PathBuf> {
+    let target = dir.join(name);
+    let side = dir.join(format!("{name}.new"));
+    let copy = || -> io::Result<()> {
+        fs::copy(own, &side)?;
+        File::options().write(true).open(&side)?.sync_all()?;
+        files::rename(&side, &target)
+    };
+    copy().inspect_err(|_| {
+        let _ = files::remove(&side);
+    })?;
+    if same_content(File::open(own)?, File::open(&target)?)? {
+        Ok(target)
+    } else {
+        Err(VaultError::DamagedFile(name.to_owned()))
+    }
+}
+
 /// What is on a stick, compared with Huter's own copy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -46,23 +76,9 @@ pub fn compare(own: &Path, stick: &Path) -> io::Result<TravelApp> {
 /// stick must have a vault on it.
 pub fn put(own: &Path, stick: &Path) -> Result<PathBuf> {
     Vault::inspect(&stick.join(VAULT_FOLDER))?;
-    let target = stick.join(APP_NAME);
-    let side = stick.join("Open Huter Drive.new");
-    let copy = || -> io::Result<()> {
-        fs::copy(own, &side)?;
-        File::options().write(true).open(&side)?.sync_all()?;
-        files::rename(&side, &target)
-    };
-    copy().inspect_err(|_| {
-        let _ = files::remove(&side);
-    })?;
-    match compare(own, stick)? {
-        TravelApp::Same => {
-            hide(&stick.join(VAULT_FOLDER));
-            Ok(target)
-        }
-        _ => Err(VaultError::DamagedFile(APP_NAME.to_owned())),
-    }
+    let target = copy_checked(own, stick, APP_NAME)?;
+    hide(&stick.join(VAULT_FOLDER));
+    Ok(target)
 }
 
 /// Tidiness, not security: with the app beside it, the drive's own folder

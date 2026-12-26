@@ -28,6 +28,10 @@
     "allow-drive-check",
     "allow-drive-change-password",
     "allow-drive-new-recovery-code",
-    "allow-drive-save-card"
+    "allow-drive-save-card",
+    "allow-folder-lock-pick",
+    "allow-folder-lock-create",
+    "allow-folder-lock-run",
+    "allow-folder-lock-done"
   ]
 }

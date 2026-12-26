@@ -9,10 +9,12 @@ use std::{
 };
 
 use drive_unlock::{Dialogs, UnlockApp, places};
+use eframe::egui;
 use egui_kittest::{Harness, kittest::Queryable as _};
 use hu_vault::{
     NewMethod, NewVault, VAULT_FOLDER, Vault, VaultPath,
     crypto::{Cipher, authenticator::PendingSetup, kdf::KdfParams, pq::KeyPair},
+    folder,
     trust::MemoryTrustStore,
 };
 use tempfile::TempDir;
@@ -244,4 +246,72 @@ fn pictures() {
     fill(&mut window, "Password", PASSWORD);
     click(&mut window, "Open the drive");
     window.render().unwrap().save(folder.join("open.png")).unwrap();
+}
+
+/// A locked folder `Papers`, with this program's window beside it.
+fn locked_folder() -> (TempDir, PathBuf, Window) {
+    let dir = tempfile::tempdir().unwrap();
+    let plain = dir.path().join("Papers");
+    fs::create_dir(&plain).unwrap();
+    fs::write(plain.join("Letter.txt"), "hello").unwrap();
+    let new = NewVault {
+        name: "Papers",
+        cipher: Cipher::default(),
+        method: NewMethod::Password { password: PASSWORD },
+        kdf: KdfParams::MINIMUM,
+    };
+    let store = folder::store_for(&plain).unwrap();
+    let mut vault = Vault::create(&store, &new, &MemoryTrustStore::default(), NOW).unwrap().vault;
+    vault.begin_folder_lock().unwrap();
+    vault.lock_folder(false, &mut |_| true).unwrap();
+    drop(vault);
+    let window = window(&plain, dir.path());
+    (dir, plain, window)
+}
+
+fn ask_to_close(window: &mut Window) {
+    let root = egui::ViewportId::ROOT;
+    let info = window.input_mut().viewports.get_mut(&root).unwrap();
+    info.events.push(egui::ViewportEvent::Close);
+    window.run_steps(3);
+}
+
+#[test]
+fn a_locked_folder_unlocks_and_locks_again() {
+    let (_dir, plain, mut window) = locked_folder();
+    assert!(!plain.exists());
+    fill(&mut window, "Password", PASSWORD);
+    click(&mut window, "Unlock folder");
+    window.get_by_label("Papers is unlocked");
+    assert_eq!(fs::read_to_string(plain.join("Letter.txt")).unwrap(), "hello");
+
+    fs::write(plain.join("New.txt"), "new").unwrap();
+    click(&mut window, "Lock folder");
+    window.get_by_label("Papers is locked. 2 files encrypted.");
+    assert!(!plain.exists());
+}
+
+#[test]
+fn removed_files_leave_the_locked_copy_only_after_a_second_click() {
+    let (_dir, plain, mut window) = locked_folder();
+    fill(&mut window, "Password", PASSWORD);
+    click(&mut window, "Unlock folder");
+    fs::remove_file(plain.join("Letter.txt")).unwrap();
+    click(&mut window, "Lock folder");
+    assert!(plain.exists());
+    click(&mut window, "Lock and remove them");
+    assert!(!plain.exists());
+}
+
+#[test]
+fn closing_on_an_unlocked_folder_is_asked_about() {
+    let (_dir, _plain, mut window) = locked_folder();
+    ask_to_close(&mut window);
+    assert!(window.query_by_label("Close and leave it unlocked?").is_none());
+    fill(&mut window, "Password", PASSWORD);
+    click(&mut window, "Unlock folder");
+    ask_to_close(&mut window);
+    window.get_by_label("Close and leave it unlocked?");
+    click(&mut window, "Go back");
+    window.get_by_label("Papers is unlocked");
 }

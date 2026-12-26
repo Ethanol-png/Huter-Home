@@ -22,6 +22,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     DriveId, Method, Result, VaultError, VaultPath, files,
+    folder::PART_ENDING,
     header::{Header, MAX_HEADER, NewLock, Opener, Slot},
     index::{FileEntry, FileId, Index},
     local, loose,
@@ -228,7 +229,7 @@ pub struct Vault {
     header: Header,
     drive_key: Key32,
     files_key: Key32,
-    index: Index,
+    pub(crate) index: Index,
     setup_key: Option<SetupKey>,
     trusted: bool,
     repairs: Vec<Repair>,
@@ -628,6 +629,22 @@ impl Vault {
         Ok(report)
     }
 
+    /// Encrypts a file of this PC in place of what the vault has under `path`,
+    /// if `replace`. Like [`Vault::add_file`], it leaves saving to the caller.
+    pub(crate) fn replace_file(
+        &mut self,
+        local: &Path,
+        path: &VaultPath,
+        replace: bool,
+        progress: &mut dyn FnMut(u64),
+    ) -> Result<(u64, Original)> {
+        let before = fs::metadata(local)?;
+        let file = BufReader::new(File::open(local)?);
+        let modified = before.modified().ok().and_then(seconds);
+        let (size, hash) = self.add_unsaved(path, file, modified, replace, progress)?;
+        Ok((size, Original { local: local.to_path_buf(), path: path.clone(), before, hash }))
+    }
+
     /// Encrypts one file of this PC or stick. Returns its size and what is
     /// needed to delete it safely.
     fn add_file(
@@ -636,11 +653,7 @@ impl Vault {
         path: &VaultPath,
         progress: &mut dyn FnMut(u64),
     ) -> Result<(u64, Original)> {
-        let before = fs::metadata(local)?;
-        let file = BufReader::new(File::open(local)?);
-        let modified = before.modified().ok().and_then(seconds);
-        let (size, hash) = self.add_unsaved(path, file, modified, false, progress)?;
-        Ok((size, Original { local: local.to_path_buf(), path: path.clone(), before, hash }))
+        self.replace_file(local, path, false, progress)
     }
 
     /// Saves the file list, and only then deletes the originals whose
@@ -661,7 +674,7 @@ impl Vault {
     }
 
     /// The original, if the vault already has exactly this file under `path`.
-    fn already_holds(&self, path: &VaultPath, local: &Path) -> Option<Original> {
+    pub(crate) fn already_holds(&self, path: &VaultPath, local: &Path) -> Option<Original> {
         let before = fs::metadata(local).ok()?;
         if self.index.files.get(path)?.size != before.len() {
             return None;
@@ -696,7 +709,7 @@ impl Vault {
     }
 
     /// Says that the drive is gone, when that is why something failed.
-    fn unless_unplugged(&self, err: VaultError) -> VaultError {
+    pub(crate) fn unless_unplugged(&self, err: VaultError) -> VaultError {
         if self.is_there() { err } else { VaultError::Unplugged }
     }
 
@@ -891,7 +904,7 @@ impl Vault {
         self.trusted = trust.save(self.header.drive_id, &record).is_ok();
     }
 
-    fn writable(&self) -> Result<()> {
+    pub(crate) fn writable(&self) -> Result<()> {
         if self.lock.is_some() { Ok(()) } else { Err(VaultError::ReadOnly) }
     }
 
@@ -902,7 +915,7 @@ impl Vault {
         Ok(())
     }
 
-    fn save_index(&mut self) -> Result<()> {
+    pub(crate) fn save_index(&mut self) -> Result<()> {
         let (cipher, id) = (self.header.cipher, self.header.drive_id);
         self.index.save(&self.folder, cipher, &self.drive_key, id)
     }
@@ -917,7 +930,7 @@ impl Vault {
 
     /// Checks that `path` can be created: nothing is there, and none of the
     /// folders above it is really a file.
-    fn free_for(&self, path: &VaultPath, folder_may_exist: bool) -> Result<()> {
+    pub(crate) fn free_for(&self, path: &VaultPath, folder_may_exist: bool) -> Result<()> {
         let taken = self.index.files.contains_key(path)
             || (!folder_may_exist && self.index.folders.contains(path));
         if taken {
@@ -929,7 +942,7 @@ impl Vault {
         }
     }
 
-    fn add_parents(&mut self, path: &VaultPath) {
+    pub(crate) fn add_parents(&mut self, path: &VaultPath) {
         self.index.folders.extend(parents(path));
     }
 
@@ -1020,11 +1033,12 @@ impl Vault {
         Ok((reader, meta))
     }
 
-    fn copy_file_out(&self, path: &VaultPath, wanted: &Path) -> Result<PathBuf> {
+    pub(crate) fn copy_file_out(&self, path: &VaultPath, wanted: &Path) -> Result<PathBuf> {
         let mut source = self.open(path)?;
         let folder = wanted.parent().ok_or(VaultError::BadName)?;
         fs::create_dir_all(folder)?;
-        let part = local::unused(&wanted.with_added_extension("huter-part"))?;
+        // Its own short name: the wanted one may be as long as a name can be.
+        let part = folder.join(format!("{}{PART_ENDING}", FileId::random()?));
         let mut copy = || -> Result<()> {
             let mut out = File::create_new(&part)?;
             let size = io::copy(&mut source, &mut out).map_err(|err| damaged(path, err.into()))?;
@@ -1045,7 +1059,7 @@ impl Vault {
         Ok(target)
     }
 
-    fn delete_original(&self, original: &Original) -> std::result::Result<(), String> {
+    pub(crate) fn delete_original(&self, original: &Original) -> std::result::Result<(), String> {
         let Original { local, path, before, hash } = original;
         let copy = self.open(path).map_err(|err| err.to_string())?;
         let read_back =
@@ -1110,7 +1124,7 @@ impl Vault {
             .unwrap_or(Err(VaultError::BadName))
     }
 
-    fn delete_removed(&mut self) {
+    pub(crate) fn delete_removed(&mut self) {
         let ids: Vec<String> = self.index.removed.iter().cloned().collect();
         for name in ids {
             let gone = FileId::try_from(name.clone())
@@ -1155,8 +1169,8 @@ struct How<'a> {
 }
 
 /// A file that was encrypted and may now be deleted, once that is checked.
-struct Original {
-    local: PathBuf,
+pub(crate) struct Original {
+    pub(crate) local: PathBuf,
     path: VaultPath,
     before: fs::Metadata,
     hash: [u8; 32],
@@ -1247,7 +1261,7 @@ fn create_dir(dir: &Path) -> io::Result<bool> {
     }
 }
 
-fn hash_of(mut source: impl Read) -> io::Result<[u8; 32]> {
+pub(crate) fn hash_of(mut source: impl Read) -> io::Result<[u8; 32]> {
     let mut hash = Sha256::new();
     let mut buf = zeroize::Zeroizing::new(vec![0; stream::CHUNK]);
     loop {

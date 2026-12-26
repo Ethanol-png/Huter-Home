@@ -5,13 +5,14 @@
 //! It only opens drives. Making them, changing passwords and everything else
 //! stays in the main app.
 
+mod folder_screen;
 mod look;
 pub mod places;
 
 use std::{
     collections::BTreeMap,
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::mpsc::{Receiver, TryRecvError, channel},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -19,7 +20,9 @@ use std::{
 
 use eframe::egui::{self, RichText, Ui};
 use hu_vault::{
-    Entry, SecondFactor, Secret, Vault, VaultPath, drives, loose,
+    Entry, SecondFactor, Secret, Vault, VaultPath, drives,
+    folder::{self, FolderState},
+    loose,
     trust::{OsTrustStore, TrustStore},
 };
 use places::Place;
@@ -34,6 +37,8 @@ pub trait Dialogs {
     fn folder(&self, title: &str) -> Option<PathBuf>;
     /// One or more files on this PC.
     fn files(&self, title: &str) -> Option<Vec<PathBuf>>;
+    /// Opens a folder in the file manager.
+    fn show(&self, _folder: &Path) {}
 }
 
 struct SystemDialogs;
@@ -45,6 +50,16 @@ impl Dialogs for SystemDialogs {
 
     fn files(&self, title: &str) -> Option<Vec<PathBuf>> {
         rfd::FileDialog::new().set_title(title).pick_files()
+    }
+
+    fn show(&self, folder: &Path) {
+        let manager = match std::env::var_os("SystemRoot") {
+            Some(windows) if cfg!(windows) => PathBuf::from(windows).join("explorer.exe"),
+            _ if cfg!(target_os = "macos") => PathBuf::from("/usr/bin/open"),
+            _ => PathBuf::from("xdg-open"),
+        };
+        // If it doesn't open, the folder is still where the window says.
+        let _ = std::process::Command::new(manager).arg(folder).spawn();
     }
 }
 
@@ -86,6 +101,10 @@ enum Done {
     Opened(Box<Vault>),
     /// The drive is still open, and this is what to say.
     Worked(Box<Vault>, Result<String, String>),
+    /// The folder is locked, and the keys are gone.
+    Locked(String),
+    /// Files were removed from the folder; locking needs a second click.
+    Removals(Box<Vault>, u64),
     /// The drive stays shut. What was typed comes back, to be corrected.
     Refused {
         code: &'static str,
@@ -98,7 +117,12 @@ enum Done {
 enum Step {
     Pick,
     Unlock(Place),
-    Open { folder: String, entries: Vec<Entry> },
+    Open {
+        folder: String,
+        entries: Vec<Entry>,
+    },
+    /// A locked folder, with its vault open or forgotten.
+    Folder(Place),
 }
 
 /// The whole app.
@@ -118,6 +142,12 @@ pub struct UnlockApp {
     last_used: Instant,
     working: Option<(Receiver<Done>, &'static str)>,
     said: Option<Result<String, String>>,
+    /// How many removed files locking waits to be told about.
+    removals: Option<u64>,
+    /// Whether closing was asked for while a folder is unlocked.
+    closing: bool,
+    /// Whether closing was confirmed.
+    close: bool,
     dialogs: Box<dyn Dialogs>,
 }
 
@@ -146,6 +176,9 @@ impl UnlockApp {
             last_used: Instant::now(),
             working: None,
             said: None,
+            removals: None,
+            closing: false,
+            close: false,
             dialogs,
         };
         if let [only] = &app.places[..] {
@@ -173,6 +206,7 @@ impl UnlockApp {
         self.typed = Typed::default();
         self.beside.clear();
         self.moving = false;
+        self.removals = None;
         self.step = Step::Pick;
         self.places = places::nearby();
         self.said = Some(Ok(why.to_owned()));
@@ -212,11 +246,12 @@ impl UnlockApp {
         let Step::Unlock(place) = &self.step else { return };
         let folder = place.folder.clone();
         let method = place.info.method;
+        let what = if place.locks.is_some() { "Checking…" } else { "Opening the drive…" };
         let trusted = self.trusted;
         let typed = std::mem::take(&mut self.typed);
         self.typed.recovering = typed.recovering;
         self.typed.remember = typed.remember;
-        self.start(ctx, "Opening the drive…", move || {
+        self.start(ctx, what, move || {
             let secret = if typed.recovering {
                 Secret::RecoveryCode(&typed.recovery_code)
             } else if method.needs_key_file() {
@@ -243,7 +278,7 @@ impl UnlockApp {
     }
 
     /// Picks up finished work.
-    fn catch_up(&mut self) {
+    fn catch_up(&mut self, ctx: &egui::Context) {
         let Some((receive, _)) = &self.working else { return };
         let done = match receive.try_recv() {
             Ok(done) => done,
@@ -261,11 +296,24 @@ impl UnlockApp {
             _ => String::new(),
         };
         match done {
+            Done::Opened(vault) if matches!(&self.step, Step::Unlock(p) if p.locks.is_some()) => {
+                self.typed = Typed::default();
+                self.open_folder(ctx, vault);
+            }
             Done::Opened(vault) => {
                 self.typed = Typed::default();
                 self.step = Step::Open { folder, entries: vault.list() };
                 self.vault = Some(vault);
                 self.look_beside();
+            }
+            Done::Worked(vault, result) if matches!(self.step, Step::Folder(_)) => {
+                self.said = Some(result);
+                self.vault = Some(vault);
+            }
+            Done::Locked(text) => self.lock(&text),
+            Done::Removals(vault, count) => {
+                self.removals = Some(count);
+                self.vault = Some(vault);
             }
             Done::Worked(vault, result) => {
                 self.said = Some(result);
@@ -279,7 +327,7 @@ impl UnlockApp {
                 if code == "new-pc" {
                     self.trusted = false;
                 }
-                if matches!(self.step, Step::Open { .. }) {
+                if matches!(self.step, Step::Open { .. } | Step::Folder(_)) {
                     self.lock("");
                 }
                 self.said = Some(Err(text));
@@ -301,18 +349,31 @@ impl UnlockApp {
         if !folder.exists() {
             self.lock("The drive was unplugged, so it's locked.");
         } else if self.vault.is_some() && self.last_used.elapsed() >= LOCK_AFTER {
-            self.lock("The drive locked itself because it wasn't used for 10 minutes.");
+            if let Step::Folder(place) = &self.step {
+                // Encrypting it again without a click could surprise someone
+                // with the folder open. Only the keys are dropped.
+                let name = place.info.name.clone();
+                let still = folder::state(&place.folder) != FolderState::Locked;
+                self.lock(&if still {
+                    format!("{name} is still unlocked. Open it here again to lock it.")
+                } else {
+                    String::new()
+                });
+            } else {
+                self.lock("The drive locked itself because it wasn't used for 10 minutes.");
+            }
         }
     }
 
     fn pick(&mut self, ui: &mut Ui) {
         look::card(ui, |ui| {
-            ui.heading("Open an encrypted drive");
+            let folders = self.places.iter().any(|p| p.locks.is_some());
+            ui.heading(if folders { "Hüter Lock" } else { "Open an encrypted drive" });
             if self.places.is_empty() {
                 ui.label("There is no encrypted drive next to this app or on another USB drive.");
             }
             for place in self.places.clone() {
-                if ui.add(look::main_button(&format!("Open {}", place.info.name))).clicked() {
+                if ui.add(look::main_button(&folder_screen::button(&place))).clicked() {
                     self.go_to(place);
                 }
             }
@@ -331,10 +392,16 @@ impl UnlockApp {
 
     fn unlock_form(&mut self, ui: &mut Ui) {
         let Step::Unlock(place) = &self.step else { return };
-        let (name, method) = (place.info.name.clone(), place.info.method);
+        let method = place.info.method;
         let busy = self.is_busy();
+        let title = folder_screen::button(place);
+        let go = match &place.locks {
+            Some(_) if folder::state(&place.folder) == FolderState::Locked => "Unlock folder",
+            Some(_) => "Continue",
+            None => "Open the drive",
+        };
         look::card(ui, |ui| {
-            ui.heading(format!("Open {name}"));
+            ui.heading(title);
             let mut enter = false;
             ui.add_enabled_ui(!busy, |ui| {
                 if self.typed.recovering {
@@ -377,7 +444,7 @@ impl UnlockApp {
             });
             self.say(ui);
             ui.horizontal_wrapped(|ui| {
-                let open = ui.add_enabled(!busy, look::main_button("Open the drive"));
+                let open = ui.add_enabled(!busy, look::main_button(go));
                 if (open.clicked() || enter) && !busy {
                     self.unlock(ui.ctx());
                 }
@@ -593,10 +660,13 @@ impl UnlockApp {
 
 impl eframe::App for UnlockApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
-        self.catch_up();
+        self.catch_up(ui.ctx());
         self.lock_if_idle_or_gone();
+        self.watch_closing(ui.ctx());
         egui::CentralPanel::default().show(ui, |ui| {
             egui::ScrollArea::vertical().id_salt("page").show(ui, |ui| match self.step {
+                _ if self.closing => self.ask_to_close(ui),
+                Step::Folder(_) => self.folder_screen(ui),
                 Step::Pick => self.pick(ui),
                 Step::Unlock(_) => self.unlock_form(ui),
                 Step::Open { .. } => self.browser(ui),
