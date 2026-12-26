@@ -1,5 +1,5 @@
 export interface CardWords {
-  kind: 'drive' | 'backup';
+  kind: 'drive' | 'backup' | 'folder';
   name: string;
   recoveryCode: string;
   setupKey: string | null;
@@ -12,7 +12,7 @@ export function cardText({ kind, name, recoveryCode, setupKey, made }: CardWords
   const lines = [
     'HUTER HOME RECOVERY CARD',
     '',
-    `${kind === 'drive' ? 'Drive' : 'Backup'}: ${name}`,
+    `${{ drive: 'Drive', backup: 'Backup', folder: 'Folder' }[kind]}: ${name}`,
     `Made: ${new Date(made * 1000).toISOString().slice(0, 10)}`,
     '',
     'Recovery code',

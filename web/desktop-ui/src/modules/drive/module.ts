@@ -7,6 +7,7 @@ export default {
   features: [
     { label: 'Encrypted USB drive', ready: true },
     { label: 'Encrypted backups', ready: true },
+    { label: 'Folder lock', ready: true },
     { label: 'Security key unlock', ready: false },
     { label: 'File shredder', ready: true },
   ],

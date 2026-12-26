@@ -12,6 +12,7 @@
 pub mod drives;
 mod error;
 mod files;
+pub mod folder;
 mod header;
 mod index;
 pub mod local;

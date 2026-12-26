@@ -204,7 +204,7 @@ pub async fn drive_list() -> Answer<Vec<PluggedIn>> {
 
 /// The app that travels on a stick, as shipped with this one. Missing when
 /// Hüter was built without it.
-fn travel_app<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+pub(super) fn travel_app<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
     let name = if cfg!(windows) { "huter-unlock.exe" } else { "huter-unlock" };
     app.path().resolve(name, BaseDirectory::Resource).ok().filter(|path| path.is_file())
 }
@@ -331,7 +331,7 @@ pub async fn drive_make_key<R: Runtime>(
 /// Everything the "make a drive" form collects.
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 pub struct NewDrive {
-    folder: String,
+    pub(super) folder: String,
     name: String,
     #[zeroize(skip)]
     method: Method,

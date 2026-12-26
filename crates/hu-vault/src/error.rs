@@ -65,6 +65,18 @@ pub enum VaultError {
     /// Something with that name is already there.
     #[error("{0} already exists")]
     Exists(String),
+    /// The folder to lock isn't where it was.
+    #[error("the folder {0} isn't there any more, so nothing was changed")]
+    FolderGone(String),
+    /// Something in the folder can't be encrypted.
+    #[error("nothing was locked, because of {0}")]
+    CantLock(String),
+    /// Files were removed from the folder since it was unlocked.
+    #[error("{0} files were removed since unlocking; locking removes them from the vault too")]
+    WouldRemove(u64),
+    /// The person stopped it.
+    #[error("stopped")]
+    Stopped,
     /// A name that can't be used.
     #[error("that file name can't be used")]
     BadName,
@@ -114,6 +126,10 @@ impl VaultError {
             Self::NotFound(_) => "not-found",
             Self::Exists(_) => "exists",
             Self::BadName => "bad-name",
+            Self::FolderGone(_) => "folder-gone",
+            Self::CantLock(_) => "cant-lock",
+            Self::WouldRemove(_) => "would-remove",
+            Self::Stopped => "stopped",
             Self::TrustStore(_) => "trust-store",
             Self::Crypto(_) => "bad-input",
             Self::Io(err) => match err.kind() {

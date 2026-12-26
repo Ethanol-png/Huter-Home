@@ -8,7 +8,7 @@ use std::{
 use serde::Serialize;
 use sysinfo::Disks;
 
-use crate::{Info, VAULT_FOLDER, Vault, local, loose, travel};
+use crate::{Info, VAULT_FOLDER, Vault, folder, local, loose, travel};
 
 /// A drive a vault can go on.
 #[derive(Debug, Clone, Serialize)]
@@ -101,6 +101,17 @@ fn travels_on(chosen: &Path, stick: Option<&Path>, into: &Path) -> bool {
         chosen.pop();
     }
     let into = real(into);
+    // A locked folder's vault may not exist yet, and what holds it does.
+    if let Some(plain) = folder::folder_for(&chosen)
+        && let Some(beside) = chosen.parent()
+    {
+        let beside = real(beside);
+        let inside =
+            |path: &Path| path.file_name().is_some_and(|name| into.starts_with(beside.join(name)));
+        if into == beside || inside(&chosen) || inside(&plain) {
+            return true;
+        }
+    }
     into == chosen
         || own.iter().any(|own| into.starts_with(chosen.join(own)))
         || stick.is_some_and(|stick| into.starts_with(real(stick)))
@@ -148,6 +159,22 @@ mod tests {
         fs::write(stick.join(travel::APP_NAME), b"app").unwrap();
         assert!(lands_on_the_drive(&vault, None, &stick.join("Photos")));
         assert!(!lands_on_the_drive(&vault, None, &pc));
+    }
+
+    #[test]
+    fn what_opens_a_locked_folder_must_not_lie_with_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let plain = dir.path().join("Papers");
+        let away = dir.path().join("Keys");
+        for folder in [&plain.join("inner"), &away] {
+            fs::create_dir_all(folder).unwrap();
+        }
+        // Before the vault beside it exists.
+        let store = folder::store_for(&plain).unwrap();
+        for inside in [dir.path(), &plain, &plain.join("inner")] {
+            assert!(travels_on(&store, None, inside), "{inside:?}");
+        }
+        assert!(!travels_on(&store, None, &away));
     }
 
     #[test]

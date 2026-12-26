@@ -37,6 +37,8 @@ This is a first version. It grows with each module.
 | Slip a bad rule into the threat data | Sources are pinned by commit, every bundle has to pass a scan of a clean Windows, and downloaded bundles need a signature. |
 | Take a stick that was pulled out while its drive was open | Files are only ever stored encrypted, so it is as locked as any other. The app forgets the keys, and won't save a decrypted copy onto the drive. |
 | Swap the "Open Huter Drive" program on a stick for one that steals the password | The app compares it with its own copy when the stick is plugged in, and warns. On a PC without Hüter nothing can tell. |
+| Read a folder that is locked | It is an encrypted drive, so the rows about a stolen drive apply. While it is unlocked, anyone at the PC can read it. |
+| Swap `HUTERLOCK` beside a locked folder for one that steals the password | Nothing yet. Setting up a folder lock writes a fresh copy, and Hüter does not check it again later. |
 | Destroy a backup with ransomware | Hüter asks people to unplug the drive. While it is plugged in, only a second backup helps. |
 | Get the app's shredder to destroy other files | It takes only a list that was made from the person's own choice in the system's dialog, once. Links, system folders and changed files are left out. |
 | Hide a problem by breaking a check | A broken or failed check is shown as `Unknown`, and the app won't say "protected". |

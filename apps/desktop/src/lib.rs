@@ -57,6 +57,7 @@ pub fn configure_with<R: tauri::Runtime>(
         .manage(Shown::<LargeFiles>::default())
         .manage(Shown::<Duplicates>::default())
         .manage(modules::drive::Drives::default())
+        .manage(modules::folder_lock::FolderLock::default())
         .manage(modules::network::Running::default())
         .manage(modules::backup::Backups::new(backup_record))
         .manage(modules::shred::Shredder::default())

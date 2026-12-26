@@ -9,6 +9,7 @@ pub mod deep;
 pub mod drive;
 pub mod files;
 pub mod fixes;
+pub mod folder_lock;
 pub mod guides;
 pub mod health_report;
 pub mod network;

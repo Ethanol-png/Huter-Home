@@ -8,6 +8,7 @@
   import Browser from './Browser.svelte';
   import Card from './Card.svelte';
   import CreateDrive from './CreateDrive.svelte';
+  import FolderLock from './folder/FolderLock.svelte';
   import Note from './Note.svelte';
   import RecoveryCard from './RecoveryCard.svelte';
   import UnlockDrive from './UnlockDrive.svelte';
@@ -44,6 +45,8 @@
   let lockedItself = $state(false);
   /** Whether a backup is open or being set up, which takes the whole screen. */
   let inBackup = $state(false);
+  /** Whether a folder is being locked, which takes the whole screen. */
+  let inFolder = $state(false);
   /** The travelling app on each stick. Read once per stick: it takes a moment. */
   let travelApps = $state<Record<string, TravelApp | null>>({});
 
@@ -212,7 +215,7 @@
       }}
     />
   {:else}
-    {#if !inBackup}
+    {#if !inBackup && !inFolder}
       {#if lockedItself}<Note status="info">The drive locked itself. Its keys are wiped from memory.</Note>{/if}
       <Card title="USB drives">
         {#snippet aside()}<Button kind="quiet" icon="updates" onclick={look}>Look again</Button>{/snippet}
@@ -284,8 +287,9 @@
         <div><Button onclick={pickFolder}>Use a folder on this PC instead</Button></div>
       </Card>
     {/if}
-    <Backups driveApi={api} {menus} bind:active={inBackup} />
-    {#if !inBackup}
+    {#if !inBackup}<FolderLock driveApi={api} {menus} bind:active={inFolder} />{/if}
+    {#if !inFolder}<Backups driveApi={api} {menus} bind:active={inBackup} />{/if}
+    {#if !inBackup && !inFolder}
       <Shredder />
       <Card title="Coming later">
         <ul class="later">

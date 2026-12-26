@@ -115,6 +115,10 @@ with its own copy when the stick is plugged in.
 `web/desktop-ui/src/lib/encryption/EncryptionPicker.svelte` has the two menus. Use
 it for anything else that encrypts.
 
+A locked folder is a vault beside the folder (`hu_vault::folder`). The app sets it
+up and puts a copy of `huter-unlock`, named `HUTERLOCK`, next to it, which locks
+and unlocks it from then on. See [ADR 7](adr/0007-folder-lock.md).
+
 ## The network screen
 
 Looking around needs no administrator rights, so the app does it itself. While it is
