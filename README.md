@@ -73,7 +73,7 @@ Hüter uses a skinned version of the publicly available [OpenWrt](https://openwr
 | Family | Pause any device, bedtime schedules, safe search, kinds of sites blocked by family member, all through the router | |
 | Drive & backups | Encrypted USB sticks that carry their own opener and are safe to pull out, four encryption types, moving in files already on the stick, encrypted backups, file shredder | Security key unlock, drive letter |
 
-Also in the app: step-by-step help if you think you've been hacked, short cards that explain the basics, guides to account safety, password managers, two-step sign-in, ad blockers and private DNS on your phone, a page that shows what Hüter can contact and why, a support report you can read before saving it, and a way to save a copy of what Hüter keeps about your PC or make it forget it.
+Also in the app: how your safety score has moved over time, a check for remote-control and spying tools already on the PC, a quiet suggestion when Deep Clean has not run for a week, step-by-step help if you think you've been hacked, short cards that explain the basics, guides to account safety, password managers, two-step sign-in, ad blockers and private DNS on your phone, a page that shows what Hüter can contact and why, a support report you can read before saving it, and a way to save a copy of what Hüter keeps about your PC or make it forget it.
 
 ## Before a first release
 

@@ -270,3 +270,27 @@ means = "Windows measured that it slows the start. The app stays installed and y
 ["deep.app-update"]
 title = "Update {app}"
 means = "From {installed} to {available}. Updates often close holes that attackers already use. Close the app first."
+
+["clean.last.recent"]
+title = "Deep Clean ran this week"
+label = "Deep Clean"
+short = "This week"
+means = "Nothing to do."
+
+["clean.last.old"]
+title = "It has been over a week since the last Deep Clean"
+label = "Deep Clean"
+short = "Over a week ago"
+means = "A scan shows what has piled up since. It only looks, and you choose what goes."
+
+["clean.last.never"]
+title = "No Deep Clean yet"
+label = "Deep Clean"
+short = "Never"
+means = "A scan shows what could be cleared and updated. It only looks, and you choose what goes."
+
+["clean.last.unknown"]
+title = "Hüter can't tell when the last Deep Clean ran"
+label = "Deep Clean"
+short = "Couldn't be read"
+means = "The note about the last clean couldn't be read."

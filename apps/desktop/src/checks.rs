@@ -12,6 +12,7 @@ use hu_sysinfo::devices::DevicesCheck;
 use hu_sysinfo::drives::{DriveHealthCheck, FreeSpaceCheck};
 use hu_sysinfo::speed::history::SpeedCheck;
 use hu_sysinfo::startup::{StartupCheck, list_this_pc};
+use hu_watch::tools::ToolsCheck;
 use hu_wifi::WifiCheck;
 
 use crate::{fixes, folders, modules::backup};
@@ -39,6 +40,8 @@ impl Checks {
             .windows
             .map(|windows| windows.join("System32").join("drivers").join("etc").join("hosts"));
         checks.push(Box::new(HijackCheck { probe: Arc::clone(&probe), hosts }));
+        checks.push(Box::new(ToolsCheck(Arc::clone(&probe))));
+        checks.push(Box::new(crate::modules::deep::LastDeepCleanCheck));
         checks.push(Box::new(DriveHealthCheck(Arc::clone(&probe))));
         checks.push(Box::new(FreeSpaceCheck(Arc::clone(&probe))));
         checks.push(Box::new(DevicesCheck(Arc::clone(&probe))));

@@ -71,7 +71,7 @@ pub fn look(probe: &dyn Probe, startup: impl FnOnce() -> Read<Startup>) -> Look 
     }
 }
 
-fn programs(probe: &dyn Probe) -> Read<Vec<Running>> {
+pub(crate) fn programs(probe: &dyn Probe) -> Read<Vec<Running>> {
     let rows = probe.query(
         CIMV2,
         "SELECT ProcessId, Name, ExecutablePath, KernelModeTime, UserModeTime FROM Win32_Process",

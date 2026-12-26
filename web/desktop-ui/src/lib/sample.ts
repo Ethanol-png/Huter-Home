@@ -104,3 +104,10 @@ export function sampleDashboard(name: string): Dashboard {
       return dashboard(92, 'protected', [...good.slice(0, 3), ...small, ...good.slice(3), startup]);
   }
 }
+
+/** A few made-up days, ending at the sample's own score. */
+export function sampleScores(name: string) {
+  const score = sampleDashboard(name).overview.score;
+  if (name === 'empty' || score === null) return [];
+  return [74, 74, 81, 88, score].map((s, i) => ({ at: `2026-12-${18 + i * 2}T12:00:00Z`, score: s }));
+}

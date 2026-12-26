@@ -11,7 +11,7 @@ use hu_cleaner::holding::IfTaken;
 use hu_cleaner::junk::Line;
 use hu_cleaner::left_behind::{self, LeftFolder};
 use hu_cleaner::{BatchId, Control, Locations, rules};
-use hu_core::{Catalog, Finding, PlainWords, URGENT_CAP};
+use hu_core::{Area, Catalog, Check, Finding, Module, PlainWords, Status, URGENT_CAP};
 use hu_deepclean::steps::{
     AppUpdates, Chore, Chores, Emptying, Health, Installed, Junk, Leftovers, Moved, Orphaned,
     Pending, Ran, Sort, Startups, SystemUpdate, SystemUpdates, ThisBin, Threat, Threats,
@@ -798,6 +798,44 @@ pub async fn deep_forget_saved() -> Result<(), String> {
     .await
 }
 
+/// After this long, a Deep Clean is worth suggesting.
+const SUGGEST_AFTER: time::Duration = time::Duration::days(7);
+
+/// A quiet suggestion, never a warning and never a schedule: it has no effect on
+/// the score, and nothing is cleaned without a click.
+pub struct LastDeepCleanCheck;
+
+fn last_clean_finding(last: Result<Option<OffsetDateTime>, ()>, now: OffsetDateTime) -> Finding {
+    let (status, id) = match last {
+        Err(()) => (Status::Unknown, "clean.last.unknown"),
+        Ok(None) => (Status::Info, "clean.last.never"),
+        Ok(Some(at)) if now - at > SUGGEST_AFTER => (Status::Info, "clean.last.old"),
+        Ok(Some(_)) => (Status::Good, "clean.last.recent"),
+    };
+    Finding::new("clean.last", Module::Clean, Area::Device, status, id)
+}
+
+impl Check for LastDeepCleanCheck {
+    fn id(&self) -> &str {
+        "clean.last"
+    }
+
+    fn module(&self) -> Module {
+        Module::Clean
+    }
+
+    fn area(&self) -> Area {
+        Area::Device
+    }
+
+    fn run(&self) -> Finding {
+        let last = report_file().ok_or(()).and_then(|file| {
+            file.read().map(|mut reports| reports.pop().map(|report| report.at)).map_err(drop)
+        });
+        last_clean_finding(last, OffsetDateTime::now_utc())
+    }
+}
+
 /// The last Deep Clean on this PC, if any.
 #[tauri::command]
 pub async fn deep_report() -> Result<Option<DeepReport>, String> {
@@ -886,5 +924,20 @@ mod tests {
         }
         let other = why("firewall.turn-on", Problem::failed(said), &catalog);
         assert!(other.starts_with("Nothing was changed."), "{other}");
+    }
+}
+
+#[cfg(test)]
+mod last_clean_tests {
+    use super::*;
+
+    #[test]
+    fn suggests_a_clean_only_after_a_week_and_never_warns() {
+        let now = OffsetDateTime::now_utc();
+        let status = |last| last_clean_finding(last, now).status;
+        assert_eq!(status(Ok(None)), Status::Info);
+        assert_eq!(status(Ok(Some(now - time::Duration::days(8)))), Status::Info);
+        assert_eq!(status(Ok(Some(now - time::Duration::days(6)))), Status::Good);
+        assert_eq!(status(Err(())), Status::Unknown);
     }
 }
