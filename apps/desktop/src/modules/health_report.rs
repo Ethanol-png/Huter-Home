@@ -254,7 +254,7 @@ fn history_sections(facts: &Facts) -> Vec<HealthSection> {
 }
 
 fn build(facts: &Facts, findings: &[Finding], catalog: &Catalog) -> HealthReport {
-    let findings: Vec<Finding> = findings.iter().map(Finding::redacted).collect();
+    let findings: Vec<Finding> = findings.iter().map(redacted).collect();
     let mut sections = overview_sections(&findings, catalog);
     sections.extend(history_sections(facts));
     HealthReport {
@@ -263,6 +263,24 @@ fn build(facts: &Facts, findings: &[Finding], catalog: &Catalog) -> HealthReport
         warning: WARNING.to_owned(),
         sections,
     }
+}
+
+/// The finding without what is private. Every value inside its sentences is
+/// left out, except the dates and Windows versions of Microsoft's calendar,
+/// which Hüter writes itself and which say nothing about the person.
+fn redacted(finding: &Finding) -> Finding {
+    let mut copy = finding.redacted();
+    let public: &[&str] = match finding.text.id.as_str() {
+        id if id.starts_with("checkup.windows-version.") => &["date", "version"],
+        "checkup.windows-update.paused" => &["until"],
+        _ => &[],
+    };
+    for &name in public {
+        if let Some(value) = finding.text.params.get(name) {
+            copy.text.params.insert(name.to_owned(), value.clone());
+        }
+    }
+    copy
 }
 
 /// Text as it may stand between tags or inside quotes.
@@ -468,6 +486,22 @@ mod tests {
         // A finding whose words are missing shows its id, escaped too.
         let report = build(&facts(), &[finding(HOSTILE.into(), Status::Attention)], &catalog());
         assert!(!page(&report).contains("<script"));
+    }
+
+    #[test]
+    fn microsofts_dates_are_kept_and_nothing_else_is() {
+        let text = TextRef::new("checkup.windows-version.windows-10")
+            .with("date", "12 October 2027")
+            .with("name", "sam");
+        let report = build(&facts(), &[finding(text, Status::Attention)], &catalog());
+        let detail = &lines(&report, "Needs attention")[0].detail;
+        assert!(detail.contains("until 12 October 2027"), "{detail}");
+
+        let paused = TextRef::new("checkup.windows-update.paused").with("until", "1 January 2027");
+        let other = TextRef::new("checkup.windows-update.old").with("days", "sam");
+        let copies = [paused, other].map(|text| redacted(&finding(text, Status::Attention)));
+        assert_eq!(copies[0].text.params["until"], "1 January 2027");
+        assert_eq!(copies[1].text.params["days"], "(left out)");
     }
 
     #[test]

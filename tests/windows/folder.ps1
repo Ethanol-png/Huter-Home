@@ -11,6 +11,8 @@ $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $shortcut = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Hueter Home.lnk"
 $outside = 'C:\hueter outside'
 $programs = 'huter-home.exe', 'hueterd.exe', 'hu-scan-worker.exe', 'huter-unlock.exe', 'uninstall.exe'
+$files = 'Microsoft.Management.Deployment.winmd', 'threat-data\rules.yar.z', 'threat-data\hashes.txt.z',
+  'threat-data\NOTICE.txt', 'threat-data\version.txt', 'router\hueter.pem', 'router\hueter-agent-0.1.0.apk'
 
 function Assert-That($Condition, [string] $What) {
   if (-not $Condition) { throw "Not true: $What" }
@@ -43,7 +45,12 @@ foreach ($arguments in @('/S'), @('/P', '/UPDATE')) {
   # As such an install left things: the programs, the person's own file beside
   # them, and everything pointing there.
   $null = New-Item -ItemType Directory $outside -Force
-  foreach ($program in $programs) { Set-Content (Join-Path $outside $program) 'not a program' }
+  foreach ($folder in 'threat-data', 'router') { $null = New-Item -ItemType Directory (Join-Path $outside $folder) -Force }
+  foreach ($file in $programs + $files) { Set-Content (Join-Path $outside $file) 'a stand-in' }
+  Set-Content (Join-Path $outside 'router\mine.txt') 'keep me'
+  # The old app is still open: a harmless program of Windows under its name.
+  Copy-Item "$env:SystemRoot\System32\PING.EXE" (Join-Path $outside 'huter-home.exe') -Force
+  $old = Start-Process (Join-Path $outside 'huter-home.exe') -ArgumentList '-n', '900', '127.0.0.1' -PassThru -WindowStyle Hidden
   Set-Content (Join-Path $outside 'mine.txt') 'keep me'
   Set-ItemProperty $uninstall UninstallString "`"$outside\uninstall.exe`""
   Set-ItemProperty $uninstall InstallLocation "`"$outside`""
@@ -56,9 +63,12 @@ foreach ($arguments in @('/S'), @('/P', '/UPDATE')) {
 
   Install $arguments
   Assert-InProgramFiles
-  foreach ($program in $programs) {
-    Assert-That (-not (Test-Path (Join-Path $outside $program))) "the old $program is gone"
+  Assert-That $old.HasExited 'the old app that was open is closed'
+  foreach ($file in $programs + $files) {
+    Assert-That (-not (Test-Path (Join-Path $outside $file))) "the old $file is gone"
   }
+  Assert-That (-not (Test-Path (Join-Path $outside 'threat-data'))) 'the folder that emptied is gone'
+  Assert-That ((Get-Content (Join-Path $outside 'router\mine.txt')) -eq 'keep me') "a file of the person's in a folder of ours stays"
   Assert-That ((Get-Content (Join-Path $outside 'mine.txt')) -eq 'keep me') "the person's own file is still there"
   $target = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
   Assert-That ($target -eq "$wanted\huter-home.exe") "the Start menu opens the new one ($target)"

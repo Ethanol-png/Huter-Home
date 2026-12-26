@@ -49,9 +49,31 @@ FunctionEnd
   ${EndIf}
 !macroend
 
-; The programs of an install outside Program Files are taken away, and what
-; pointed at them now points here. They are deleted by name, one by one: the
-; folder may be the person's own, with their files in it. Nothing in it is run.
+; A copy that is running from a folder outside Program Files is closed: setup's
+; own check only looks for one in the folder it installs into. It would stay on
+; screen, and its files couldn't be deleted. Its children aren't ended with it,
+; because after an update from the app setup is one of them.
+!macro CLOSE_OLD_APP
+  ${If} $HueterMovedFrom != ""
+    nsExec::Exec '"$SYSDIR\taskkill.exe" /f /im huter-home.exe'
+    Pop $0
+    Sleep 1000
+  ${EndIf}
+!macroend
+
+; The files of an install outside Program Files are taken away, and what pointed
+; at them now points here. Only what Hüter installed is deleted, by name: the
+; folder may be the person's own, with their files in it. A folder goes only if
+; that leaves it empty, and a link instead of a folder is left alone. Nothing in
+; there is run.
+!macro DELETE_IN_OLD_FOLDER SUBFOLDER PATTERN
+  ${GetFileAttributes} "$HueterMovedFrom\${SUBFOLDER}" "REPARSE_POINT" $0
+  ${If} $0 != 1
+    Delete "$HueterMovedFrom\${SUBFOLDER}\${PATTERN}"
+    RMDir "$HueterMovedFrom\${SUBFOLDER}"
+  ${EndIf}
+!macroend
+
 !macro LEAVE_OLD_FOLDER
   ${If} $HueterMovedFrom != ""
     Delete "$HueterMovedFrom\huter-home.exe"
@@ -59,6 +81,14 @@ FunctionEnd
     Delete "$HueterMovedFrom\hu-scan-worker.exe"
     Delete "$HueterMovedFrom\huter-unlock.exe"
     Delete "$HueterMovedFrom\uninstall.exe"
+    Delete "$HueterMovedFrom\Microsoft.Management.Deployment.winmd"
+    !insertmacro DELETE_IN_OLD_FOLDER "threat-data" "rules.yar.z"
+    !insertmacro DELETE_IN_OLD_FOLDER "threat-data" "hashes.txt.z"
+    !insertmacro DELETE_IN_OLD_FOLDER "threat-data" "NOTICE.txt"
+    !insertmacro DELETE_IN_OLD_FOLDER "threat-data" "version.txt"
+    !insertmacro DELETE_IN_OLD_FOLDER "threat-data" "manifest.json"
+    !insertmacro DELETE_IN_OLD_FOLDER "router" "hueter.pem"
+    !insertmacro DELETE_IN_OLD_FOLDER "router" "hueter-agent-*.apk"
     ; An update leaves shortcuts alone, so they are pointed here.
     ${If} ${FileExists} "$SMPROGRAMS\${PRODUCTNAME}.lnk"
       CreateShortcut "$SMPROGRAMS\${PRODUCTNAME}.lnk" "$INSTDIR\huter-home.exe"
@@ -123,6 +153,7 @@ FunctionEnd
 
 !macro NSIS_HOOK_PREINSTALL
   !insertmacro USE_HUETER_FOLDER
+  !insertmacro CLOSE_OLD_APP
   !insertmacro HUETERD uninstall
 !macroend
 
