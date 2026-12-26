@@ -141,8 +141,10 @@ impl Source {
         let url = format!("{}/download/v{}/{INSTALLER}", self.base, release.version());
         let mut from = self.get(&url)?;
         let size = release.size();
-        let mut to = OpenOptions::new().write(true).create_new(true).open(&path);
-        let to = to.as_mut().map_err(|error| Trouble::Disk(error.kind().into()))?;
+        // Closed again before the check: Windows won't let `hold` open a file
+        // that still has a writer.
+        let mut to =
+            OpenOptions::new().write(true).create_new(true).open(&path).map_err(Trouble::Disk)?;
         let mut buffer = vec![0; 64 * 1024];
         let mut done = 0u64;
         while done <= size {
@@ -160,6 +162,7 @@ impl Source {
             progress(done.min(size), size);
         }
         to.sync_all().map_err(Trouble::Disk)?;
+        drop(to);
 
         // What is checked is what is on the disk, read through the handle that
         // stays open until the installer has started.
