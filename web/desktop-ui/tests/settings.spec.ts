@@ -64,3 +64,24 @@ test('the data page says what stays, and that a copy is not redacted', async ({ 
   await page.getByRole('button', { name: 'Save a copy of all of it' }).click();
   await expect(page.getByRole('alert')).toContainText('can’t save a copy');
 });
+
+test('a new version is looked for on a click, and installed only after another', async ({ page }) => {
+  await page.goto('/?update#/settings');
+  const updates = page.getByRole('region', { name: 'Updates' });
+  await expect(updates).not.toContainText('is ready');
+  await expect(updates.getByRole('checkbox')).not.toBeChecked();
+  await updates.getByRole('button', { name: 'Check for a new version' }).click();
+  await expect(updates).toContainText('Version 0.2.0 is ready, a download of 45 MB');
+  await updates.getByRole('button', { name: 'Download and install' }).click();
+  await expect(updates.getByRole('alert')).toContainText('nothing to install');
+});
+
+test('the overview mentions a new version only if looking was switched on', async ({ page }) => {
+  await page.goto('/?update#/overview');
+  await expect(page.getByRole('main')).not.toContainText('is ready');
+  await page.goto('/?update#/settings');
+  await page.getByRole('checkbox', { name: /when Hüter opens/ }).check();
+  await page.goto('/?update#/overview');
+  await page.reload();
+  await expect(page.getByRole('main')).toContainText('Hüter 0.2.0 is ready');
+});

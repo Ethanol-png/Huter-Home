@@ -12,7 +12,7 @@ A UTF-8 JSON file, with a minisign signature over its exact bytes next to it
   "published_at": "2027-01-09T00:00:00Z",
   "expires_at": "2027-02-09T00:00:00Z",
   "files": [
-    { "name": "hueter-setup.exe", "size": 8123456, "sha256": "<64 hex digits>" }
+    { "name": "hueter-home-setup.exe", "size": 8123456, "sha256": "<64 hex digits>" }
   ]
 }
 ```

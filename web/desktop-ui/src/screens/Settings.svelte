@@ -10,6 +10,7 @@
   import HealthReport from './trust/HealthReport.svelte';
   import Report from './trust/Report.svelte';
   import Trust from './trust/Trust.svelte';
+  import Updates from './update/Updates.svelte';
 
   const PARTS = [
     { id: '', title: 'General' },
@@ -45,6 +46,7 @@
 {:else}
   <div class="part">
     <Select label="Theme" options={themes} bind:value={theme} onchange={applyTheme} />
+    <Updates />
     <section>
       <h2>About</h2>
       {#await appVersion() then version}

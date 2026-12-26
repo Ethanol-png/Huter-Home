@@ -24,6 +24,7 @@ This is a first version. It grows with each module.
 | Someone could try to | What stops them today |
 | --- | --- |
 | Serve a fake or changed update | `hu-update` needs a signature from a built-in key, over the exact bytes. No key is built in yet, so every update is refused. |
+| Swap a downloaded installer before it is run | It is checked from the disk through a handle that stays open until it has started, so it can't be changed or replaced meanwhile. |
 | Serve an old release with a known flaw | Older versions are refused unless the person picks "Go back", and manifests expire. |
 | Run a script in the app's window | Only files that ship with the app load. A command has to be granted before a screen can call it. |
 | Open a stolen drive with its password | With an authenticator, the setup key is part of the lock and isn't on the drive. With a password alone, only the password's length helps. |
@@ -49,6 +50,10 @@ This is a first version. It grows with each module.
 
 - A new app's first connection isn't stopped, only noticed.
 - Installers aren't signed, so Windows warns about them.
+- The downloader itself can't be checked by anything but that warning and where
+  it was downloaded from.
+- A program already running as the person could put a harmful DLL beside a
+  downloaded installer, as with anything run from a download folder.
 - Someone who can write to an encrypted drive can put back an older copy of all of
   it, and Hüter won't notice.
 - On Windows, a scanner worker that a crafted file has taken over could still read

@@ -51,6 +51,7 @@ pub fn configure_with<R: tauri::Runtime>(
     builder
         .manage(checks::Checks::all())
         .manage(jobs::Jobs::default())
+        .manage(modules::app_update::Found::default())
         .manage(modules::deep::Deep::default())
         .manage(Shown::<Preview>::default())
         .manage(Shown::<LargeFiles>::default())
@@ -104,6 +105,10 @@ fn scan_what_is_dropped<R: tauri::Runtime>(window: &tauri::Window<R>, event: &Wi
 fn housekeeping() {
     // Opening the holding area deletes the files whose seven days are over.
     let _ = folders::Cleaner::of_this_pc();
+    // The installer of an earlier update has done its work.
+    if let Some(data) = folders::data() {
+        hu_release::clear(&data.join("updates"));
+    }
     let drives = hu_sysinfo::drives::list(&*hu_sysinfo::probe::this_pc());
     if let Some((history, drives)) = folders::drive_history().zip(drives.ok()) {
         let _ = history.record(&drives, time::OffsetDateTime::now_utc());

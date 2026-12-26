@@ -1,0 +1,50 @@
+# Makes a draft release from what CI built and tested on main. It publishes
+# nothing and signs nothing: see docs/releasing.md.
+name: Draft a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The number of a CI run on main that passed
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    name: Draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      # Only a run that passed, of this repository's CI, for a push to main.
+      - name: Look at the run
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$((RUN_ID))")
+          jq -e --arg repository "$GITHUB_REPOSITORY" '
+            .conclusion == "success" and .event == "push" and .head_branch == "main"
+            and .path == ".github/workflows/ci.yml"
+            and .head_repository.full_name == $repository' <<< "$run" > /dev/null
+          echo "COMMIT=$(jq -r .head_sha <<< "$run")" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - name: Download its files
+        run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name release-files --dir release
+      - name: Write the manifest and make the draft
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          cargo run --locked --release -p release-tool -- manifest "$version" release \
+            hueter-download.exe hueter-home-setup.exe hueter-home-setup-offline.exe
+          gh release create "v$version" release/* --repo "$GITHUB_REPOSITORY" \
+            --draft --target "$COMMIT" --title "Hüter Home $version" \
+            --notes "Draft. Sign manifest.json and write what changed and what wasn't tested before publishing."

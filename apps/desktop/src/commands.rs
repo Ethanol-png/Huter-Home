@@ -5,6 +5,9 @@
 // and by `lib.rs` to register it. A new command also needs
 // "allow-<command-with-dashes>" in `capabilities/<module>.json`.
 commands! {
+    app_update::app_update_check,
+    app_update::app_update_install,
+    app_update::app_update_stop,
     apps::apps_installed,
     apps::apps_unused,
     apps::app_uninstall,

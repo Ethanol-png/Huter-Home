@@ -39,7 +39,8 @@ post-quantum SLH-DSA keys by default.
    Delete it from the computer.
 3. Write the password down and keep it apart from the sticks.
 4. Send only the **public** key, the second line of `hueter-release.pub`, in a
-   pull request that adds it here and to the app.
+   pull request that adds it here and to `RELEASE_KEYS` in
+   `crates/hu-release/src/key.rs`.
 
 Never put the secret key or its password in this repository, an issue, a chat, or
 the settings of GitHub.

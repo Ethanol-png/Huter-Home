@@ -8,6 +8,9 @@ crates/hueterd          the service that makes changes to the whole PC
 crates/hu-ipc           the line between the app and that service
 crates/hu-fix           makes changes that can be taken back, and the undo history
 crates/hu-update        checks signed releases and rule bundles
+crates/hu-release       fetches releases from GitHub and starts their installer
+apps/hu-download        the small program that downloads and installs Hüter
+apps/release-tool       writes and checks a release's manifest, for the maintainer
 crates/hu-netscan       looks at the home network and this PC's connections
 crates/hu-netspeed      the network speed test
 crates/hu-firewall      rules in Windows' own firewall, and travel mode
@@ -63,6 +66,15 @@ Protection check has an answer and nothing is urgent.
 There is no way to ask for anything that isn't in the engine's list of actions.
 Each action reads its parameters strictly, and none runs a command that it is
 given. [The service](adr/0004-service.md) says who may ask for what.
+
+## Installing and updating
+
+A release on GitHub holds a manifest, its signature and the installers. The small
+downloader and the app's updater both use `hu-release`: it has `hu-update` check the
+signature, downloads the installer the manifest lists into a new folder, checks it
+through a handle that stops it being changed, and starts it. Windows asks for an
+administrator. Until a release key is built in, both refuse every release. See
+[releasing.md](releasing.md).
 
 ## Defender's offline scan
 
@@ -250,6 +262,7 @@ Each one is added to this table with its reason before it ships.
 
 | Where to | What is sent | Why | When |
 | --- | --- | --- | --- |
+| `github.com`, which hands downloads to `release-assets.githubusercontent.com` | Nothing but the request, so GitHub sees the internet address | To find a newer Hüter and download it | "Check for a new version" and "Download and install" in Settings; also once a day when Hüter opens, if the person switches that on; and when the person runs the downloader |
 | Every address of the home network, and the multicast addresses for mDNS and SSDP | A short "who is there" | The device list | When "Devices" is opened, and every five minutes while the app is open |
 | Devices at home that describe themselves over UPnP | A request for that description | Names and kinds of devices | Together with the device list |
 | 18 well-known ports of each device at home | An attempt to connect, and nothing else | Open doors | "Check the devices" |

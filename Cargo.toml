@@ -25,6 +25,7 @@ hu-defender = { path = "crates/hu-defender" }
 hu-dns = { path = "crates/hu-dns" }
 hu-fix = { path = "crates/hu-fix" }
 hu-ipc = { path = "crates/hu-ipc" }
+hu-release = { path = "crates/hu-release" }
 hu-settings = { path = "crates/hu-settings" }
 hu-update = { path = "crates/hu-update" }
 hueterd = { path = "crates/hueterd" }

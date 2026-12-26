@@ -66,6 +66,9 @@
     SetShellVarContext current
     nsExec::Exec '"$SYSDIR\cmd.exe" /c rd /s /q "$LOCALAPPDATA\${BUNDLEID}\sandbox"'
     Pop $0
+    ; Installers that updates downloaded.
+    nsExec::Exec '"$SYSDIR\cmd.exe" /c rd /s /q "$LOCALAPPDATA\${BUNDLEID}\updates"'
+    Pop $0
     SetShellVarContext all
     !insertmacro HUETERD remove
   ${EndIf}

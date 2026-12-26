@@ -5,6 +5,7 @@
   import { modules } from './lib/modules';
   import { href, route } from './lib/route.svelte';
   import { onScanAsked } from './lib/scan/api';
+  import { update } from './lib/update/store.svelte';
   import { scan } from './modules/scan/store.svelte';
   import Help from './screens/Help.svelte';
   import Helper from './screens/Helper.svelte';
@@ -33,6 +34,9 @@
   const Screen = $derived(route.page in fixed ? fixed[route.page as keyof typeof fixed] : undefined);
 
   onMount(dashboard.refresh);
+
+  // Only if the person switched it on.
+  onMount(() => void update.lookIfAsked());
 
   // Asked for by the right-click menu or a drop: go to the scan it asked for.
   onMount(() => {

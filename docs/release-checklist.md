@@ -6,6 +6,10 @@ key, signed installer or reproducible build exists**.
 - [ ] Make the release key and the rule key, and the router package key, as
       [keys.md](keys.md) says. Add only the public halves to the repository.
 - [ ] Get the installer signed by a free route, and check the signature.
+- [ ] Follow [releasing.md](releasing.md): a draft release, the manifest signed on
+      your own computer, then publish.
+- [ ] Download with `hueter-download.exe` on a clean PC, and update an older
+      Hüter from its Settings.
 - [ ] Put the browser extension in the stores (`extension/docs/store/`).
 - [ ] All checks in CLAUDE.md pass on the commit being released.
 - [ ] Run the macOS tests on an Apple silicon machine. No Mac release goes out

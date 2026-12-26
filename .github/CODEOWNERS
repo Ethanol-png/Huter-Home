@@ -7,6 +7,7 @@
 /crates/hu-core/           @Ethanol-png
 /crates/hu-crypto/         @Ethanol-png
 /crates/hu-quarantine/     @Ethanol-png
+/crates/hu-release/        @Ethanol-png
 /crates/hu-update/         @Ethanol-png
 /crates/hu-vault/          @Ethanol-png
 /apps/hu-scan-worker/      @Ethanol-png

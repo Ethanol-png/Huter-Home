@@ -1,6 +1,7 @@
 //! One file per module, holding the commands its screen calls. Keep them thin:
 //! the work belongs in the module's own crate.
 
+pub mod app_update;
 pub mod apps;
 pub mod backup;
 pub mod clean;

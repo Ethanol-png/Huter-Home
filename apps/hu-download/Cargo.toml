@@ -1,0 +1,42 @@
+[package]
+name = "hu-download"
+description = "The small program that downloads and installs Hüter Home"
+version.workspace = true
+edition.workspace = true
+# egui needs a newer Rust than the libraries do.
+rust-version = "1.95"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hu_download"
+
+[[bin]]
+name = "hueter-download"
+path = "src/main.rs"
+
+[dependencies]
+# All of eframe's usual parts except its fonts: the app brings Inter instead.
+eframe = { version = "0.38", default-features = false, features = [
+    "accesskit",
+    "wayland",
+    "wgpu",
+    "x11",
+] }
+egui-winit = "0.38" # Turns on winit's own window frames for Linux.
+hu-release.workspace = true
+time.workspace = true
+
+[build-dependencies]
+tauri-winres.workspace = true
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["eframe"] }
+
+[features]
+# Lets the tests save pictures of the window. Needs a graphics driver.
+pictures = ["egui_kittest/wgpu"]
+
+[lints]
+workspace = true

@@ -4159,6 +4159,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "hu-download"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "egui-winit",
+ "egui_kittest",
+ "hu-release",
+ "tauri-winres",
+ "time",
+]
+
+[[package]]
 name = "hu-drive-cli"
 version = "0.1.0"
 dependencies = [
@@ -4318,6 +4330,22 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "ts-rs",
+]
+
+[[package]]
+name = "hu-release"
+version = "0.1.0"
+dependencies = [
+ "hu-update",
+ "minisign",
+ "reqwest",
+ "semver",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -4586,6 +4614,7 @@ dependencies = [
  "hu-netspeed",
  "hu-photo",
  "hu-quarantine",
+ "hu-release",
  "hu-router",
  "hu-scan",
  "hu-secrets",
@@ -7598,6 +7627,19 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "release-tool"
+version = "0.1.0"
+dependencies = [
+ "hu-update",
+ "minisign",
+ "semver",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "time",
+]
 
 [[package]]
 name = "renderdoc-sys"

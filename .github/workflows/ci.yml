@@ -151,7 +151,7 @@ jobs:
     name: Windows installer
     needs: router-packages
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
       actions: read
@@ -193,6 +193,29 @@ jobs:
       # install it, so it is taken away first.
       - name: Install on a PC without WebView2, start and remove it
         run: ./tests/windows/smoke.ps1 -WithoutWebView2 -AppTest $env:APP_TEST -Setup (Get-Item target/release/bundle/nsis/*-setup.exe)
+      # What a release holds (docs/releasing.md): the installer above, which works
+      # without internet; a much smaller one that fetches WebView2 only where it
+      # is missing, for the downloader and updates; and the downloader.
+      - name: Put the release files together
+        run: |
+          New-Item -ItemType Directory release | Out-Null
+          Move-Item target/release/bundle/nsis/*-setup.exe release/hueter-home-setup-offline.exe
+          pnpm tauri bundle --bundles nsis --config apps/desktop/unlock-app.windows.json --config apps/desktop/tauri.scanner.json --config apps/desktop/tauri.router.json --config apps/desktop/tauri.web.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Move-Item target/release/bundle/nsis/*-setup.exe release/hueter-home-setup.exe
+          cargo build --release --locked -p hu-download
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item target/release/hueter-download.exe release/
+          . ./tests/windows/imports.ps1
+          Assert-NeedsNoRuntime (Resolve-Path release/hueter-download.exe).Path
+      - name: Install the smaller one on a PC without WebView2, start and remove it
+        run: ./tests/windows/smoke.ps1 -WithoutWebView2 -Setup (Get-Item release/hueter-home-setup.exe)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 7
 
   windows-11:
     name: Starts on Windows 11

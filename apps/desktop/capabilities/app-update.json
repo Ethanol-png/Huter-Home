@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "app-update",
+  "description": "A newer version of Hüter itself. The app asks this repository's releases, checks the signature and starts the installer only after the person's click. The screen names no version, file or address.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-app-update-check",
+    "allow-app-update-install",
+    "allow-app-update-stop"
+  ]
+}
