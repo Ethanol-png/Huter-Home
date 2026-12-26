@@ -81,7 +81,9 @@
     background: var(--hu-panel);
     color: inherit;
     text-decoration: none;
-    transition: background-color var(--hu-motion-fast);
+    transition:
+      background-color var(--hu-motion-fast),
+      translate var(--hu-motion-fast);
   }
 
   a:hover {
@@ -118,5 +120,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 2px 8px;
+  }
+
+  a:hover {
+    translate: 0 -2px;
   }
 </style>

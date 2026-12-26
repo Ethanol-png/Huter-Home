@@ -1,6 +1,7 @@
 import '@huter/design-system/fonts.css';
 import '@huter/design-system/tokens.css';
 import '@huter/design-system/base.css';
+import './motion.css';
 
 import { mount } from 'svelte';
 

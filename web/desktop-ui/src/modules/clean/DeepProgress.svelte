@@ -4,6 +4,7 @@
   import { about } from '../../lib/pc/words';
   import { outcome, stepNames } from './deep-words';
   import { deep } from './deep.svelte';
+  import ScanStage from './ScanStage.svelte';
 
   const scanning = $derived(deep.stage === 'scanning');
   const rows = $derived(deep.progress?.rows ?? []);
@@ -12,7 +13,10 @@
 </script>
 
 <section aria-busy="true">
-  <h2>{title}</h2>
+  <div class="head">
+    <ScanStage paused={Boolean(deep.progress?.paused)} />
+    <h2>{title}</h2>
+  </div>
   <!-- Counts finished steps. A percentage of the whole would be made up. -->
   <progress max={rows.length || 1} value={rows.length === 0 ? undefined : over} aria-label="Steps finished"></progress>
   <p class="left">
@@ -67,6 +71,13 @@
     background: var(--hu-card);
   }
 
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hu-space-5);
+  }
+
   h2 {
     font: 700 1.25rem / 1.3 var(--hu-font-display);
   }
@@ -106,6 +117,28 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The step being worked on is lit, and each one that ends ticks in. */
+  .running strong {
+    color: var(--hu-accent-text);
+  }
+
+  li:not(.waiting, .running) span {
+    animation: done var(--hu-motion-calm) ease-out backwards;
+  }
+
+  @keyframes done {
+    from {
+      opacity: 0;
+      translate: 14px 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    li span {
+      animation: none;
+    }
+  }
+
   .waiting strong {
     color: var(--hu-text-3);
   }
@@ -126,7 +159,10 @@
 
   progress::-webkit-progress-value {
     border-radius: var(--hu-radius-pill);
-    background: var(--hu-accent);
+    background:
+      linear-gradient(100deg, transparent 40%, rgb(255 255 255 / 65%) 50%, transparent 60%) 0 0 / 200px 100%,
+      var(--hu-accent);
+    animation: shine 1.1s linear infinite;
   }
 
   progress:indeterminate {
@@ -139,6 +175,12 @@
     background: transparent;
   }
 
+  @keyframes shine {
+    to {
+      background-position: 200px 0;
+    }
+  }
+
   @keyframes along {
     to {
       background-position: 0 0;
@@ -146,6 +188,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    progress::-webkit-progress-value {
+      animation: none;
+    }
+
     progress:indeterminate {
       background: var(--hu-chip);
       animation: none;

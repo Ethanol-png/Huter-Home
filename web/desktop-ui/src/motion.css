@@ -1,0 +1,69 @@
+/* How things arrive and answer in the app. Short, so it never makes anyone wait,
+   and none of it for people who asked Windows for less movement. The longer
+   animations for scans are beside what they belong to. */
+@media (prefers-reduced-motion: no-preference) {
+  /* A new screen, tab or step rises into place, one block after the other.
+     `backwards` leaves nothing behind once it has run, so bars that stick to the
+     bottom and lists that drop down still work. */
+  main .screen > :not(.page, .part),
+  main :is(.page, .part, .panel) > * {
+    animation: hu-rise var(--hu-motion-screen) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  main :is(.screen, .page, .part, .panel) > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+
+  main :is(.screen, .page, .part, .panel) > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+
+  main :is(.screen, .page, .part, .panel) > :nth-child(n + 4) {
+    animation-delay: 90ms;
+  }
+
+  /* Answers to a click, opened details and drop-down lists. */
+  main :is([role='alert'], details[open] > :not(summary)) {
+    animation: hu-rise var(--hu-motion-screen) ease-out backwards;
+  }
+
+  main [role='listbox']:not([hidden]) {
+    animation: hu-drop var(--hu-motion-fast) ease-out;
+  }
+
+  /* A button gives a little under the pointer. */
+  button:not(:disabled) {
+    transition:
+      background-color var(--hu-motion-fast),
+      scale var(--hu-motion-fast);
+  }
+
+  button:not(:disabled, [role='switch'], [role='combobox']):active {
+    scale: 0.96;
+  }
+
+  /* The marks for the screen and tab you are on grow into place. */
+  nav a[aria-current]::before {
+    animation: hu-grow var(--hu-motion-screen) ease-out;
+  }
+}
+
+@keyframes hu-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes hu-drop {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+@keyframes hu-grow {
+  from {
+    scale: 1 0;
+  }
+}

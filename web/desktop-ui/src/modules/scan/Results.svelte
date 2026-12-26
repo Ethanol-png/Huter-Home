@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Pill, StatusIcon } from '@huter/design-system';
+  import { Button, Pill } from '@huter/design-system';
 
   import type { ScanReport } from '../../lib/bindings/scan/ScanReport';
   import { files, number, size } from '../../lib/pc/words';
@@ -7,6 +7,7 @@
   import FileName from '../clean/FileName.svelte';
   import { job } from '../clean/job.svelte';
   import Tick from '../clean/Tick.svelte';
+  import Verdict from '../clean/Verdict.svelte';
   import { scan } from './store.svelte';
 
   let { report }: { report: ScanReport } = $props();
@@ -27,7 +28,7 @@
 </script>
 
 <section>
-  <h2><StatusIcon {status} size={24} />{title}</h2>
+  <h2><Verdict {status} />{title}</h2>
   <p>
     {files(report.checked)} checked in {number(report.seconds)} seconds.
     {#if report.stopped}The scan was stopped, so it can't say anything about the rest.{/if}
@@ -165,6 +166,33 @@
     display: flex;
     gap: var(--hu-space-4);
     padding: var(--hu-space-4) var(--hu-space-5);
+  }
+
+  /* What was found comes in one file after the other. */
+  @media (prefers-reduced-motion: no-preference) {
+    .found > li {
+      animation: in var(--hu-motion-calm) ease-out backwards;
+      animation-delay: 250ms;
+    }
+
+    .found > li:nth-child(2) {
+      animation-delay: 330ms;
+    }
+
+    .found > li:nth-child(3) {
+      animation-delay: 410ms;
+    }
+
+    .found > li:nth-child(n + 4) {
+      animation-delay: 490ms;
+    }
+  }
+
+  @keyframes in {
+    from {
+      opacity: 0;
+      translate: -24px 0;
+    }
   }
 
   .found > li + li {

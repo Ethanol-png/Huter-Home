@@ -3,6 +3,7 @@
 
   import { files, size } from '../../lib/pc/words';
   import { job } from './job.svelte';
+  import ScanStage from './ScanStage.svelte';
 
   interface Props {
     /** What has been done so far, for jobs that don't count files and bytes. */
@@ -19,31 +20,49 @@
 
 <!-- Without a known total the bar only moves. A made-up percentage would lie. -->
 <section aria-busy="true">
-  <h2>{job.label}</h2>
-  <progress max="100" value={share ?? undefined} aria-label={job.label}></progress>
-  <p>
-    {#if job.stopping}
-      Stopping.
-    {:else if detail !== null}
-      {detail}
-    {:else if job.progress}
-      {files(job.progress.files)}, {size(job.progress.bytes)}
-    {:else}
-      Starting.
-    {/if}
-  </p>
-  <Button onclick={job.stop} disabled={job.stopping}>Stop</Button>
+  <ScanStage paused={job.stopping} />
+  <div class="words">
+    <h2>{job.label}</h2>
+    <progress max="100" value={share ?? undefined} aria-label={job.label}></progress>
+    <p>
+      {#if job.stopping}
+        Stopping.
+      {:else if detail !== null}
+        {detail}
+      {:else if job.progress}
+        {files(job.progress.files)}, {size(job.progress.bytes)}
+      {:else}
+        Starting.
+      {/if}
+    </p>
+    <Button onclick={job.stop} disabled={job.stopping}>Stop</Button>
+  </div>
 </section>
 
 <style>
   section {
-    display: grid;
-    justify-items: start;
-    gap: var(--hu-space-3);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hu-space-6);
     padding: var(--hu-space-6);
     border: 1px solid var(--hu-border);
     border-radius: var(--hu-radius-card);
     background: var(--hu-card);
+  }
+
+  .words {
+    display: grid;
+    flex: 1 1 260px;
+    justify-items: start;
+    gap: var(--hu-space-3);
+    min-width: 0;
+  }
+
+  /* The folder being looked at changes all the time and can be long. */
+  .words p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   h2 {
@@ -71,7 +90,10 @@
 
   progress::-webkit-progress-value {
     border-radius: var(--hu-radius-pill);
-    background: var(--hu-accent);
+    background:
+      linear-gradient(100deg, transparent 40%, rgb(255 255 255 / 65%) 50%, transparent 60%) 0 0 / 200px 100%,
+      var(--hu-accent);
+    animation: shine 1.1s linear infinite;
     transition: width var(--hu-motion-calm) linear;
   }
 
@@ -85,6 +107,12 @@
     background: transparent;
   }
 
+  @keyframes shine {
+    to {
+      background-position: 200px 0;
+    }
+  }
+
   @keyframes along {
     to {
       background-position: 0 0;
@@ -92,6 +120,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    progress::-webkit-progress-value {
+      animation: none;
+    }
+
     progress:indeterminate {
       background: var(--hu-chip);
       animation: none;

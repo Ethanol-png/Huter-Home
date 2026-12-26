@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { Button, StatusIcon } from '@huter/design-system';
+  import { Button } from '@huter/design-system';
 
   import { files, moment, number, size } from '../../lib/pc/words';
   import { reveal } from '../../lib/reveal';
   import { href } from '../../lib/route.svelte';
   import { outcome, stepNames } from './deep-words';
   import { deep } from './deep.svelte';
+  import Verdict from './Verdict.svelte';
 
   const report = $derived(deep.report);
   const wayBack = $derived((report?.batches.length ?? 0) + (report?.changes.length ?? 0) > 0);
@@ -15,7 +16,7 @@
 {#if report}
   <section>
     <h2>
-      <StatusIcon status="good" size={24} />
+      <Verdict status="good" />
       {#if report.bytes > 0}{size(report.bytes)} cleared{:else}Deep Clean finished{/if}
     </h2>
     <p>

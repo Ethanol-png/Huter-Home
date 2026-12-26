@@ -31,6 +31,7 @@
   --hu-radius-card: 16px;
   --hu-radius-pill: 999px;
   --hu-motion-fast: 120ms;
+  --hu-motion-screen: 200ms;
   --hu-motion-calm: 280ms;
 }
 
@@ -94,6 +95,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --hu-motion-fast: 0ms;
+    --hu-motion-screen: 0ms;
     --hu-motion-calm: 0ms;
   }
 }

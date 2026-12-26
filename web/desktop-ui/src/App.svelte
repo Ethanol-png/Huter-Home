@@ -66,11 +66,15 @@
   <SideBar />
   <ScanOffers />
   <main bind:this={main} tabindex="-1">
-    {#if module}
-      {#key module.id}<Module {module} />{/key}
-    {:else if Screen}
-      <Screen />
-    {/if}
+    {#key route.page}
+      <div class="screen">
+        {#if module}
+          <Module {module} />
+        {:else if Screen}
+          <Screen />
+        {/if}
+      </div>
+    {/key}
   </main>
 </div>
 
@@ -78,13 +82,21 @@
   .app {
     display: grid;
     grid-template: 'title title' auto 'side main' minmax(0, 1fr) / 252px minmax(0, 1fr);
-    height: 100vh;
+    /* Only the page and the side bar scroll. The window as a whole never does,
+       or the title bar could be scrolled out of sight with no way back. */
+    position: fixed;
+    inset: 0;
+    overflow: clip;
   }
 
   main {
     grid-area: main;
     padding: 24px 32px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Holds what is positioned inside, such as text for screen readers, which
+       would otherwise make the window itself longer than the screen. */
+    position: relative;
   }
 
   main:focus {

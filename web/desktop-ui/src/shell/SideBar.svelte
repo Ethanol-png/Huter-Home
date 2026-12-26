@@ -52,6 +52,8 @@
     flex-direction: column;
     padding: 22px 14px 18px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    position: relative;
     border-right: 1px solid var(--hu-border);
     background: var(--hu-sidebar);
   }
@@ -185,6 +187,39 @@
     margin-top: 3px;
     color: var(--hu-text-3);
     line-height: 1.35;
+  }
+
+  /* The usual window is not tall: close the gaps, so the whole list shows. */
+  @media (max-height: 880px) {
+    nav {
+      padding-block: 14px 12px;
+    }
+
+    .heading {
+      margin: 14px 0 6px;
+    }
+
+    ul {
+      gap: 1px;
+    }
+
+    .more {
+      margin: 8px 0;
+      padding-top: 8px;
+    }
+
+    a {
+      flex: none;
+      min-height: 33px;
+    }
+
+    .promise {
+      padding-block: 9px;
+    }
+
+    .promise p {
+      display: none;
+    }
   }
 
   @media (max-width: 760px) {
