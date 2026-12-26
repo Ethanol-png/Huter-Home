@@ -120,3 +120,24 @@ fn the_stores_of_this_pc_can_be_read() {
         assert!(certificate.thumbprint.is_some());
     }
 }
+
+#[test]
+fn a_root_that_windows_ships_is_its_own_only_in_the_pcs_store() {
+    // Microsoft Root Authority, whose time has passed and which Windows keeps.
+    let shipped = Raw {
+        name: Some("Microsoft Root Authority".to_owned()),
+        thumbprint: Some(vec![
+            0xA4, 0x34, 0x89, 0x15, 0x9A, 0x52, 0x0F, 0x0D, 0x93, 0xD0, 0x32, 0xCC, 0xAF, 0x37,
+            0xE7, 0xFE, 0x20, 0xA8, 0xB4, 0x19,
+        ]),
+        microsoft: Some(false),
+        ..Raw::default()
+    };
+    // The same name with another thumbprint is somebody else's certificate.
+    let namesake = Raw { thumbprint: Some(vec![1; 20]), ..shipped.clone() };
+    let roots = list(&Fake::default().with(Place::Machine, vec![shipped.clone(), namesake]));
+    assert_eq!((roots.windows_own, roots.certificates.len()), (1, 1));
+
+    let roots = list(&Fake::default().with(Place::User, vec![shipped]));
+    assert_eq!((roots.windows_own, roots.certificates.len()), (0, 1));
+}

@@ -94,8 +94,8 @@ treated as hostile text.
 `hu-certificates` opens the root stores of the PC and the account, both group policy
 stores and the organisation's store with Windows' certificate functions, read-only and
 only if they exist. It leaves out what chains to a Microsoft root by Windows' own
-policy check and what is in the PC's store of third-party authorities, and lists the
-rest as facts. Nothing is fetched, parsed or removed, and nothing counts in the health
+policy check, what is in the PC's store of third-party authorities, and, in the PC's
+own store, a short list of old roots that Windows ships, and lists the rest as facts. Nothing is fetched, parsed or removed, and nothing counts in the health
 score. A store that can't be read is reported as not read. Someone with administrator
 rights could hide a certificate, which the screen says.
 

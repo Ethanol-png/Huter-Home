@@ -193,6 +193,8 @@ jobs:
       # install it, so it is taken away first.
       - name: Install on a PC without WebView2, start and remove it
         run: ./tests/windows/smoke.ps1 -WithoutWebView2 -AppTest $env:APP_TEST -Setup (Get-Item target/release/bundle/nsis/*-setup.exe)
+      - name: Install into Program Files, also over an install made elsewhere
+        run: ./tests/windows/folder.ps1 -Setup (Get-Item target/release/bundle/nsis/*-setup.exe)
       # What a release holds (docs/releasing.md): the installer above, which works
       # without internet; a much smaller one that fetches WebView2 only where it
       # is missing, for the downloader and updates; and the downloader.

@@ -55,6 +55,32 @@ pub struct Raw {
     pub microsoft: Option<bool>,
 }
 
+/// Old and special-purpose roots that Windows ships in the PC's own store, which
+/// its policy check doesn't recognise. Each is in Microsoft's list of required
+/// trusted roots (support.microsoft.com/kb/293781, read on 26 December 2026) and
+/// was in that store on a clean Windows 10 22H2, where the thumbprint was read.
+/// Nothing goes in here without both.
+const SHIPPED_WITH_WINDOWS: [&str; 12] = [
+    // Microsoft Root Certificate Authority, and the ones of 2010 and 2011.
+    "CDD4EEAE6000AC7F40C3802C171E30148030C072",
+    "3B1EFD3A66EA28B16697394703A72CA340A05BD5",
+    "8F43288AD272F3103B6FB1428485EA3014C0BCFE",
+    // Microsoft Root Authority, and Microsoft Authenticode(tm) Root Authority.
+    "A43489159A520F0D93D032CCAF37E7FE20A8B419",
+    "7F88CD7223F3C813818C994614A89C99FA3B5247",
+    // Copyright (c) 1997 Microsoft Corp., Microsoft's first timestamp root.
+    "245C97DF7514E7CF2DF8BE72AE957B9E04741E85",
+    // Microsoft's ECC roots of 2018, and its timestamp root of 2014.
+    "06F1AA330B927B753A40E68CDF22E34BCBEF3352",
+    "31F9FC8BA3805986B721EA7295C65B3A44534274",
+    "0119E81BE9A14CD8E22F40AC118C687ECBA3F4D8",
+    // Symantec Enterprise Mobile Root for Microsoft.
+    "92B46C76E13054E104F230517E6E504D43AB10B5",
+    // The VeriSign and Thawte timestamp roots.
+    "18F7C1FCC3090203FD5BAA2F861A754976C8DD25",
+    "BE36A4562FB2EE05DBB3D32323ADF445084ED656",
+];
+
 /// What a store holds.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Listing {
@@ -117,7 +143,12 @@ pub fn list(stores: &dyn Stores) -> Roots {
     let mut own = Vec::new();
     for (place, raw) in found {
         let thumbprint = raw.thumbprint.as_ref();
+        // Only in the PC's store, which takes an administrator to write. In any
+        // other, the same certificate was put there by someone.
+        let shipped = place == Place::Machine
+            && thumbprint.is_some_and(|print| SHIPPED_WITH_WINDOWS.contains(&hex(print).as_str()));
         if raw.microsoft == Some(true)
+            || shipped
             || thumbprint.is_some_and(|print| third_party.contains(print))
         {
             if thumbprint.is_none_or(|print| !own.contains(print)) {

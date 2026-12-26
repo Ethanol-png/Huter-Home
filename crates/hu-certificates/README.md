@@ -12,9 +12,11 @@ key of such a certificate can make websites and programs look genuine to this PC
   reported as not read.
 - "Windows' own" is what Windows says: it chains to a Microsoft root by Windows'
   own policy check, or it is in the PC's store of third-party authorities
-  (`AuthRoot`), which Windows fills from Microsoft's root program. Everything else
-  is listed as added to this PC or not recognised. A few old certificates that
-  Windows itself ships may be listed too.
+  (`AuthRoot`), which Windows fills from Microsoft's root program. In the PC's own
+  store, the old and special-purpose roots that Windows ships are also left out, by
+  thumbprint: only ones that are both in Microsoft's list of required roots and on a
+  clean Windows. Everything else is listed as added to this PC or not recognised.
+  Some certificates that came with a PC or its Windows may be listed too.
 - It is not proof. Someone with administrator rights can put a certificate into
   `AuthRoot` and so hide it.
 - No certificate is parsed here and no cryptography is done. Nothing is fetched:
