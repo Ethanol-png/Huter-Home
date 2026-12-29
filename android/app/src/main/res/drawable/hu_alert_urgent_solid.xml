@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From web/design-system/icons/hu-icon-alert-urgent-solid.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M2 2h20v20H2zm9 4v8h2V6zm0 10v2h2v-2z" android:fillColor="#FFFFFF" android:fillType="evenOdd" />
+</vector>

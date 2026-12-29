@@ -1,0 +1,21 @@
+[versions]
+agp = "9.5.3"
+kotlin = "2.4.21"
+compose-bom = "2026.12.00"
+activity = "1.13.1"
+# WireGuard's own library (Apache-2.0).
+wireguard = "1.0.20260102"
+# QR code scanning (Apache-2.0).
+zxing = "4.3.0"
+
+[libraries]
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+wireguard = { module = "com.wireguard.android:tunnel", version.ref = "wireguard" }
+zxing = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxing" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
