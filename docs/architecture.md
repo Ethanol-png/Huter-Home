@@ -33,6 +33,7 @@ web/design-system       colours, type, icons, components
 docs/copy               every sentence shown about a finding
 docs/formats            JSON Schemas and file formats
 docs/adr                decisions and why they were made
+android/                the phone app, built with Gradle; see android/README.md
 ```
 
 Other crates sit next to these in `crates/`, one per subject, and depend on
@@ -287,6 +288,7 @@ Each one is added to this table with its reason before it ships.
 | A FRITZ!Box at home | The user name and password the person typed, over an encrypted connection | To read its status | When the person asks for it |
 | `www.spamhaus.org` (asked by the router, not the PC) | A plain download, so Spamhaus sees the router's internet address | The DROP list of networks run by criminals, to block them. Credit: The Spamhaus Project, [terms](https://www.spamhaus.org/drop/terms/) | Once a day, only while the person has turned the blocking on |
 | Everybody at home (`239.255.255.250`) | "Which router offers UPnP?" | To list ports that devices have opened | When the person asks for it |
+| The VPN server in the file the person added (their home router or a provider) | All of the phone's traffic, encrypted by WireGuard | Travel mode of the Android app | While the person has travel mode on |
 
 Safe DNS is a Windows setting. Once the person picks a provider, Windows sends
 this PC's address look-ups there, for every app. Hüter itself sends nothing to it.
