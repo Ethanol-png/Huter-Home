@@ -11,6 +11,11 @@ for Wi-Fi you don't run.
 | Travel | A VPN tunnel (WireGuard) that sends all traffic, encrypted, to your home router or a provider. |
 | Apps | The apps you added that can use the camera, microphone, location, messages, contacts or notifications, with buttons to change their permissions or remove them. |
 
+It looks like the website and the PC app: the same colours, the mark, and the Saira and
+Inter fonts, which are carried in the app under the SIL Open Font License
+(`app/src/main/assets/licenses/`). On the Travel screen the circle, which is you, sits
+inside the guard only when you are protected.
+
 ## What it can't do
 
 Android doesn't let an ordinary app change system settings or control other apps,
